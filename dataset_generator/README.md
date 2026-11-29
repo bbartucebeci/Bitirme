@@ -1,4 +1,4 @@
-# Complex PRI single-radar benchmark
+﻿# Complex PRI single-radar benchmark
 
 Current data/results are named **new_complex_pri**; the previous production data
 are **old_complex_pri**. [Canonical paths and published outputs](../DATA_LAYOUT.md).
@@ -10,27 +10,27 @@ The observed-future v1 protocol below remains available for historical experimen
 
 This benchmark has eight source laws (`stable`, `jitter`, `stagger`,
 `dwell_and_switch`, `sliding`, `sinusoidal`, `triangular_sliding`, `markov_agile`),
-two profile modes, and eight error levels (`clean`, `error_lv1`–`error_lv7`).
+two profile modes, and eight error levels (`clean`, `error_lv1`â€“`error_lv7`).
 The approved numerical definitions are in `configs/radar_profiles.yaml` and
 `configs/error_levels.yaml`. Fixed RF is constant 9000 MHz; varying RF is sampled
 once per profile and remains constant before measurement noise.
 
-Stagger has 32 fixed levels (16–32 varying), with no added source PRI jitter.
-Fixed levels are L[j] = 750 + 500j/31 µs, with the existing permutation retained.
-Varying uses the existing equally spaced construction μ(1±s), but with
-s ~ Uniform(0.24,0.30). Sorted source-level separation must be strictly >10 µs:
-16.129 µs fixed, at least 12.387 µs varying for μ≥800 and K≤32.
-This requirement applies before clock/noise; it does not assert that ±10 µs
+Stagger has 32 fixed levels (16â€“32 varying), with no added source PRI jitter.
+Fixed levels are L[j] = 750 + 500j/31 Âµs, with the existing permutation retained.
+Varying uses the existing equally spaced construction Î¼(1Â±s), but with
+s ~ Uniform(0.24,0.30). Sorted source-level separation must be strictly >10 Âµs:
+16.129 Âµs fixed, at least 12.387 Âµs varying for Î¼â‰¥800 and Kâ‰¤32.
+This requirement applies before clock/noise; it does not assert that Â±10 Âµs
 evaluation corridors are disjoint.
 D&S has five ordered levels and equal dwell lengths: 32 fixed, choice of 32/48/64
 varying. Triangular sliding is separate from the existing sliding ramp; its cycle
 has 10 rising and 10 falling transitions without duplicate turning points.
-Markov PRI has four states A–D. Fixed levels are 850/950/1050/1150 µs;
-varying levels are μ × [1−s, 1−s/3, 1+s/3, 1+s] with s uniform in [0.12,0.18].
+Markov PRI has four states Aâ€“D. Fixed levels are 850/950/1050/1150 Âµs;
+varying levels are Î¼ Ã— [1âˆ’s, 1âˆ’s/3, 1+s/3, 1+s] with s uniform in [0.12,0.18].
 Each row of the explicit transition matrix has probability 0.70 for the next
-cyclic state (A→B→C→D→A) and 0.10 for each other state, including the current
+cyclic state (Aâ†’Bâ†’Câ†’Dâ†’A) and 0.10 for each other state, including the current
 state. The initial state is uniform. The matrix is doubly stochastic, so the
-stationary expected PRI is 1000 µs (fixed) or μ (varying). Its finite capture mean
+stationary expected PRI is 1000 Âµs (fixed) or Î¼ (varying). Its finite capture mean
 is not forced.
 Sinusoidal PRI uses fixed N=7.2391, or N sampled uniformly in [6.5,9.5], rejecting
 exact discrete periods <=1024. All periodic types start at random source phase.
@@ -122,3 +122,259 @@ python -B -m dataset_generator.plot_sequence_gallery --datasets-root <production
 All selected inputs are checked before output is created. CSVs are only read;
 the plotter does not invoke generation and refuses a nonempty output directory.
 The published production gallery is [here](../results/dataset_gallery/old_complex_pri/README.md).
+
+---
+
+# new_complex_pri: consecutive-source future protocol
+
+`new_complex_pri` is the public data/output family name. The stored schema ID
+remains `consecutive_future_v2` for file-format compatibility. See
+[DATA_LAYOUT.md](../DATA_LAYOUT.md) for the previous `old_complex_pri` collection
+and the canonical result/table locations.
+
+The active replacement protocol uses 1024 **observed context intervals** and
+up to 32 consecutive transmitted future pulses. PRI laws, clock functions,
+profile distributions, noise levels, POI/global probabilities and radar types
+are unchanged. False pulses, echoes and mode switching remain disabled.
+
+## Storage: one authoritative CSV per sequence
+
+The generator writes `train|val|test/seq_NNNN.csv` incrementally. It no longer
+accumulates all sequence DataFrames in RAM or writes a second `sequences.csv`,
+including when explicitly generating the older observed-future protocol.
+Historical combined files remain readable through legacy fallbacks; validators
+compare them when present on historical datasets. No new path requires them.
+
+For v2, the sequence CSV itself contains the complete source PDWs through the
+stored horizon. There is **no second trace file or model-facing PDW copy**.
+Additional columns are:
+
+| Column | Meaning |
+|---|---|
+| `source_pulse_id` | Consecutive ID assigned before receiver filtering |
+| `poi_keep`, `global_keep` | Independent hypothetical receiver retention masks |
+| `observed_keep` | Logical AND of both masks |
+| `sequence_index` | Selected model row, or -1 for excluded source rows |
+| `pulse_index` | Equals sequence_index; -1 rows are audit-only |
+| `segment` | anchor, context, horizon or missed_context |
+
+`dataset_generator.sequence_io.read_sequence_frame` selects rows with nonnegative
+sequence indices and verifies their identity/order. All seven PDW fields are
+selected together. Masks and source IDs are never model input channels.
+`Measured_Delta_TOA` on selected rows is computed between their measured TOAs;
+on unselected audit rows it retains the complete-source interval and is not
+consumed by the model. The first selected row has zero delta and is the anchor.
+
+The filename tag `1000x1056` means **1000 model sequences with 1056 selected
+intervals**, not a fixed number of raw CSV rows. Each projected sequence has
+1057 rows including its anchor. Raw CSVs have additional excluded source rows
+when context pulses were missed. Their counts are recorded in `generation.csv`.
+This preserves the dropped PDWs while avoiding duplicated PDW storage.
+
+## Generation and boundary
+
+1. Generate a complete measured stream through the existing engine with POI=1,
+   global drop=0 and source tracking enabled. Keep existing clock, measurement,
+   environment and receiver effects. Fail if receiver filtering removes or
+   reorders a source ID; do not silently repair a collision.
+2. Sample the configured POI/global masks using a dedicated recorded loss seed.
+   Sampling all channel values before filtering gives each missing pulse a full
+   PDW to restore. These are counterfactual measured values, not noiseless labels.
+3. Select the first 1025 retained pulses: anchor plus 1024 context intervals.
+4. If the last context source ID is k, select source IDs k+1 through k+32 for
+   the future, independently of their masks. Every channel is restored together.
+5. Save one CSV, the initialization, source-buffer budget, attempts and loss seed.
+
+The modulation source continues through both segments. It is not restarted at
+the boundary. The existing PRI target remains the repo's clock-adjusted source
+`PRI`; PRI input remains observed Delta-TOA. Other channels retain their measured
+target definitions and configured measurement noise. New realizations are not
+claimed to match old dataset bytes because random-number consumption changes.
+
+After anchor removal, C=1024 and any L<=C, H<=stored maximum use:
+
+```python
+context = selected_rows[C-L:C]
+target = selected_rows[C:C+H]
+```
+
+`--window-mode boundary` is required for v2 evaluation. First/random/tail modes
+are rejected because they may score a different boundary, especially at smaller H.
+L=96/128/256/512/992/1024 therefore share targets; H=16 shares the first 16 targets
+of H=32. To compare larger horizons, generate one dataset with a sufficiently
+large maximum and slice its future prefixes, rather than regenerate for each H.
+
+## Dataset inventory and separation
+
+| Root | Role |
+|---|---|
+| `datasets/old_complex_pri` | Previous 1000x1024 production data with losses in the horizon; retained locally as the old protocol |
+| `datasets/single_radar` | Older experiment data; not the new benchmark source |
+| `datasets/new_complex_pri/smoke/C1024_H32` | New 10-sequence-per-condition smoke collection |
+| `datasets/new_complex_pri/production/C1024_H32` | Locally generated 1000-sequence-per-condition production collection |
+
+The generator uses a fresh root for each v2 collection and rejects nonempty
+roots, so protocols or partial runs cannot be silently merged. `collection.json`
+records purpose, schema, C/H budgets, seed, code hashes, selected conditions and
+completion state. Interrupted collections remain `building`; evaluation rejects
+them. A complete all-condition collection has 128 combinations. Sequence IDs
+remain split 700/100/200 in production and 7/1/2 in smoke runs, for both profiles.
+
+No existing dataset is moved, renamed, deleted or overwritten. `datasets/` remains
+Git-ignored. No dataset or result push is part of this implementation.
+
+## Modules using sequence files
+
+- Generator: incremental per-sequence writer, optional v2 assembly and metadata.
+- Validator: no combined file required; audits complete source records, loss draws,
+  selected IDs, all restored horizon PDWs, splits and model-window alignment.
+- Shared foundation-model and classical array readers: project source CSVs through
+  the shared reader. Their historical combined-only fallback remains available.
+- Shared unified training factories: construct v2 samples using the stored
+  boundary while retaining the existing training Dataset/loss contracts.
+- Legacy first-window evaluation loaders: reject v2 explicitly. Such entry points
+  must use `load_split(..., window_mode='boundary')` before benchmarking v2;
+  they continue reading old per-sequence datasets without a combined file.
+- Chronos zero-shot runner and manifest builder: support explicit boundary mode,
+  include complete input hashes, and write new results under a v2-specific root.
+- Gallery: projects selected rows and marks the horizon boundary with a dotted line.
+
+## Commands
+
+From the repository root, with the generator environment:
+
+```powershell
+& "$env:USERPROFILE\bitirme-generator-venv\Scripts\python.exe" -B `
+    -m dataset_generator.generate_datasets `
+    --protocol new_complex_pri --context-intervals 1024 --max-horizon 32 `
+    --radar-type all_single --profile-mode both --error-level all `
+    --freq-mode constant --smoke-test
+```
+
+This uses the default **smoke** root above and refuses to overwrite it. For
+repeated smoke runs, provide a fresh explicit `--output-dir`.
+
+With the Chronos environment, validate all source records and loader contracts:
+
+```powershell
+& "$env:USERPROFILE\bitirme-chronos2-venv\Scripts\python.exe" -B `
+    -m dataset_generator.validate_datasets `
+    --datasets-root datasets/new_complex_pri/smoke/C1024_H32/single_radar `
+    --dataset-size 10x1056 --check-loaders `
+    --report datasets/new_complex_pri/smoke/C1024_H32/validation_report.json
+```
+
+For Chronos on the new protocol, explicitly use `--dataset-size 1000x1056`
+(or `10x1056` for smoke) and `--window-mode boundary`. The existing L=96/256/512/992
+and H=32 configuration remains usable; L=1024 is now possible too. Do not resume
+an old-protocol result folder or compare the two protocols as if their targets
+were identical. Full production generation and full model evaluation are
+separate steps. Production was subsequently generated locally by the user.
+Its collection is marked complete; the full production validator was stopped
+at the user's request before writing its final report. It must not be
+described as fully validated.
+
+## Start the production Chronos zero-shot experiment
+
+Run on `long-seq-1024` with the existing Chronos environment. This command selects
+both profiles, all eight radar types and all eight error levels by default.
+It uses all 200 test sequences per condition. The tasks are PRI univariate,
+Frequency univariate, and five-channel multivariate input scored for PRI/RF.
+
+```powershell
+Set-Location -LiteralPath 'C:\Users\User\Desktop\DÃ‡'
+if ((git branch --show-current).Trim() -ne 'long-seq-1024') {
+    throw 'Aktif branch long-seq-1024 olmalÄ±.'
+}
+
+$chronosDataRoot = Join-Path (Get-Location) 'datasets\new_complex_pri\production\C1024_H32\single_radar'
+$chronosOutput = Join-Path (Get-Location) ("results\chronos2\zero_shot\new_complex_pri\run_" + (Get-Date -Format 'yyyyMMdd_HHmmss'))
+
+& "$env:USERPROFILE\bitirme-chronos2-venv\Scripts\python.exe" -u -B `
+    -m foundation_models.chronos2.run_zero_shot `
+    --datasets-root $chronosDataRoot `
+    --dataset-size 1000x1056 `
+    --profiles fixed varying `
+    --tasks PRI Frequency multivariate `
+    --context-lens 96 256 512 992 `
+    --horizon 32 `
+    --window-mode boundary `
+    --plot-sequence-id seq_0800 `
+    --batch-size 16 `
+    --device cuda `
+    --output-dir $chronosOutput
+
+if ($LASTEXITCODE -ne 0) { throw 'Deney tamamlanamadÄ±; son hata mesajÄ±nÄ± incele.' }
+Write-Host "Rapor: $chronosOutput\report.md"
+```
+
+This produces 1536 condition rows, 307200 sequence forecasts and 1536 example
+PNGs. Results are separated by profile, task, context, radar type and error level.
+There is no fine-tuning stage. Test-input preflight does not replace the full
+generation audit. To resume an interrupted experiment, reuse the exact output
+directory and arguments and add `--resume`; do not create a new timestamp.
+
+## Acceptance checks
+
+- Forced POI and global loss remove an entire known PDW row, including hopping RF.
+- The same lost row in the future is selected with all measured fields intact.
+- Source IDs prove continuity across the boundary for every radar law, including
+  Markov; no receiver-induced source gaps are accepted.
+- All L values share targets, all H values share context and target prefixes,
+  and the declared budgets are enforced.
+- One authoritative CSV per sequence; no combined copy, no second trace copy.
+- Source projection masks and source IDs are excluded from the five input channels.
+- Legacy observed-future tests and historical combined-file reads still work.
+- The full smoke matrix, common loaders and a small real Chronos inference run
+  are checked before any production run.
+
+---
+
+# Air Defense Radar Classes & Missing-Pulse Mask System
+
+## 1. Overview
+This document describes the 13 air-defense radar classes (`12` operational classes + `ExperimentalRadar`) added to `synthetic_data_generation/radar_generator.py` and `dataset_generator/generate_datasets.py`, along with the generator-level missing-pulse mask pipeline.
+
+- **Uniform Parameter Sampling**: On initialization, each radar class uniformly samples `freq_mean`, `pri_mean`, `pw_mean`, `amp_mean`, and `aoa_mean` within its class bounds.
+- **Uniform Regime Sampling**: Each class uniformly selects one of its allowed PRI regimes and one of its allowed `freq_mode`s (`constant`, `hopping`, `agility`). `PW` is `constant` + Gaussian noise.
+- **No Missing Pulses in Radar Classes**: All 13 classes always emit complete pulse streams (`poi = 1.0`).
+
+---
+
+## 2. Radar Classes & Parameter Bounds
+*(All classes sample `AOA` uniformly in `[0.0, 360.0]Â°` and `Amplitude` uniformly in `[-65.0, -45.0] dBm`.)*
+
+| # | Class Name | Catalog Key | Frequency (MHz) | PRI (Âµs) | PW (Âµs) | PRI Regimes (Uniform) | RF Modes (Uniform) |
+|---|---|---|---|---|---|---|---|
+| 1 | `EarlyWarningRadar` | `early_warning` | `100â€“2000` | `2000â€“10000` | `5â€“1000` | `stable`, `stagger` | `constant`, `hopping` |
+| 2 | `ThreeDAirSurveillanceRadar` | `three_d_air_surveillance` | `1000â€“4000` | `330â€“4000` | `1â€“400` | `stagger`, `dwell_and_switch` | `hopping` |
+| 3 | `HeightFinderRadar` | `height_finder` | `2000â€“6000` | `1000â€“5000` | `1â€“5` | `stable`, `sliding` | `constant` |
+| 4 | `ShoradSearchRadar` | `shorad_search` | `4000â€“12000` | `50â€“500` | `0.5â€“20` | `stagger`, `dwell_and_switch` | `agility` |
+| 5 | `TrackWhileScanRadar` | `track_while_scan` | `4000â€“18000` | `200â€“1250` | `0.2â€“1.5` | `stable`, `jitter` | `constant` |
+| 6 | `TargetTrackingRadar` | `target_tracking` | `8000â€“18000` | `100â€“1000` | `0.1â€“20` | `jitter`, `stable`, `dwell_and_switch` | `agility`, `constant` |
+| 7 | `MultifunctionPhasedArrayRadar` | `multifunction_phased_array` | `2000â€“12000` | `5â€“2000` | `0.5â€“200` | `dwell_and_switch`, `jitter` | `agility` |
+| 8 | `MissileIlluminatorRadar` | `missile_illuminator` | `8000â€“18000` | `3â€“10` | `0.5â€“3` | `stable` | `constant` |
+| 9 | `GunFireControlRadar` | `gun_fire_control` | `8000â€“18000` | `65â€“330` | `0.1â€“0.5` | `stable`, `jitter` | `constant`, `agility` |
+| 10 | `AirborneFireControlRadar` | `airborne_fire_control` | `8000â€“12000` | `3â€“2000` | `0.1â€“10` | `dwell_and_switch` | `agility` |
+| 11 | `ActiveMissileSeekerRadar` | `active_missile_seeker` | `8000â€“18000` | `3â€“100` | `0.05â€“1` | `dwell_and_switch`, `stable` | `agility` |
+| 12 | `IffInterrogatorRadar` | `iff_interrogator` | `1030â€“1090` | `2200â€“10000` | `0.25â€“0.8` | `stable` | `constant` |
+| 13 | `ExperimentalRadar` | `experimental` | `100â€“18000` | `3â€“10000` | `0.05â€“1000` | `sinusoidal`, `triangular_sliding`, `markov_agile` | `constant`, `hopping`, `agility` |
+
+---
+
+## 3. Error Levels
+Only `clean`, `error_lv1`, `error_lv2`, and `error_lv3` are active in `configs/error_levels.yaml` (`error_lv4`â€“`error_lv7` have been removed).
+
+---
+
+## 4. Missing-Pulse Mask System & Test Setup
+Missing pulses are handled exclusively in `dataset_generator/generate_datasets.py` via `generate_air_defense_sequence_with_mask(radar_type, num_pulses, error_cfg, rng)`:
+1. **`clean_df`**: Full PDW sequence generated without missing pulses (`poi = 1.0`).
+2. **`mask_df`**: Boolean mask (`source_pulse_id`, `poi_keep`, `global_keep`, `observed_keep`) indicating which pulses are kept (`True`) vs. dropped (`False`).
+3. **`observed_df`**: A separate DataFrame instance with missing pulses applied (`clean_df.loc[observed_keep]`) and `Measured_Delta_TOA` recomputed from observed `TOA` differences.
+
+### Running the Test Suite
+```bash
+python -m pytest dataset_generator/test_air_defense_radars.py -v
+```
+

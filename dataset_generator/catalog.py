@@ -17,7 +17,22 @@ RADAR_TYPES = (
     "stable", "jitter", "stagger", "dwell_and_switch", "sliding",
     "sinusoidal", "triangular_sliding", "markov_agile",
 )
-ERROR_LEVELS = ("clean", *(f"error_lv{i}" for i in range(1, 8)))
+AIR_DEFENSE_RADAR_TYPES = (
+    "early_warning",
+    "three_d_air_surveillance",
+    "height_finder",
+    "shorad_search",
+    "track_while_scan",
+    "target_tracking",
+    "multifunction_phased_array",
+    "missile_illuminator",
+    "gun_fire_control",
+    "airborne_fire_control",
+    "active_missile_seeker",
+    "iff_interrogator",
+    "experimental",
+)
+ERROR_LEVELS = ("clean", *(f"error_lv{i}" for i in range(1, 4)))
 STAGGER_ORDER = (
     0, 17, 5, 26, 11, 30, 3, 21, 14, 8, 28, 1, 19, 10, 24, 6,
     31, 15, 4, 23, 12, 27, 2, 18, 9, 29, 16, 7, 25, 13, 22, 20,

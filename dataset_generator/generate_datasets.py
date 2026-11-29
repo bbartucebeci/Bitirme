@@ -45,11 +45,25 @@ from radar_generator import (
     SinusoidalRadar,
     TriangularSlidingRadar,
     MarkovAgileRadar,
+    EarlyWarningRadar,
+    ThreeDAirSurveillanceRadar,
+    HeightFinderRadar,
+    ShoradSearchRadar,
+    TrackWhileScanRadar,
+    TargetTrackingRadar,
+    MultifunctionPhasedArrayRadar,
+    MissileIlluminatorRadar,
+    GunFireControlRadar,
+    AirborneFireControlRadar,
+    ActiveMissileSeekerRadar,
+    IffInterrogatorRadar,
+    ExperimentalRadar,
 )
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 from dataset_generator.catalog import (COMPLEX_DATASETS_ROOT, NEW_COMPLEX_DATASETS_ROOT, NEW_COMPLEX_PRI,
-                                       RADAR_TYPES, ERROR_LEVELS, sinusoidal_repeat_period, family_for_schema)
+                                       RADAR_TYPES, AIR_DEFENSE_RADAR_TYPES, ERROR_LEVELS,
+                                       sinusoidal_repeat_period, family_for_schema)
 from dataset_generator.sequence_io import SCHEMA_V2
 
 RADAR_CLASSES = {
@@ -62,6 +76,76 @@ RADAR_CLASSES = {
     "triangular_sliding": TriangularSlidingRadar,
     "markov_agile": MarkovAgileRadar,
 }
+
+AIR_DEFENSE_RADAR_CLASSES = {
+    "early_warning": EarlyWarningRadar,
+    "three_d_air_surveillance": ThreeDAirSurveillanceRadar,
+    "height_finder": HeightFinderRadar,
+    "shorad_search": ShoradSearchRadar,
+    "track_while_scan": TrackWhileScanRadar,
+    "target_tracking": TargetTrackingRadar,
+    "multifunction_phased_array": MultifunctionPhasedArrayRadar,
+    "missile_illuminator": MissileIlluminatorRadar,
+    "gun_fire_control": GunFireControlRadar,
+    "airborne_fire_control": AirborneFireControlRadar,
+    "active_missile_seeker": ActiveMissileSeekerRadar,
+    "iff_interrogator": IffInterrogatorRadar,
+    "experimental": ExperimentalRadar,
+}
+
+
+def generate_air_defense_sequence_with_mask(
+    radar_type: str,
+    num_pulses: int,
+    error_cfg: dict,
+    rng: Optional[np.random.Generator] = None,
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """Generate full data without missing pulses, a boolean mask, and an instance with missing pulses applied.
+
+    Returns:
+        (clean_df, mask_df, observed_df)
+    """
+    if radar_type not in AIR_DEFENSE_RADAR_CLASSES:
+        raise ValueError(f"Unknown air defense radar type: {radar_type}")
+    rng = rng if rng is not None else np.random.default_rng()
+    radar = AIR_DEFENSE_RADAR_CLASSES[radar_type](radar_id=f"R_{radar_type.upper()}", rng=rng)
+    duration = float(num_pulses) * float(radar.base_pri) * 1.25
+
+    clean_df = radar.generate_pdws(
+        duration=duration,
+        start_time=0.0,
+        toa_noise_std=float(error_cfg.get("toa_noise_std", 0.0)),
+        freq_noise_std=float(error_cfg.get("freq_noise_std", 0.0)),
+        pw_noise_std=float(error_cfg.get("pw_noise_std", 0.0)),
+        amp_noise_std=float(error_cfg.get("amp_noise_std", 0.0)),
+        aoa_noise_std=float(error_cfg.get("aoa_noise_std", 0.0)),
+    ).iloc[:num_pulses].reset_index(drop=True)
+
+    n = len(clean_df)
+    poi = float(error_cfg.get("poi", 1.0))
+    global_drop = float(error_cfg.get("global_drop_rate", 0.0))
+
+    poi_keep = rng.random(n) < poi if poi < 1.0 else np.ones(n, dtype=bool)
+    global_keep = rng.random(n) >= global_drop if global_drop > 0.0 else np.ones(n, dtype=bool)
+    observed_keep = poi_keep & global_keep
+
+    mask_df = pd.DataFrame({
+        "source_pulse_id": np.arange(n, dtype=int),
+        "poi_keep": poi_keep,
+        "global_keep": global_keep,
+        "observed_keep": observed_keep,
+    })
+
+    observed_df = clean_df.loc[observed_keep].reset_index(drop=True)
+    if len(observed_df) > 0:
+        toas = observed_df["TOA"].to_numpy()
+        deltas = np.empty_like(toas)
+        deltas[0] = observed_df["PRI"].iloc[0]
+        if len(toas) > 1:
+            deltas[1:] = np.diff(toas)
+        observed_df["Measured_Delta_TOA"] = deltas
+
+    return clean_df, mask_df, observed_df
 
 OUTPUT_COLUMNS = [
     "Radar_ID", "TOA", "PRI", "Frequency", "PW", "Amplitude", "AOA",

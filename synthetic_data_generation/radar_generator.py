@@ -460,6 +460,216 @@ class MarkovAgileRadar(SourceLawRadar):
 
 
 # ---------------------------------------------------------------------------
+# Air Defense Radar Classes (12 Operational Classes + Experimental)
+# Each class uniformly samples its numerical parameters within its bounds and
+# uniformly selects one of its allowed PRI and RF regimes on initialization.
+# Missing pulses are NOT applied inside these classes (poi is always 1.0).
+# ---------------------------------------------------------------------------
+
+class AirDefenseRadar(SourceLawRadar):
+    """Base class for air-defense radar classes with uniform bound & regime sampling."""
+
+    FREQ_BOUNDS_MHZ: tuple[float, float] = (8900.0, 9100.0)
+    PRI_BOUNDS_US: tuple[float, float] = (800.0, 1200.0)
+    PW_BOUNDS_US: tuple[float, float] = (1.0, 2.0)
+    AMP_BOUNDS_DBM: tuple[float, float] = (-65.0, -45.0)
+    AOA_BOUNDS_DEG: tuple[float, float] = (0.0, 360.0)
+    PRI_REGIMES: tuple[str, ...] = ("stable",)
+    FREQ_MODES: tuple[str, ...] = ("constant",)
+
+    def __init__(self, radar_id: str = "R_AD", rng: Optional[np.random.Generator] = None, **kwargs):
+        rng = rng if rng is not None else np.random.default_rng()
+        self.rng = rng
+        kwargs.pop("poi", None)
+
+        freq_mean = float(kwargs.pop("freq_mean", rng.uniform(*self.FREQ_BOUNDS_MHZ)))
+        base_pri = float(kwargs.pop("pri_mean", rng.uniform(*self.PRI_BOUNDS_US)))
+        pw_mean = float(kwargs.pop("pw_mean", rng.uniform(*self.PW_BOUNDS_US)))
+        amp_mean = float(kwargs.pop("amp_mean", rng.uniform(*self.AMP_BOUNDS_DBM)))
+        aoa_mean = float(kwargs.pop("aoa_mean", rng.uniform(*self.AOA_BOUNDS_DEG)))
+
+        self.pri_regime = str(kwargs.pop("pri_regime", rng.choice(self.PRI_REGIMES)))
+        freq_mode = str(kwargs.pop("freq_mode", rng.choice(self.FREQ_MODES)))
+
+        if "freq_hopping_values" not in kwargs and freq_mode in ("hopping", "agility"):
+            step = max(5.0, 0.02 * freq_mean)
+            kwargs["freq_hopping_values"] = [
+                max(1.0, freq_mean + (i - 1.5) * step) for i in range(4)
+            ]
+
+        super().__init__(
+            radar_id=radar_id,
+            freq_mean=freq_mean,
+            freq_mode=freq_mode,
+            pw_mean=pw_mean,
+            amp_mean=amp_mean,
+            aoa_mean=aoa_mean,
+            poi=1.0,
+            **kwargs,
+        )
+        self.base_pri = base_pri
+        self.source_seed = int(rng.integers(0, 2**31 - 1))
+        self.minimum_pri = max(1.0, 0.7 * base_pri)
+
+    def source_pris(self, count: int) -> np.ndarray:
+        if count <= 0:
+            return np.empty(0, dtype=float)
+        rng = np.random.default_rng(self.source_seed)
+        p = self.base_pri
+        regime = self.pri_regime
+
+        if regime == "stable":
+            return np.full(count, p, dtype=float)
+        if regime == "jitter":
+            std = float(rng.uniform(0.04, 0.08)) * p
+            return np.maximum(1.0, rng.normal(p, std, count))
+        if regime == "stagger":
+            n_levels = int(rng.integers(2, 9))
+            levels = np.linspace(0.85 * p, 1.15 * p, n_levels)
+            rng.shuffle(levels)
+            return levels[np.arange(count) % n_levels]
+        if regime == "dwell_and_switch":
+            n_dwells = int(rng.integers(2, 6))
+            dwell_pris = rng.uniform(0.85 * p, 1.15 * p, n_dwells)
+            pulses_per_dwell = int(rng.integers(8, 33))
+            return dwell_pris[(np.arange(count) // pulses_per_dwell) % n_dwells]
+        if regime == "sliding":
+            pulses_per_slide = int(rng.integers(8, 25))
+            phase = (np.arange(count) % pulses_per_slide) / max(1, pulses_per_slide - 1)
+            return 0.85 * p + phase * (0.30 * p)
+        if regime == "sinusoidal":
+            amp = 0.15 * p
+            period = float(rng.uniform(6.0, 16.0))
+            return p + amp * np.sin(2.0 * np.pi * np.arange(count) / period)
+        if regime == "triangular_sliding":
+            steps = int(rng.integers(6, 15))
+            up = np.linspace(0.85 * p, 1.15 * p, steps, endpoint=False)
+            down = np.linspace(1.15 * p, 0.85 * p, steps, endpoint=False)
+            cycle = np.concatenate([up, down])
+            return cycle[np.arange(count) % len(cycle)]
+        if regime == "markov_agile":
+            levels = np.array([0.85 * p, 0.95 * p, 1.05 * p, 1.15 * p], dtype=float)
+            tm = np.array([
+                [0.10, 0.70, 0.10, 0.10],
+                [0.10, 0.10, 0.70, 0.10],
+                [0.10, 0.10, 0.10, 0.70],
+                [0.70, 0.10, 0.10, 0.10],
+            ], dtype=float)
+            cumulative = np.cumsum(tm, axis=1)
+            cumulative[:, -1] = 1.0
+            states = np.empty(count, dtype=int)
+            states[0] = int(rng.integers(0, len(levels)))
+            for i, draw in enumerate(rng.random(count - 1), start=1):
+                states[i] = np.searchsorted(cumulative[states[i - 1]], draw, side="right")
+            return levels[states]
+        raise ValueError(f"Unknown PRI regime: {regime}")
+
+
+class EarlyWarningRadar(AirDefenseRadar):
+    FREQ_BOUNDS_MHZ = (100.0, 2000.0)
+    PRI_BOUNDS_US = (2000.0, 10000.0)
+    PW_BOUNDS_US = (5.0, 1000.0)
+    PRI_REGIMES = ("stable", "stagger")
+    FREQ_MODES = ("constant", "hopping")
+
+
+class ThreeDAirSurveillanceRadar(AirDefenseRadar):
+    FREQ_BOUNDS_MHZ = (1000.0, 4000.0)
+    PRI_BOUNDS_US = (330.0, 4000.0)
+    PW_BOUNDS_US = (1.0, 400.0)
+    PRI_REGIMES = ("stagger", "dwell_and_switch")
+    FREQ_MODES = ("hopping",)
+
+
+class HeightFinderRadar(AirDefenseRadar):
+    FREQ_BOUNDS_MHZ = (2000.0, 6000.0)
+    PRI_BOUNDS_US = (1000.0, 5000.0)
+    PW_BOUNDS_US = (1.0, 5.0)
+    PRI_REGIMES = ("stable", "sliding")
+    FREQ_MODES = ("constant",)
+
+
+class ShoradSearchRadar(AirDefenseRadar):
+    FREQ_BOUNDS_MHZ = (4000.0, 12000.0)
+    PRI_BOUNDS_US = (50.0, 500.0)
+    PW_BOUNDS_US = (0.5, 20.0)
+    PRI_REGIMES = ("stagger", "dwell_and_switch")
+    FREQ_MODES = ("agility",)
+
+
+class TrackWhileScanRadar(AirDefenseRadar):
+    FREQ_BOUNDS_MHZ = (4000.0, 18000.0)
+    PRI_BOUNDS_US = (200.0, 1250.0)
+    PW_BOUNDS_US = (0.2, 1.5)
+    PRI_REGIMES = ("stable", "jitter")
+    FREQ_MODES = ("constant",)
+
+
+class TargetTrackingRadar(AirDefenseRadar):
+    FREQ_BOUNDS_MHZ = (8000.0, 18000.0)
+    PRI_BOUNDS_US = (100.0, 1000.0)
+    PW_BOUNDS_US = (0.1, 20.0)
+    PRI_REGIMES = ("jitter", "stable", "dwell_and_switch")
+    FREQ_MODES = ("agility", "constant")
+
+
+class MultifunctionPhasedArrayRadar(AirDefenseRadar):
+    FREQ_BOUNDS_MHZ = (2000.0, 12000.0)
+    PRI_BOUNDS_US = (5.0, 2000.0)
+    PW_BOUNDS_US = (0.5, 200.0)
+    PRI_REGIMES = ("dwell_and_switch", "jitter")
+    FREQ_MODES = ("agility",)
+
+
+class MissileIlluminatorRadar(AirDefenseRadar):
+    FREQ_BOUNDS_MHZ = (8000.0, 18000.0)
+    PRI_BOUNDS_US = (3.0, 10.0)
+    PW_BOUNDS_US = (0.5, 3.0)
+    PRI_REGIMES = ("stable",)
+    FREQ_MODES = ("constant",)
+
+
+class GunFireControlRadar(AirDefenseRadar):
+    FREQ_BOUNDS_MHZ = (8000.0, 18000.0)
+    PRI_BOUNDS_US = (65.0, 330.0)
+    PW_BOUNDS_US = (0.1, 0.5)
+    PRI_REGIMES = ("stable", "jitter")
+    FREQ_MODES = ("constant", "agility")
+
+
+class AirborneFireControlRadar(AirDefenseRadar):
+    FREQ_BOUNDS_MHZ = (8000.0, 12000.0)
+    PRI_BOUNDS_US = (3.0, 2000.0)
+    PW_BOUNDS_US = (0.1, 10.0)
+    PRI_REGIMES = ("dwell_and_switch",)
+    FREQ_MODES = ("agility",)
+
+
+class ActiveMissileSeekerRadar(AirDefenseRadar):
+    FREQ_BOUNDS_MHZ = (8000.0, 18000.0)
+    PRI_BOUNDS_US = (3.0, 100.0)
+    PW_BOUNDS_US = (0.05, 1.0)
+    PRI_REGIMES = ("dwell_and_switch", "stable")
+    FREQ_MODES = ("agility",)
+
+
+class IffInterrogatorRadar(AirDefenseRadar):
+    FREQ_BOUNDS_MHZ = (1030.0, 1090.0)
+    PRI_BOUNDS_US = (2200.0, 10000.0)
+    PW_BOUNDS_US = (0.25, 0.8)
+    PRI_REGIMES = ("stable",)
+    FREQ_MODES = ("constant",)
+
+
+class ExperimentalRadar(AirDefenseRadar):
+    FREQ_BOUNDS_MHZ = (100.0, 18000.0)
+    PRI_BOUNDS_US = (3.0, 10000.0)
+    PW_BOUNDS_US = (0.05, 1000.0)
+    PRI_REGIMES = ("sinusoidal", "triangular_sliding", "markov_agile")
+    FREQ_MODES = ("constant", "hopping", "agility")
+
+
+# ---------------------------------------------------------------------------
 # Shared environment / receiver effects
 # This block does not depend on a specific radar type and remains independent
 # of the transmitter-only subclass definitions above.
