@@ -1,4 +1,4 @@
-﻿# Complex PRI single-radar benchmark
+# Complex PRI single-radar benchmark
 
 Current data/results are named **new_complex_pri**; the previous production data
 are **old_complex_pri**. [Canonical paths and published outputs](../DATA_LAYOUT.md).
@@ -378,3 +378,31 @@ Missing pulses are handled exclusively in `dataset_generator/generate_datasets.p
 python -m pytest dataset_generator/test_air_defense_radars.py -v
 ```
 
+
+
+---
+
+## 5. Random-Process Characterization (WSS, Cyclostationarity, Autocorrelation & Cross-Correlation)
+
+| # | Radar Class | PRI Regime(s) | WSS? | Cyclostationarity | Autocorrelation $R_{xx}(\tau)$ | Cross-Correlation Between PDW Features |
+|---|---|---|---|---|---|---|
+| 1 | `EarlyWarningRadar` | `stable`, `stagger` | No (stagger) / Yes (stable) | Yes (frame period $N$) | Periodic peaks at $kT_0$ or $kN$ | `PRI↔TOA` coupled; `PRI↔RF` co-periodic when `hopping`; `PW/Amp/AOA` independent |
+| 2 | `ThreeDAirSurveillanceRadar` | `stagger`, `dwell_and_switch` | No | Yes (frame / dwell cycle) | Block- / multi-lag periodic | `PRI↔TOA` coupled; `PRI↔RF` co-periodic (`hopping`); `PW/Amp/AOA` independent |
+| 3 | `HeightFinderRadar` | `stable`, `sliding` | No (sliding) / Yes (stable) | Yes (slide period $M$) | Sawtooth-periodic | `PRI↔TOA` coupled; `RF/PW/Amp/AOA` independent (`constant` RF) |
+| 4 | `ShoradSearchRadar` | `stagger`, `dwell_and_switch` | No | Yes (frame / dwell cycle) | Multi-lag / block-periodic | `PRI↔TOA` coupled; `RF` (`agility`) uncorrelated with `PRI/PW/Amp/AOA` |
+| 5 | `TrackWhileScanRadar` | `stable`, `jitter` | Yes | No (jitter) / Trivial (stable) | Impulse-like (jitter) / flat (stable) | `PRI↔TOA` coupled; `RF/PW/Amp/AOA` independent |
+| 6 | `TargetTrackingRadar` | `jitter`, `stable`, `dwell_and_switch` | Mixed | Mixed (cyclic for D&S) | Impulse-like or block-periodic | `PRI↔TOA` coupled; `RF` (`agility`/`constant`) & `PW/Amp/AOA` independent |
+| 7 | `MultifunctionPhasedArrayRadar` | `dwell_and_switch`, `jitter` | Mixed | Mixed (cyclic for D&S) | Block-periodic or impulse-like | `PRI↔TOA` coupled; `RF` (`agility`) & `PW/Amp/AOA` independent |
+| 8 | `MissileIlluminatorRadar` | `stable` | Yes | Trivial ($N=1$) | Flat / periodic | `PRI↔TOA` coupled; `RF/PW/Amp/AOA` independent |
+| 9 | `GunFireControlRadar` | `stable`, `jitter` | Yes | No (jitter) | Impulse-like or flat | `PRI↔TOA` coupled; `RF/PW/Amp/AOA` independent |
+| 10 | `AirborneFireControlRadar` | `dwell_and_switch` | No | Yes (dwell cycle) | Block-periodic | `PRI↔TOA` coupled; `RF` (`agility`) & `PW/Amp/AOA` independent |
+| 11 | `ActiveMissileSeekerRadar` | `dwell_and_switch`, `stable` | Mixed | Yes (D&S) | Block-periodic or flat | `PRI↔TOA` coupled; `RF` (`agility`) & `PW/Amp/AOA` independent |
+| 12 | `IffInterrogatorRadar` | `stable` | Yes | Trivial ($N=1$) | Flat / periodic | `PRI↔TOA` coupled; `RF/PW/Amp/AOA` independent |
+| 13 | `ExperimentalRadar` | `sinusoidal`, `triangular_sliding`, `markov_agile` | Mixed (`markov_agile` asymp. WSS) | Mixed (`sinusoidal`/`triangular` cyclic) | Oscillatory or $\lambda_2^{|\tau|}$ decay | `PRI↔TOA` coupled; `PRI↔RF` co-periodic if `hopping` + `sinusoidal`/`triangular`; `PW/Amp/AOA` independent |
+
+---
+
+## 6. Paired Preview Plotting (`plot_air_defense_preview.py`)
+Run `python -m dataset_generator.plot_air_defense_preview` to generate sample CSVs (`*_clean.csv`, `*_mask.csv`, `*_observed.csv`) and two paired plots per radar class under `outputs/air_defense_preview/plots/`:
+- **`<radar_type>.png`**: Top = unmasked `PRI` with dropped positions marked in red; Bottom = observed `Measured_Delta_TOA`.
+- **`<radar_type>_omitted.png`**: Both panels aligned by **`TOA` (µs)** (`sharex=True`), showing unmasked `PRI` vs. real-life omitted-pulse `Measured_Delta_TOA` without index sliding.
