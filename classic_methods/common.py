@@ -9,7 +9,9 @@ If the dataset directory or CSV schema changes, only this file needs updating.
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ProcessPoolExecutor, as_completed
 import json
+import os
 import random
 import re
 import time
@@ -17,6 +19,8 @@ import zlib
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
+import matplotlib
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -26,7 +30,7 @@ CURRENT_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = CURRENT_DIR.parent
 DEFAULT_DATASETS_ROOT = PROJECT_ROOT / "datasets" / "single_radar"
 DEFAULT_TUNED_PARAMS_PATH = PROJECT_ROOT / "configs" / "classic_tuned_params.json"
-DEFAULT_RESULTS_ROOT = PROJECT_ROOT / "results" / "classic"
+DEFAULT_RESULTS_ROOT = PROJECT_ROOT / "results" / "classical_methods"
 
 # Global reproducibility seed across all models, tuning, windowing, and tests.
 SEED = 42
@@ -108,9 +112,13 @@ def extract_window(
 
 
 def _extract_param_arrays(df: pd.DataFrame, target_param: str, source_desc: Any) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
-    if len(df) > 1 and "Measured_Delta_TOA" in df.columns and float(df["Measured_Delta_TOA"].iloc[0]) == 0.0:
+    if "segment" in df.columns:
+        df = df.loc[df["segment"] != "anchor"].reset_index(drop=True)
+    elif len(df) > 1 and "Measured_Delta_TOA" in df.columns and float(df["Measured_Delta_TOA"].iloc[0]) == 0.0:
         df = df.iloc[1:].reset_index(drop=True)
 
+    # Keep all observed pulses (including NOISE/ECHO clutter) unmasked in ctx_vals,
+    # while returning emitter_mask so loss/MAE removes clutter pulses on targets.
     emitter_mask = extract_emitter_mask(df)
     param_upper = target_param.upper()
     if param_upper in ["PRI", "MEASURED_DELTA_TOA"]:
@@ -148,8 +156,11 @@ def load_dataset_sequences(
     max_seqs: Optional[int] = None,
     target_param: str = "PRI",
     allow_boundary: bool = True,
+    sample_mode: str = "first",
+    seed: int = SEED,
+    sample_key: str = "",
 ) -> List[Tuple[str, np.ndarray, np.ndarray, np.ndarray]]:
-    """Loads sequences for any dataset directory and split (supports boundary v2 & generic CSVs)."""
+    """Loads sequences for any dataset directory and split (supports boundary & generic CSVs)."""
     from dataset_generator.sequence_io import is_boundary_dataset, reject_legacy_window_loader
 
     meta = _load_metadata(dataset_dir)
@@ -166,8 +177,13 @@ def load_dataset_sequences(
         if f.name not in {"sequences.csv", "profiles.csv", "generation.csv"} and not f.name.endswith("_mask.csv")
     )
     if seq_files:
-        if max_seqs is not None and max_seqs > 0:
-            seq_files = seq_files[:max_seqs]
+        if max_seqs is not None and 0 < max_seqs < len(seq_files):
+            if sample_mode == "random":
+                rng = np.random.default_rng(zlib.crc32(f"{seed}|{sample_key or dataset_dir}".encode("utf-8")))
+                pick = sorted(rng.choice(len(seq_files), size=max_seqs, replace=False).tolist())
+                seq_files = [seq_files[i] for i in pick]
+            else:
+                seq_files = seq_files[:max_seqs]
         return [(f.stem, *load_sequence_arrays(f, target_param=target_param)) for f in seq_files]
 
     comb_file = search_dir / "sequences.csv"
@@ -192,7 +208,7 @@ def _infer_dataset_labels(dataset_dir: Path, root: Path, meta: Dict[str, Any]) -
 
     error_level = meta.get("error_level") or (m_err.group(1) if m_err else folder_name)
     radar_type = meta.get("radar_type") or (rel[-2] if len(rel) >= 2 else "unknown")
-    profile = meta.get("profile_mode") or (rel[0] if len(rel) >= 3 else "default")
+    profile = meta.get("group") or meta.get("profile_mode") or (rel[0] if len(rel) >= 3 else "default")
 
     return {
         "dataset_dir": dataset_dir,
@@ -403,15 +419,153 @@ def _resolve_window_start(
 ) -> int:
     from dataset_generator.sequence_io import boundary_start, is_boundary_dataset
 
-    if is_boundary_dataset(meta):
-        return boundary_start(meta, context_len, horizon_len, "boundary")
     if windows_manifest is not None:
         return int(windows_manifest["windows"][key])
+    if window_mode == "boundary":
+        if is_boundary_dataset(meta):
+            return boundary_start(meta, context_len, horizon_len, "boundary")
+        return max(0, total_len - context_len - horizon_len)
     if window_mode == "tail":
+        if is_boundary_dataset(meta):
+            return boundary_start(meta, context_len, horizon_len, "boundary")
         return max(0, total_len - context_len - horizon_len)
     if window_mode == "random":
         return draw_window_start(total_len, context_len, horizon_len, seed, key)
     return 0
+
+
+def _evaluate_dataset_entry(
+    entry: Dict[str, Any],
+    method_name: str,
+    method_slug: str,
+    predict_fn: Callable[[np.ndarray, int, str], np.ndarray],
+    split: str,
+    target_param: str,
+    context_len: int,
+    horizon_len: int,
+    max_seqs: Optional[int],
+    window_mode: str,
+    sample_mode: str,
+    seed: int,
+    windows: Optional[Dict[str, Any]],
+    plots_dir: Path,
+    save_plots: bool,
+) -> Optional[Dict[str, Any]]:
+    spec = PARAM_SPECS.get(target_param, PARAM_SPECS["PRI"])
+    unit = spec["unit"]
+    tolerance = spec["default_tol"]
+    s_key = f"{entry['profile']}/{entry['radar_type']}/{entry['error_level']}/L{int(context_len)}"
+    seqs = load_dataset_sequences(
+        dataset_dir=entry["dataset_dir"],
+        split=split,
+        max_seqs=max_seqs,
+        target_param=target_param,
+        allow_boundary=True,
+        sample_mode=sample_mode,
+        seed=seed,
+        sample_key=s_key,
+    )
+    rmse_list, mae_list, medae_list, mape_list, hit_list, latency_us_list = [], [], [], [], [], []
+
+    for idx, (seq_id, ctx_vals, tgt_vals, mask_vals) in enumerate(seqs):
+        total_len = len(ctx_vals)
+        if total_len <= horizon_len + 8:
+            continue
+
+        wkey = window_key(entry["profile"], entry["radar_type"], entry["error_level"], seq_id, context_len)
+        start = _resolve_window_start(
+            entry["metadata"], total_len, context_len, horizon_len, window_mode, seed, wkey, windows
+        )
+        # Context stays raw/unmasked (NOISE/ECHO kept), while target metrics mask non-emitter clutter out.
+        ctx, gt, mask = extract_window(ctx_vals, tgt_vals, mask_vals, context_len, horizon_len, start)
+
+        t0 = time.perf_counter()
+        preds = np.asarray(predict_fn(ctx, horizon_len, target_param), dtype=np.float64)
+        elapsed_us = (time.perf_counter() - t0) * 1e6
+
+        if save_plots and idx == 0:
+            plot_path = plots_dir / f"{entry['profile']}_{entry['radar_type']}_{entry['error_level']}.png"
+            display_unit = "μs" if unit == "us" else unit
+            save_forecast_plot(
+                plot_path=plot_path,
+                title=f"{method_name} {spec['name']} | {entry['profile']}/{entry['radar_type']}/{entry['error_level']} ({seq_id})",
+                context=ctx,
+                ground_truth=gt,
+                predictions=preds,
+                tolerance=tolerance,
+                param_label=spec["name"],
+                unit=display_unit,
+            )
+
+        m = compute_metrics(preds, gt, tolerance=tolerance, mask=mask)
+        if m["valid_pulses"] > 0:
+            rmse_list.append(m["rmse"])
+            mae_list.append(m["mae"])
+            medae_list.append(m["medae"])
+            mape_list.append(m["mape_pct"])
+            hit_list.append(m["hit_rate_pct"])
+            latency_us_list.append(elapsed_us)
+
+    if not rmse_list:
+        return None
+
+    return {
+        "method_slug": method_slug,
+        "method": method_name,
+        "profile": entry["profile"],
+        "radar_type": entry["radar_type"],
+        "error_level": entry["error_level"],
+        "context_len": int(context_len),
+        "horizon_len": int(horizon_len),
+        "evaluated_sequences": len(rmse_list),
+        f"rmse_{unit}": round(float(np.mean(rmse_list)), 4),
+        f"mae_{unit}": round(float(np.mean(mae_list)), 4),
+        f"medae_{unit}": round(float(np.median(medae_list)), 4),
+        "mape_pct": round(float(np.mean(mape_list)), 4),
+        "gate_hit_rate_pct": round(float(np.mean(hit_list)), 2),
+        "latency_us_per_seq": round(float(np.mean(latency_us_list)), 2),
+    }
+
+
+def _eval_dataset_worker(task: Tuple[Any, ...]) -> Tuple[int, Optional[Dict[str, Any]]]:
+    (
+        idx,
+        entry,
+        method_slug,
+        split,
+        target_param,
+        context_len,
+        horizon_len,
+        max_seqs,
+        window_mode,
+        sample_mode,
+        seed,
+        windows,
+        plots_dir,
+        save_plots,
+    ) = task
+    from classic_methods.models import get_model_registry
+
+    set_global_seed(seed)
+    method_name, predict_fn = get_model_registry()[method_slug]
+    row = _evaluate_dataset_entry(
+        entry=entry,
+        method_name=method_name,
+        method_slug=method_slug,
+        predict_fn=predict_fn,
+        split=split,
+        target_param=target_param,
+        context_len=context_len,
+        horizon_len=horizon_len,
+        max_seqs=max_seqs,
+        window_mode=window_mode,
+        sample_mode=sample_mode,
+        seed=seed,
+        windows=windows,
+        plots_dir=plots_dir,
+        save_plots=save_plots,
+    )
+    return idx, row
 
 
 def evaluate_method_on_datasets(
@@ -432,6 +586,8 @@ def evaluate_method_on_datasets(
     window_manifest: Optional[Path] = None,
     results_dir: Optional[Path] = None,
     save_plots: bool = True,
+    sample_mode: str = "first",
+    workers: int = 1,
 ) -> pd.DataFrame:
     """Evaluates any single-sequence `predict_fn` across all discovered datasets under `datasets_root`."""
     set_global_seed(seed)
@@ -448,91 +604,75 @@ def evaluate_method_on_datasets(
     windows = load_window_manifest(window_manifest)
     spec = PARAM_SPECS.get(target_param, PARAM_SPECS["PRI"])
     unit = spec["unit"]
-    tolerance = spec["default_tol"]
 
     if results_dir is None:
-        results_dir = DEFAULT_RESULTS_ROOT / method_slug / spec["slug"]
+        results_dir = DEFAULT_RESULTS_ROOT / f"L{int(context_len)}" / method_slug / spec["slug"]
     results_dir.mkdir(parents=True, exist_ok=True)
     plots_dir = results_dir / "plots"
     if save_plots:
         plots_dir.mkdir(parents=True, exist_ok=True)
 
-    rows = []
     print("=" * 88)
     print(f"EVALUATING: {method_name} ({method_slug}) | Target: {target_param} ({unit}) | Seed: {seed}")
-    print(f"Root: {datasets_root} | Context: {context_len} | Horizon: {horizon_len} | Datasets: {len(datasets)}")
+    print(f"Root: {datasets_root} | Context: {context_len} | Horizon: {horizon_len} | Window: {window_mode} | Datasets: {len(datasets)}")
     print("=" * 88)
 
-    for entry in datasets:
-        seqs = load_dataset_sequences(
-            dataset_dir=entry["dataset_dir"],
-            split=split,
-            max_seqs=max_seqs,
-            target_param=target_param,
-            allow_boundary=True,
-        )
-        rmse_list, mae_list, medae_list, mape_list, hit_list, latency_us_list = [], [], [], [], [], []
-
-        for idx, (seq_id, ctx_vals, tgt_vals, mask_vals) in enumerate(seqs):
-            total_len = len(ctx_vals)
-            if total_len <= horizon_len + 8:
-                continue
-
-            wkey = window_key(entry["profile"], entry["radar_type"], entry["error_level"], seq_id, context_len)
-            start = _resolve_window_start(
-                entry["metadata"], total_len, context_len, horizon_len, window_mode, seed, wkey, windows
+    n_workers = min(8, os.cpu_count() or 1) if workers == 0 else max(1, int(workers))
+    if n_workers > 1 and len(datasets) > 1:
+        tasks = [
+            (
+                idx,
+                entry,
+                method_slug,
+                split,
+                target_param,
+                context_len,
+                horizon_len,
+                max_seqs,
+                window_mode,
+                sample_mode,
+                seed,
+                windows,
+                plots_dir,
+                save_plots,
             )
-            ctx, gt, mask = extract_window(ctx_vals, tgt_vals, mask_vals, context_len, horizon_len, start)
+            for idx, entry in enumerate(datasets)
+        ]
+        indexed_rows: List[Tuple[int, Dict[str, Any]]] = []
+        with ProcessPoolExecutor(max_workers=n_workers) as pool:
+            futures = [pool.submit(_eval_dataset_worker, t) for t in tasks]
+            for fut in as_completed(futures):
+                idx, row = fut.result()
+                if row is not None:
+                    indexed_rows.append((idx, row))
+        indexed_rows.sort(key=lambda x: x[0])
+        rows = [r for _, r in indexed_rows]
+    else:
+        rows = []
+        for entry in datasets:
+            row = _evaluate_dataset_entry(
+                entry=entry,
+                method_name=method_name,
+                method_slug=method_slug,
+                predict_fn=predict_fn,
+                split=split,
+                target_param=target_param,
+                context_len=context_len,
+                horizon_len=horizon_len,
+                max_seqs=max_seqs,
+                window_mode=window_mode,
+                sample_mode=sample_mode,
+                seed=seed,
+                windows=windows,
+                plots_dir=plots_dir,
+                save_plots=save_plots,
+            )
+            if row is not None:
+                rows.append(row)
 
-            t0 = time.perf_counter()
-            preds = np.asarray(predict_fn(ctx, horizon_len, target_param), dtype=np.float64)
-            elapsed_us = (time.perf_counter() - t0) * 1e6
-
-            if save_plots and idx == 0:
-                plot_path = plots_dir / f"{entry['profile']}_{entry['radar_type']}_{entry['error_level']}.png"
-                display_unit = "μs" if unit == "us" else unit
-                save_forecast_plot(
-                    plot_path=plot_path,
-                    title=f"{method_name} {spec['name']} | {entry['profile']}/{entry['radar_type']}/{entry['error_level']} ({seq_id})",
-                    context=ctx,
-                    ground_truth=gt,
-                    predictions=preds,
-                    tolerance=tolerance,
-                    param_label=spec["name"],
-                    unit=display_unit,
-                )
-
-            m = compute_metrics(preds, gt, tolerance=tolerance, mask=mask)
-            if m["valid_pulses"] > 0:
-                rmse_list.append(m["rmse"])
-                mae_list.append(m["mae"])
-                medae_list.append(m["medae"])
-                mape_list.append(m["mape_pct"])
-                hit_list.append(m["hit_rate_pct"])
-                latency_us_list.append(elapsed_us)
-
-        if not rmse_list:
-            continue
-
-        row = {
-            "method_slug": method_slug,
-            "method": method_name,
-            "profile": entry["profile"],
-            "radar_type": entry["radar_type"],
-            "error_level": entry["error_level"],
-            "context_len": int(context_len),
-            "horizon_len": int(horizon_len),
-            "evaluated_sequences": len(rmse_list),
-            f"rmse_{unit}": round(float(np.mean(rmse_list)), 4),
-            f"mae_{unit}": round(float(np.mean(mae_list)), 4),
-            f"medae_{unit}": round(float(np.median(medae_list)), 4),
-            "mape_pct": round(float(np.mean(mape_list)), 4),
-            "gate_hit_rate_pct": round(float(np.mean(hit_list)), 2),
-            "latency_us_per_seq": round(float(np.mean(latency_us_list)), 2),
-        }
-        rows.append(row)
+    for row in rows:
         print(
-            f"  {entry['profile']:<8} | {entry['radar_type']:<24} | {entry['error_level']:<10} | "
+            f"  {row['profile']:<12} | {row['radar_type']:<24} | {row['error_level']:<10} | "
             f"MAE: {row[f'mae_{unit}']:>7.2f} {unit} | HitRate: {row['gate_hit_rate_pct']:>5.1f}% | "
             f"{row['latency_us_per_seq']:>6.1f} us"
         )
@@ -548,6 +688,8 @@ def evaluate_method_on_datasets(
         "seed": seed,
         "context_len": context_len,
         "horizon_len": horizon_len,
+        "window_mode": window_mode,
+        "sample_mode": sample_mode,
         "datasets_root": str(datasets_root),
         "conditions": len(rows),
         "mean_mae": round(float(df_res[f"mae_{unit}"].mean()), 4) if len(df_res) else None,
@@ -567,10 +709,12 @@ def build_model_cli_parser(description: str) -> argparse.ArgumentParser:
     parser.add_argument("--profiles", nargs="+", default=None)
     parser.add_argument("--radar-types", nargs="+", default=None)
     parser.add_argument("--error-levels", nargs="+", default=None)
-    parser.add_argument("--context-len", type=int, default=96)
+    parser.add_argument("--context-len", type=int, default=256)
     parser.add_argument("--horizon", type=int, default=32)
     parser.add_argument("--max-seqs", type=int, default=200)
-    parser.add_argument("--window-mode", choices=["tail", "first", "random", "boundary"], default="tail")
+    parser.add_argument("--sample-mode", choices=["first", "random"], default="first")
+    parser.add_argument("--window-mode", choices=["tail", "first", "random", "boundary"], default="random")
+    parser.add_argument("--workers", type=int, default=1)
     parser.add_argument("--seed", type=int, default=SEED)
     parser.add_argument("--window-manifest", type=Path, default=None)
     parser.add_argument("--out-dir", type=Path, default=None)
@@ -604,4 +748,6 @@ def run_single_model_cli(
         window_manifest=args.window_manifest,
         results_dir=args.out_dir,
         save_plots=not args.no_plots,
+        sample_mode=args.sample_mode,
+        workers=args.workers,
     )

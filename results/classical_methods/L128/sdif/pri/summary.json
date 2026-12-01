@@ -1,0 +1,15 @@
+{
+  "method_slug": "sdif",
+  "method": "SDIF Histogram + TOA Grid",
+  "target_param": "PRI",
+  "seed": 42,
+  "context_len": 128,
+  "horizon_len": 32,
+  "window_mode": "random",
+  "sample_mode": "random",
+  "datasets_root": "C:\\Users\\Bu Bilgisayar\\Desktop\\Lessons\\Bitirme Projesi\\Bitirme\\datasets\\single_radar",
+  "conditions": 60,
+  "mean_mae": 98.1597,
+  "mean_rmse": 120.1858,
+  "mean_hit_rate_pct": 64.86
+}

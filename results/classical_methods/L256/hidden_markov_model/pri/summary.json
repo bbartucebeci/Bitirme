@@ -1,0 +1,15 @@
+{
+  "method_slug": "hidden_markov_model",
+  "method": "Hidden Markov Model (Baum-Welch + Viterbi)",
+  "target_param": "PRI",
+  "seed": 42,
+  "context_len": 256,
+  "horizon_len": 32,
+  "window_mode": "random",
+  "sample_mode": "random",
+  "datasets_root": "C:\\Users\\Bu Bilgisayar\\Desktop\\Lessons\\Bitirme Projesi\\Bitirme\\datasets\\single_radar",
+  "conditions": 60,
+  "mean_mae": 122.4409,
+  "mean_rmse": 156.1314,
+  "mean_hit_rate_pct": 65.56
+}

@@ -18,9 +18,13 @@ import os
 from pathlib import Path
 import subprocess
 import sys
-from typing import Dict, List
+from typing import Any, Dict, List
 
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 
 CURRENT_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = CURRENT_DIR.parent.parent
@@ -29,6 +33,7 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from classic_methods.common import (
     DEFAULT_DATASETS_ROOT,
+    DEFAULT_RESULTS_ROOT,
     DEFAULT_TUNED_PARAMS_PATH,
     SEED,
     _resolve_window_start,
@@ -78,6 +83,7 @@ def _evaluate_worker(
     horizon_len: int,
     max_seqs: int,
     window_mode: str,
+    sample_mode: str,
     seed: int,
 ) -> float:
     from classic_methods.models import get_model_registry
@@ -87,7 +93,16 @@ def _evaluate_worker(
     datasets = discover_datasets(datasets_root, split=split)
     maes = []
     for entry in datasets:
-        seqs = load_dataset_sequences(entry["dataset_dir"], split=split, max_seqs=max_seqs, target_param="PRI")
+        s_key = f"tune|{entry['profile']}/{entry['radar_type']}/{entry['error_level']}|L{int(context_len)}"
+        seqs = load_dataset_sequences(
+            entry["dataset_dir"],
+            split=split,
+            max_seqs=max_seqs,
+            target_param="PRI",
+            sample_mode=sample_mode,
+            seed=seed,
+            sample_key=s_key,
+        )
         for seq_id, ctx_vals, tgt_vals, mask_vals in seqs:
             if len(ctx_vals) <= horizon_len + 8:
                 continue
@@ -121,6 +136,8 @@ def _score_overrides(method: str, overrides: dict, args: argparse.Namespace) -> 
         str(args.max_seqs),
         "--window-mode",
         args.window_mode,
+        "--sample-mode",
+        args.sample_mode,
         "--seed",
         str(args.seed),
     ]
@@ -130,38 +147,93 @@ def _score_overrides(method: str, overrides: dict, args: argparse.Namespace) -> 
     return float(proc.stdout.strip().splitlines()[-1])
 
 
+def _save_method_tuning_plot(method: str, history_df: pd.DataFrame, out_dir: Path, context_len: int) -> Path:
+    sub = history_df[history_df["method"] == method]
+    params = list(sub["param_name"].drop_duplicates())
+    n_p = max(1, len(params))
+    fig, axes = plt.subplots(1, n_p, figsize=(4.6 * n_p, 4.2), squeeze=False)
+    fig.suptitle(f"Validation Coordinate Tuning: {method} (L={context_len})", fontsize=12, fontweight="bold")
+    for idx, pname in enumerate(params):
+        ax = axes[0, idx]
+        p_df = sub[sub["param_name"] == pname].sort_values("candidate_value")
+        xs = p_df["candidate_value"].to_numpy(dtype=float)
+        ys = p_df["val_mae_us"].to_numpy(dtype=float)
+        ax.plot(xs, ys, "o-", color="#1f4e79", lw=1.6, markersize=6)
+        best_row = p_df.loc[p_df["val_mae_us"].idxmin()]
+        ax.scatter([float(best_row["candidate_value"])], [float(best_row["val_mae_us"])], color="#d62728", s=110, zorder=5, label=f"Best={best_row['candidate_value']}")
+        ax.set_title(pname.split(".")[-1], fontsize=10)
+        ax.set_xlabel("Candidate Value")
+        if idx == 0:
+            ax.set_ylabel("Validation MAE (us)")
+        ax.grid(True, linestyle=":", alpha=0.55)
+        ax.legend(fontsize=8.5)
+    fig.tight_layout(rect=[0.0, 0.0, 1.0, 0.92])
+    out_path = out_dir / f"{method}_tuning.png"
+    fig.savefig(out_path, dpi=150)
+    plt.close(fig)
+    return out_path
+
+
+def _save_overview_plot(summary_rows: List[Dict[str, Any]], out_dir: Path, context_len: int) -> Path:
+    df = pd.DataFrame(summary_rows)
+    fig, ax = plt.subplots(figsize=(9.5, 4.8))
+    x = np.arange(len(df))
+    w = 0.36
+    ax.bar(x - w / 2, df["initial_val_mae_us"], width=w, color="#78909c", label="Before Tuning (Default)")
+    ax.bar(x + w / 2, df["tuned_val_mae_us"], width=w, color="#2e7d32", label="After Tuning")
+    ax.set_xticks(x)
+    ax.set_xticklabels(df["method"], rotation=18, ha="right")
+    ax.set_ylabel("Mean Validation MAE (us)")
+    ax.set_title(f"Offline Classical Calibration Impact on Val Split (L={context_len})")
+    ax.grid(axis="y", linestyle=":", alpha=0.55)
+    ax.legend()
+    fig.tight_layout()
+    out_path = out_dir / "tuning_overview.png"
+    fig.savefig(out_path, dpi=160)
+    plt.close(fig)
+    return out_path
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Tune offline classical model thresholds on val split")
     parser.add_argument("--datasets-root", type=Path, default=DEFAULT_DATASETS_ROOT)
     parser.add_argument("--split", default="val")
     parser.add_argument("--methods", nargs="+", choices=list(SEARCH_GRIDS.keys()), default=list(SEARCH_GRIDS.keys()))
-    parser.add_argument("--context-len", type=int, default=96)
+    parser.add_argument("--context-len", type=int, default=256)
     parser.add_argument("--horizon", type=int, default=32)
-    parser.add_argument("--max-seqs", type=int, default=100)
-    parser.add_argument("--window-mode", choices=["tail", "first", "random", "boundary"], default="tail")
+    parser.add_argument("--max-seqs", type=int, default=5)
+    parser.add_argument("--window-mode", choices=["tail", "first", "random", "boundary"], default="random")
+    parser.add_argument("--sample-mode", choices=["first", "random"], default="random")
     parser.add_argument("--seed", type=int, default=SEED)
-    parser.add_argument("--jobs", type=int, default=4)
+    parser.add_argument("--jobs", type=int, default=0, help="Parallel subprocess workers (0 = auto CPU count)")
     parser.add_argument("--out", type=Path, default=DEFAULT_TUNED_PARAMS_PATH)
+    parser.add_argument("--training-dir", type=Path, default=DEFAULT_RESULTS_ROOT / "training")
     parser.add_argument("--worker-method", default=None, help=argparse.SUPPRESS)
     args = parser.parse_args()
 
     if args.worker_method:
         score = _evaluate_worker(
             args.worker_method, args.datasets_root, args.split, args.context_len,
-            args.horizon, args.max_seqs, args.window_mode, args.seed,
+            args.horizon, args.max_seqs, args.window_mode, args.sample_mode, args.seed,
         )
         print(f"{score:.6f}")
         return
 
     set_global_seed(args.seed)
+    n_jobs = min(8, os.cpu_count() or 1) if args.jobs == 0 else max(1, int(args.jobs))
     best_params: Dict[str, object] = {}
     if args.out.is_file():
         best_params.update(json.loads(args.out.read_text(encoding="utf-8")))
 
-    with ThreadPoolExecutor(max_workers=args.jobs) as pool:
+    history_rows: List[Dict[str, Any]] = []
+    summary_rows: List[Dict[str, Any]] = []
+
+    with ThreadPoolExecutor(max_workers=n_jobs) as pool:
         for method in args.methods:
             grid = SEARCH_GRIDS[method]
-            print(f"\n=== Tuning {method} on {args.datasets_root} ({args.split}) ===")
+            print(f"\n=== Tuning {method} on {args.datasets_root} ({args.split}, L={args.context_len}, max_seqs={args.max_seqs}) ===")
+            init_mae = _score_overrides(method, {}, args)
+            final_mae = init_mae
             for param_name, candidates in grid.items():
                 futures = []
                 for val in candidates:
@@ -171,11 +243,42 @@ def main() -> None:
                 scored = [(val, fut.result()) for val, fut in futures]
                 best_val, best_mae = min(scored, key=lambda x: x[1])
                 best_params[param_name] = best_val
+                final_mae = best_mae
+                for val, val_mae in scored:
+                    history_rows.append(
+                        {
+                            "method": method,
+                            "param_name": param_name,
+                            "candidate_value": val,
+                            "val_mae_us": round(float(val_mae), 4),
+                            "selected": bool(val == best_val),
+                        }
+                    )
                 print(f"  {param_name}: best={best_val} (val MAE={best_mae:.3f} us)")
+            summary_rows.append(
+                {
+                    "method": method,
+                    "initial_val_mae_us": round(float(init_mae), 4),
+                    "tuned_val_mae_us": round(float(final_mae), 4),
+                }
+            )
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(best_params, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(f"\n[SAVED] Tuned parameters -> {args.out}")
+
+    args.training_dir.mkdir(parents=True, exist_ok=True)
+    hist_df = pd.DataFrame(history_rows)
+    hist_df.to_csv(args.training_dir / "tuning_history.csv", index=False)
+    (args.training_dir / "tuning_summary.json").write_text(
+        json.dumps({"context_len": args.context_len, "max_seqs": args.max_seqs, "seed": args.seed, "summary": summary_rows, "best_params": best_params}, indent=2),
+        encoding="utf-8",
+    )
+    for method in args.methods:
+        _save_method_tuning_plot(method, hist_df, args.training_dir, args.context_len)
+    if summary_rows:
+        _save_overview_plot(summary_rows, args.training_dir, args.context_len)
+    print(f"[SAVED] Training curves & summary -> {args.training_dir}")
 
 
 if __name__ == "__main__":

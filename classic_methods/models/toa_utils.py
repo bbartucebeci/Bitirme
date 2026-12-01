@@ -99,8 +99,9 @@ def successor_fraction(toas: np.ndarray, tau: float, tol: float = SEARCH_TOL_US)
 
 
 def differences_near(toas: np.ndarray, target: float, tol: float) -> np.ndarray:
-    """All pairwise TOA differences t[j] - t[i] that lie within +/- tol of `target`."""
-    lo = np.searchsorted(toas, toas + target - tol, side="left")
+    """All forward pairwise TOA differences t[k] - t[i] (k > i) within +/- tol of `target`."""
+    idx = np.arange(len(toas)) + 1
+    lo = np.maximum(np.searchsorted(toas, toas + target - tol, side="left"), idx)
     hi = np.searchsorted(toas, toas + target + tol, side="right")
     out: List[float] = []
     for i in np.nonzero(hi > lo)[0]:
@@ -115,14 +116,19 @@ def refine_period(toas: np.ndarray, period: float, tol: float = SEARCH_TOL_US) -
     smaller than a single-frame difference, so the estimate improves at every doubling
     while the search window stays fixed.
     """
-    span = toas[-1] - toas[0]
+    span = float(toas[-1] - toas[0])
     t_est = float(period)
+    if not np.isfinite(t_est) or t_est <= 0.0 or span <= 0.0:
+        return t_est
     j = 1
-    while j * t_est <= 0.8 * span:
+    while t_est > 0.0 and j <= (1 << 20) and j * t_est <= 0.8 * span:
         d = differences_near(toas, j * t_est, tol)
         if len(d) < 3:
             break
-        t_est = float(np.median(d)) / j
+        next_t = float(np.median(d)) / j
+        if not np.isfinite(next_t) or next_t <= 0.0:
+            break
+        t_est = next_t
         j *= 2
     return t_est
 

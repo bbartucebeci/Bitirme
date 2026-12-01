@@ -1,0 +1,15 @@
+{
+  "method_slug": "pri_transform",
+  "method": "PRI Transform + TOA Grid",
+  "target_param": "PRI",
+  "seed": 42,
+  "context_len": 512,
+  "horizon_len": 32,
+  "window_mode": "random",
+  "sample_mode": "random",
+  "datasets_root": "C:\\Users\\Bu Bilgisayar\\Desktop\\Lessons\\Bitirme Projesi\\Bitirme\\datasets\\single_radar",
+  "conditions": 60,
+  "mean_mae": 126.0394,
+  "mean_rmse": 149.8789,
+  "mean_hit_rate_pct": 56.47
+}

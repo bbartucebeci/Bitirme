@@ -20,9 +20,11 @@ if str(PROJECT_ROOT) not in sys.path:
 from classic_methods.common import (
     SEED,
     clean_pri_context,
+    compute_metrics,
     discover_datasets,
     evaluate_method_on_datasets,
     extract_emitter_mask,
+    load_sequence_arrays,
     set_global_seed,
 )
 from classic_methods.models import get_model_registry
@@ -274,6 +276,27 @@ def test_air_defense_emitter_mask_and_generic_loader():
         assert df_res["mae_us"].iloc[0] == 0.0
         assert (out_dir / "metrics.csv").is_file()
         assert (out_dir / "summary.json").is_file()
+
+        # Verify random windowing keeps context clutter unmasked while target metrics mask clutter out
+        df_clutter = pd.DataFrame({
+            "pulse_index": np.arange(n_rows),
+            "TOA": np.arange(n_rows) * 2500.0,
+            "Measured_Delta_TOA": np.r_[0.0, np.full(n_rows - 1, 2500.0)],
+            "PRI": np.full(n_rows, 2500.0),
+            "Radar_ID": ["R_EARLY_WARNING"] * n_rows,
+        })
+        for bad_i, bad_id in [(12, "NOISE"), (45, "R_EARLY_WARNING_ECHO"), (95, "NOISE"), (110, "R_EARLY_WARNING_ECHO")]:
+            df_clutter.loc[bad_i, "Radar_ID"] = bad_id
+            df_clutter.loc[bad_i, "PRI"] = 0.0
+            df_clutter.loc[bad_i, "Measured_Delta_TOA"] = 300.0
+        clutter_split = root / "air_defense" / "early_warning" / "error_lv3" / "test"
+        clutter_split.mkdir(parents=True)
+        df_clutter.to_csv(clutter_split / "seq_0001.csv", index=False)
+        ctx_v, tgt_v, mask_v = load_sequence_arrays(clutter_split / "seq_0001.csv", target_param="PRI")
+        # Context stays raw (clutter Measured_Delta_TOA=300.0 preserved), while mask marks clutter False.
+        assert 300.0 in ctx_v and not bool(mask_v[11]) and not bool(mask_v[109])
+        m_masked = compute_metrics(np.full(24, 2500.0), tgt_v[90:114], tolerance=10.0, mask=mask_v[90:114])
+        assert m_masked["mae"] == 0.0 and m_masked["valid_pulses"] == 22
 
 
 def main():

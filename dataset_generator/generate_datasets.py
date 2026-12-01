@@ -33,13 +33,10 @@ import yaml
 
 CURRENT_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = CURRENT_DIR.parent
-SIM_DIR = PROJECT_ROOT / "synthetic_data_generation"
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
-if str(SIM_DIR) not in sys.path:
-    sys.path.insert(0, str(SIM_DIR))
 
-from radar_generator import AirDefenseRadar
+from dataset_generator.radar_generator import AirDefenseRadar
 from dataset_generator.catalog import (
     AIR_DEFENSE_RADAR_TYPES,
     CONFIGS_DIR,

@@ -1,0 +1,15 @@
+{
+  "method_slug": "period_estimation",
+  "method": "Period Estimation (P_max=24)",
+  "target_param": "PRI",
+  "seed": 42,
+  "context_len": 256,
+  "horizon_len": 32,
+  "window_mode": "random",
+  "sample_mode": "random",
+  "datasets_root": "C:\\Users\\Bu Bilgisayar\\Desktop\\Lessons\\Bitirme Projesi\\Bitirme\\datasets\\single_radar",
+  "conditions": 60,
+  "mean_mae": 95.781,
+  "mean_rmse": 117.0172,
+  "mean_hit_rate_pct": 64.27
+}

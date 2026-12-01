@@ -1,0 +1,15 @@
+{
+  "method_slug": "lomb_scargle",
+  "method": "Lomb-Scargle + TOA Grid",
+  "target_param": "PRI",
+  "seed": 42,
+  "context_len": 512,
+  "horizon_len": 32,
+  "window_mode": "random",
+  "sample_mode": "random",
+  "datasets_root": "C:\\Users\\Bu Bilgisayar\\Desktop\\Lessons\\Bitirme Projesi\\Bitirme\\datasets\\single_radar",
+  "conditions": 60,
+  "mean_mae": 95.9552,
+  "mean_rmse": 117.4137,
+  "mean_hit_rate_pct": 64.83
+}
