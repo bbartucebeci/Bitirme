@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ProcessPoolExecutor
 import json
+import os
 from pathlib import Path
 from typing import Any, Dict, List
 
@@ -14,7 +16,7 @@ import yaml
 from classic_methods.common import extract_emitter_mask
 from dataset_generator.catalog import ERROR_LEVELS, SINGLE_RADAR_ROOT, list_radars_by_group
 from dataset_generator.generate_datasets import OUTPUT_COLUMNS
-from dataset_generator.sequence_io import SOURCE_COLUMNS, read_sequence_frame
+from dataset_generator.sequence_io import SOURCE_COLUMNS, validate_sequence_frame
 
 
 def require(condition: bool, message: str) -> None:
@@ -24,11 +26,11 @@ def require(condition: bool, message: str) -> None:
 
 def validate_sequence_file(path: Path, metadata: Dict[str, Any], record: pd.Series) -> None:
     raw = pd.read_csv(path)
-    frame = read_sequence_frame(path)
-
     expected_cols = OUTPUT_COLUMNS + SOURCE_COLUMNS
     require(list(raw.columns) == expected_cols, f"{path}: unexpected columns {list(raw.columns)}")
     require(len(raw) == int(record["source_rows"]), f"{path}: row count mismatch")
+
+    frame = validate_sequence_frame(raw, path)
 
     emitter_raw = raw.loc[raw["source_pulse_id"] >= 0]
     clutter_raw = raw.loc[raw["source_pulse_id"] < 0]
@@ -51,25 +53,37 @@ def validate_sequence_file(path: Path, metadata: Dict[str, Any], record: pd.Seri
     require(bool(raw["AOA"].between(0.0, 360.0, inclusive="left").all()), f"{path}: AOA out of [0, 360)")
 
 
-def validate_tree(root: Path = SINGLE_RADAR_ROOT, group: str = "all") -> Dict[str, Any]:
+def _validate_dataset_dir(d: Path) -> int:
+    meta = yaml.safe_load((d / "metadata.yaml").read_text(encoding="utf-8"))
+    require(meta["error_level"] in ERROR_LEVELS, f"{d}: invalid error level {meta['error_level']}")
+    records = pd.read_csv(d / "generation.csv").set_index("sequence_id")
+    checked = 0
+    for split_name, split_info in meta["split"].items():
+        files = sorted((d / split_name).glob("seq_*.csv"))
+        require(len(files) == int(split_info["sequence_count"]), f"{d}/{split_name}: count mismatch")
+        for f in files:
+            validate_sequence_file(f, meta, records.loc[f.stem])
+            checked += 1
+    return checked
+
+
+def validate_tree(root: Path = SINGLE_RADAR_ROOT, group: str = "all", workers: int = 1) -> Dict[str, Any]:
     radars = set(list_radars_by_group(group))
     datasets: List[Path] = sorted(
         m.parent for m in root.rglob("metadata.yaml")
-        if (m.parent.parent.name in radars)
+        if (m.parent.parent.name in radars or m.parent.parent.parent.name in radars)
     )
     require(len(datasets) > 0, f"No matching datasets found under {root} for group '{group}'")
 
+    resolved_workers = (os.cpu_count() or 1) if workers == 0 else max(1, int(workers))
     total_sequences = 0
-    for d in datasets:
-        meta = yaml.safe_load((d / "metadata.yaml").read_text(encoding="utf-8"))
-        require(meta["error_level"] in ERROR_LEVELS, f"{d}: invalid error level {meta['error_level']}")
-        records = pd.read_csv(d / "generation.csv").set_index("sequence_id")
-        for split_name, split_info in meta["split"].items():
-            files = sorted((d / split_name).glob("seq_*.csv"))
-            require(len(files) == int(split_info["sequence_count"]), f"{d}/{split_name}: count mismatch")
-            for f in files:
-                validate_sequence_file(f, meta, records.loc[f.stem])
-                total_sequences += 1
+    if resolved_workers > 1 and len(datasets) > 1:
+        with ProcessPoolExecutor(max_workers=min(resolved_workers, len(datasets))) as pool:
+            for count in pool.map(_validate_dataset_dir, datasets):
+                total_sequences += int(count)
+    else:
+        for d in datasets:
+            total_sequences += _validate_dataset_dir(d)
 
     return {
         "root": str(root.resolve()),
@@ -83,10 +97,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Validate generated single-radar datasets")
     parser.add_argument("--datasets-root", type=Path, default=SINGLE_RADAR_ROOT)
     parser.add_argument("--group", choices=["air_defense", "experimental", "all"], default="all")
+    parser.add_argument("--workers", type=int, default=1, help="Parallel worker count (0 = auto).")
     parser.add_argument("--report", type=Path, default=None)
     args = parser.parse_args()
 
-    summary = validate_tree(args.datasets_root, group=args.group)
+    summary = validate_tree(args.datasets_root, group=args.group, workers=args.workers)
     payload = json.dumps(summary, indent=2)
     print(payload)
     if args.report:

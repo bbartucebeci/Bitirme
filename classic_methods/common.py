@@ -207,13 +207,15 @@ def _infer_dataset_labels(dataset_dir: Path, root: Path, meta: Dict[str, Any]) -
     m_err = re.search(r"(clean|error_lv\d+)$", folder_name)
 
     error_level = meta.get("error_level") or (m_err.group(1) if m_err else folder_name)
-    radar_type = meta.get("radar_type") or (rel[-2] if len(rel) >= 2 else "unknown")
+    radar_type = meta.get("radar_type") or (rel[1] if len(rel) >= 4 else (rel[-2] if len(rel) >= 2 else "unknown"))
     profile = meta.get("group") or meta.get("profile_mode") or (rel[0] if len(rel) >= 3 else "default")
+    combo = meta.get("combo") or (rel[2] if len(rel) >= 4 else "default")
 
     return {
         "dataset_dir": dataset_dir,
         "profile": str(profile),
         "radar_type": str(radar_type),
+        "combo": str(combo),
         "error_level": str(error_level),
         "metadata": meta,
     }
@@ -262,7 +264,7 @@ def discover_datasets(
             continue
         discovered.append(info)
 
-    discovered.sort(key=lambda x: (x["profile"], x["radar_type"], x["error_level"]))
+    discovered.sort(key=lambda x: (x["profile"], x["radar_type"], x.get("combo", "default"), x["error_level"]))
     return discovered
 
 
@@ -318,8 +320,9 @@ def compute_metrics(
     ground_truth: np.ndarray,
     tolerance: float = 10.0,
     mask: Optional[np.ndarray] = None,
+    ref_mean: Optional[float] = None,
 ) -> Dict[str, float]:
-    """Computes RMSE, MAE, MedAE, MAPE (%), Gate Hit Rate (%), and valid pulse count."""
+    """Computes RMSE, MAE, MedAE, RelMAE (%), MAPE (%), Gate Hit Rate (%), and valid pulse count."""
     preds = np.asarray(predictions, dtype=np.float64)
     truth = np.asarray(ground_truth, dtype=np.float64)
 
@@ -337,6 +340,7 @@ def compute_metrics(
             "rmse": 0.0,
             "mae": 0.0,
             "medae": 0.0,
+            "rel_mae_pct": 0.0,
             "mape_pct": 0.0,
             "hit_rate_pct": 0.0,
             "valid_pulses": 0,
@@ -347,6 +351,8 @@ def compute_metrics(
     rmse = float(np.sqrt(np.mean(err ** 2)))
     mae = float(np.mean(abs_err))
     medae = float(np.median(abs_err))
+    denom_mean = float(ref_mean) if (ref_mean is not None and np.isfinite(ref_mean) and ref_mean > 0.0) else float(np.mean(np.abs(truth)))
+    rel_mae_pct = float(mae / max(denom_mean, 1e-6) * 100.0)
     denom = np.maximum(np.abs(truth), 1e-6)
     mape_pct = float(np.mean(abs_err / denom) * 100.0)
     hit_rate_pct = float(np.mean(abs_err <= tolerance) * 100.0)
@@ -355,6 +361,7 @@ def compute_metrics(
         "rmse": rmse,
         "mae": mae,
         "medae": medae,
+        "rel_mae_pct": rel_mae_pct,
         "mape_pct": mape_pct,
         "hit_rate_pct": hit_rate_pct,
         "valid_pulses": int(len(preds)),
@@ -454,7 +461,8 @@ def _evaluate_dataset_entry(
     spec = PARAM_SPECS.get(target_param, PARAM_SPECS["PRI"])
     unit = spec["unit"]
     tolerance = spec["default_tol"]
-    s_key = f"{entry['profile']}/{entry['radar_type']}/{entry['error_level']}/L{int(context_len)}"
+    combo = str(entry.get("combo", "default"))
+    s_key = f"{entry['profile']}/{entry['radar_type']}/{combo}/{entry['error_level']}/L{int(context_len)}"
     seqs = load_dataset_sequences(
         dataset_dir=entry["dataset_dir"],
         split=split,
@@ -465,14 +473,26 @@ def _evaluate_dataset_entry(
         seed=seed,
         sample_key=s_key,
     )
-    rmse_list, mae_list, medae_list, mape_list, hit_list, latency_us_list = [], [], [], [], [], []
+    pri_mean_map: Dict[str, float] = {}
+    gen_csv = entry["dataset_dir"] / "generation.csv"
+    if target_param == "PRI" and gen_csv.is_file():
+        gdf = pd.read_csv(gen_csv, usecols=lambda c: c in {"sequence_id", "pri_mean_us"})
+        if "sequence_id" in gdf.columns and "pri_mean_us" in gdf.columns:
+            pri_mean_map = {
+                str(sid): float(val)
+                for sid, val in zip(gdf["sequence_id"], pd.to_numeric(gdf["pri_mean_us"], errors="coerce"))
+                if pd.notna(val) and float(val) > 0.0
+            }
+
+    rmse_list, mae_list, medae_list, rel_mae_list, mape_list, hit_list, latency_us_list = [], [], [], [], [], [], []
+    err_tag = f"{combo}/{entry['error_level']}" if combo != "default" else entry["error_level"]
 
     for idx, (seq_id, ctx_vals, tgt_vals, mask_vals) in enumerate(seqs):
         total_len = len(ctx_vals)
         if total_len <= horizon_len + 8:
             continue
 
-        wkey = window_key(entry["profile"], entry["radar_type"], entry["error_level"], seq_id, context_len)
+        wkey = window_key(entry["profile"], entry["radar_type"], err_tag, seq_id, context_len)
         start = _resolve_window_start(
             entry["metadata"], total_len, context_len, horizon_len, window_mode, seed, wkey, windows
         )
@@ -484,11 +504,12 @@ def _evaluate_dataset_entry(
         elapsed_us = (time.perf_counter() - t0) * 1e6
 
         if save_plots and idx == 0:
-            plot_path = plots_dir / f"{entry['profile']}_{entry['radar_type']}_{entry['error_level']}.png"
+            combo_part = f"_{combo}" if combo != "default" else ""
+            plot_path = plots_dir / f"{entry['profile']}_{entry['radar_type']}{combo_part}_{entry['error_level']}.png"
             display_unit = "μs" if unit == "us" else unit
             save_forecast_plot(
                 plot_path=plot_path,
-                title=f"{method_name} {spec['name']} | {entry['profile']}/{entry['radar_type']}/{entry['error_level']} ({seq_id})",
+                title=f"{method_name} {spec['name']} | {entry['profile']}/{entry['radar_type']}/{err_tag} ({seq_id})",
                 context=ctx,
                 ground_truth=gt,
                 predictions=preds,
@@ -497,11 +518,12 @@ def _evaluate_dataset_entry(
                 unit=display_unit,
             )
 
-        m = compute_metrics(preds, gt, tolerance=tolerance, mask=mask)
+        m = compute_metrics(preds, gt, tolerance=tolerance, mask=mask, ref_mean=pri_mean_map.get(seq_id))
         if m["valid_pulses"] > 0:
             rmse_list.append(m["rmse"])
             mae_list.append(m["mae"])
             medae_list.append(m["medae"])
+            rel_mae_list.append(m["rel_mae_pct"])
             mape_list.append(m["mape_pct"])
             hit_list.append(m["hit_rate_pct"])
             latency_us_list.append(elapsed_us)
@@ -514,6 +536,7 @@ def _evaluate_dataset_entry(
         "method": method_name,
         "profile": entry["profile"],
         "radar_type": entry["radar_type"],
+        "combo": combo,
         "error_level": entry["error_level"],
         "context_len": int(context_len),
         "horizon_len": int(horizon_len),
@@ -521,6 +544,7 @@ def _evaluate_dataset_entry(
         f"rmse_{unit}": round(float(np.mean(rmse_list)), 4),
         f"mae_{unit}": round(float(np.mean(mae_list)), 4),
         f"medae_{unit}": round(float(np.median(medae_list)), 4),
+        "rel_mae_pct": round(float(np.mean(rel_mae_list)), 4),
         "mape_pct": round(float(np.mean(mape_list)), 4),
         "gate_hit_rate_pct": round(float(np.mean(hit_list)), 2),
         "latency_us_per_seq": round(float(np.mean(latency_us_list)), 2),
@@ -672,9 +696,9 @@ def evaluate_method_on_datasets(
 
     for row in rows:
         print(
-            f"  {row['profile']:<12} | {row['radar_type']:<24} | {row['error_level']:<10} | "
-            f"MAE: {row[f'mae_{unit}']:>7.2f} {unit} | HitRate: {row['gate_hit_rate_pct']:>5.1f}% | "
-            f"{row['latency_us_per_seq']:>6.1f} us"
+            f"  {row['profile']:<12} | {row['radar_type']:<22} | {row.get('combo', 'default'):<26} | {row['error_level']:<9} | "
+            f"MAE: {row[f'mae_{unit}']:>7.2f} {unit} | RelMAE: {row['rel_mae_pct']:>5.2f}% | "
+            f"Hit: {row['gate_hit_rate_pct']:>5.1f}% | {row['latency_us_per_seq']:>6.1f} us"
         )
 
     df_res = pd.DataFrame(rows)
@@ -693,6 +717,7 @@ def evaluate_method_on_datasets(
         "datasets_root": str(datasets_root),
         "conditions": len(rows),
         "mean_mae": round(float(df_res[f"mae_{unit}"].mean()), 4) if len(df_res) else None,
+        "mean_rel_mae_pct": round(float(df_res["rel_mae_pct"].mean()), 4) if len(df_res) and "rel_mae_pct" in df_res else None,
         "mean_rmse": round(float(df_res[f"rmse_{unit}"].mean()), 4) if len(df_res) else None,
         "mean_hit_rate_pct": round(float(df_res["gate_hit_rate_pct"].mean()), 2) if len(df_res) else None,
     }
@@ -710,10 +735,10 @@ def build_model_cli_parser(description: str) -> argparse.ArgumentParser:
     parser.add_argument("--radar-types", nargs="+", default=None)
     parser.add_argument("--error-levels", nargs="+", default=None)
     parser.add_argument("--context-len", type=int, default=256)
-    parser.add_argument("--horizon", type=int, default=32)
+    parser.add_argument("--horizon", type=int, default=64)
     parser.add_argument("--max-seqs", type=int, default=200)
     parser.add_argument("--sample-mode", choices=["first", "random"], default="first")
-    parser.add_argument("--window-mode", choices=["tail", "first", "random", "boundary"], default="random")
+    parser.add_argument("--window-mode", choices=["tail", "first", "random", "boundary"], default="boundary")
     parser.add_argument("--workers", type=int, default=1)
     parser.add_argument("--seed", type=int, default=SEED)
     parser.add_argument("--window-manifest", type=Path, default=None)

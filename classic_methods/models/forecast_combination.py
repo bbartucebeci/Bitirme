@@ -45,7 +45,7 @@ PROJECT_ROOT = CURRENT_DIR.parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from classic_methods.models.arima import fit_best_arima, identify_differencing
+from classic_methods.models.arima import _is_sane_forecast, fit_best_arima, identify_differencing
 from classic_methods.common import clean_pri_context
 from classic_methods.models.kalman_filter import select_model
 from classic_methods.models.period_estimation import estimate_period_and_template
@@ -103,11 +103,13 @@ def _arima_member(x: np.ndarray, horizon_len: int, max_period: int, eval_start: 
     mean, scale = float(np.mean(x)), float(np.std(x))
     z = (x - mean) / scale
     d, s = identify_differencing(z, max_period=max_period)
-    _, res = fit_best_arima(z, d, s)
+    _, res = fit_best_arima(z, d, s, x, mean, scale, horizon_len)
+    if res is None and s > 0:
+        _, res = fit_best_arima(z, 0, 0, x, mean, scale, horizon_len)
     if res is None:
         return np.full(horizon_len, float(np.median(x))), np.inf
     preds = np.asarray(res.forecast(horizon_len), dtype=np.float64) * scale + mean
-    if not np.all(np.isfinite(preds)):
+    if not _is_sane_forecast(preds, x):
         return np.full(horizon_len, float(np.median(x))), np.inf
     resid = np.asarray(res.resid, dtype=np.float64)[eval_start:]
     resid = resid[np.isfinite(resid)]

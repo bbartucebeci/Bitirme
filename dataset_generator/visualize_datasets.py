@@ -15,6 +15,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+import yaml
 
 CURRENT_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = CURRENT_DIR.parent
@@ -75,18 +76,20 @@ def _plot_regime_gallery(
     dataset_dir: Path,
     group: str,
     radar_type: str,
+    combo_slug: str,
     error_level: str,
     pri_regime: str,
     sampled_rows: pd.DataFrame,
     out_png: Path,
     tail_context: int,
 ) -> None:
-    """Renders a 5xN (5 PDWs x up to 3 sampled sequences) figure for one (radar_type, error_level, regime)."""
+    """Renders a 5xN (5 PDWs x up to 3 sampled sequences) figure for one (radar_type, combo, error_level, regime)."""
     n_cols = len(sampled_rows)
     n_rows = len(PDW_ROWS)
     fig, axes = plt.subplots(n_rows, n_cols, figsize=(5.2 * n_cols, 11.5), sharex="col", squeeze=False)
+    combo_label = f" | {combo_slug}" if combo_slug else ""
     fig.suptitle(
-        f"{group} / {radar_type} — {error_level} | Regime: {pri_regime} (last {tail_context} context + horizon)",
+        f"{group} / {radar_type}{combo_label} — {error_level} | Regime: {pri_regime} (last {tail_context} context + horizon)",
         fontsize=12,
         fontweight="bold",
         y=0.992,
@@ -190,7 +193,8 @@ def visualize_tree(
 
     dataset_dirs = sorted(
         m.parent for m in datasets_root.rglob("metadata.yaml")
-        if m.parent.parent.name in allowed_radars and m.parent.name in allowed_errors
+        if m.parent.name in allowed_errors
+        and (m.parent.parent.name in allowed_radars or m.parent.parent.parent.name in allowed_radars)
     )
     if not dataset_dirs:
         raise FileNotFoundError(f"No datasets found under {datasets_root} matching group={group}, radar={radar_type}, error={error_level}")
@@ -202,24 +206,28 @@ def visualize_tree(
         gen_csv = d_dir / "generation.csv"
         if not gen_csv.is_file():
             continue
+        meta = yaml.safe_load((d_dir / "metadata.yaml").read_text(encoding="utf-8")) or {}
         gen_df = pd.read_csv(gen_csv)
-        e_lvl = d_dir.name
-        r_type = d_dir.parent.name
-        grp = d_dir.parent.parent.name
+        rel = d_dir.relative_to(datasets_root).parts
+        e_lvl = str(meta.get("error_level") or d_dir.name)
+        r_type = str(meta.get("radar_type") or (rel[1] if len(rel) >= 4 else d_dir.parent.name))
+        grp = str(meta.get("group") or (rel[0] if len(rel) >= 3 else d_dir.parent.parent.name))
+        combo_slug = str(meta.get("combo") or (rel[2] if len(rel) >= 4 else ""))
 
         for regime in sorted(gen_df["pri_regime"].dropna().unique()):
             sub = gen_df.loc[gen_df["pri_regime"] == regime].sort_values("sequence_id").reset_index(drop=True)
-            tag = f"{seed}|{grp}|{r_type}|{e_lvl}|{regime}"
+            tag = f"{seed}|{grp}|{r_type}|{combo_slug}|{e_lvl}|{regime}"
             rng = np.random.default_rng(zlib.crc32(tag.encode("utf-8")))
             k = min(num_seqs, len(sub))
             pick_idx = sorted(rng.choice(len(sub), size=k, replace=False).tolist())
             sampled = sub.iloc[pick_idx].reset_index(drop=True)
 
-            out_png = output_dir / grp / r_type / e_lvl / f"{regime}.png"
+            out_png = output_dir / d_dir.relative_to(datasets_root) / f"{regime}.png"
             _plot_regime_gallery(
                 dataset_dir=d_dir,
                 group=grp,
                 radar_type=r_type,
+                combo_slug=combo_slug,
                 error_level=e_lvl,
                 pri_regime=regime,
                 sampled_rows=sampled,
@@ -231,6 +239,7 @@ def visualize_tree(
                 {
                     "group": grp,
                     "radar_type": r_type,
+                    "combo": combo_slug,
                     "error_level": e_lvl,
                     "pri_regime": regime,
                     "figure": str(out_png.relative_to(output_dir)).replace("\\", "/"),

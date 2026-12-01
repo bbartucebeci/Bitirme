@@ -2,17 +2,16 @@
 """PULSAR Benchmark Dataset Generator.
 
 Generates clean, reproducible train/val/test datasets directly from:
-  - `dataset_generator/radar_parameters.csv` (12 realistic air-defense classes + 3 experimental complex-PRI regimes)
-  - `configs/error_levels.yaml` (`clean`, `error_lv1`..`error_lv3`)
-  - `configs/radar_profiles.yaml` (`interleaved_scenario` for multi-radar WP3)
+  - `dataset_generator/radar_parameters.csv` (38 balanced (class, pri_regime, freq_mode) combinations)
+  - `configs/error_levels.yaml` (`clean`, `error_lv1`..`error_lv3` with POI loss, false alarms & multipath)
 
-Single-radar datasets write directly to:
-  datasets/single_radar/<air_defense|experimental>/<radar_type>/<error_level>/{train,val,test}/seq_XXXX.csv
+Default benchmark settings:
+  - `sequence_count = 100` (70 train / 10 val / 20 test) per combination x error level (15,200 total)
+  - `context_intervals = 512`, `max_horizon = 64` (577 selected rows + missed_context trace rows)
+  - Paired radars across error levels (radar drawn from sequence_id + combo without error_level)
 
-Usage:
-  python -m dataset_generator.generate_datasets --group all --error-level all --smoke-test
-  python -m dataset_generator.generate_datasets --group air_defense --error-level all
-  python -m dataset_generator.generate_datasets --group interleaved --error-level all
+Output directory:
+  datasets/single_radar/<air_defense|experimental>/<radar_type>/<pri_regime>__<freq_mode>/<error_level>/{train,val,test}/seq_XXXX.csv
 """
 
 from __future__ import annotations
@@ -25,7 +24,7 @@ import os
 from pathlib import Path
 import sys
 import zlib
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
@@ -38,17 +37,18 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from dataset_generator.radar_generator import AirDefenseRadar
 from dataset_generator.catalog import (
-    AIR_DEFENSE_RADAR_TYPES,
     CONFIGS_DIR,
+    DEFAULT_CONTEXT_INTERVALS,
+    DEFAULT_MAX_HORIZON,
+    DEFAULT_SEQUENCE_COUNT,
     ERROR_LEVELS,
-    EXPERIMENTAL_RADAR_TYPES,
     RADAR_PARAMS_CSV,
-    RADAR_SPECS,
     SCHEMA_NAME,
     SEED,
     SINGLE_RADAR_ROOT,
+    RadarCombination,
     RadarSpec,
-    list_radars_by_group,
+    list_radar_combinations,
     load_radar_catalog,
 )
 from dataset_generator.sequence_io import SOURCE_COLUMNS
@@ -81,38 +81,38 @@ def _seq_seed(seed: int, tag: str) -> int:
     return int(zlib.crc32(f"{seed}|{tag}".encode("utf-8")))
 
 
-def _build_radar_from_spec(spec: RadarSpec, rng: np.random.Generator) -> Tuple[AirDefenseRadar, Dict[str, Any]]:
-    freq_mean = float(rng.uniform(*spec.freq_bounds_mhz))
-    pri_mean = float(rng.uniform(*spec.pri_bounds_us))
-    # Cap mean PW below 45% of PRI so pulsed captures stay physically causal (duty cycle <= 45%).
-    pw_max = min(spec.pw_bounds_us[1], 0.45 * pri_mean)
-    pw_min = min(spec.pw_bounds_us[0], pw_max)
-    pw_mean = float(rng.uniform(pw_min, pw_max))
-    amp_mean = float(rng.uniform(*spec.amp_bounds_dbm))
-    aoa_mean = float(rng.uniform(*spec.aoa_bounds_deg))
-    pri_regime = str(rng.choice(spec.pri_regimes))
-    freq_mode = str(rng.choice(spec.freq_modes))
+def _build_radar_from_spec(
+    spec: RadarSpec,
+    rng: np.random.Generator,
+    pri_regime: Optional[str] = None,
+    freq_mode: Optional[str] = None,
+) -> Tuple[AirDefenseRadar, Dict[str, Any]]:
+    chosen_pri = pri_regime if pri_regime is not None else str(rng.choice(spec.pri_regimes))
+    chosen_freq = freq_mode if freq_mode is not None else str(rng.choice(spec.freq_modes))
     radar_id = f"R_{'EXPERIMENTAL_' if spec.group == 'experimental' else ''}{spec.radar_type.upper()}"
 
     radar = AirDefenseRadar(
         radar_id=radar_id,
         rng=rng,
-        freq_mean=freq_mean,
-        pri_mean=pri_mean,
-        pw_mean=pw_mean,
-        amp_mean=amp_mean,
-        aoa_mean=aoa_mean,
-        pri_regime=pri_regime,
-        freq_mode=freq_mode,
+        freq_bounds_mhz=spec.freq_bounds_mhz,
+        pri_bounds_us=spec.pri_bounds_us,
+        pw_bounds_us=spec.pw_bounds_us,
+        amp_bounds_dbm=spec.amp_bounds_dbm,
+        aoa_bounds_deg=spec.aoa_bounds_deg,
+        duty_max=spec.duty_max,
+        pri_regime=chosen_pri,
+        freq_mode=chosen_freq,
         track_source_ids=True,
         multipath_prob=0.0,
     )
     info = {
-        "pri_regime": pri_regime,
-        "freq_mode": freq_mode,
-        "freq_mean_mhz": round(freq_mean, 4),
-        "pri_mean_us": round(pri_mean, 4),
-        "pw_mean_us": round(pw_mean, 4),
+        "pri_regime": radar.pri_regime,
+        "freq_mode": radar.freq_mode,
+        "freq_mean_mhz": round(float(radar.freq_mean), 4),
+        "pri_mean_us": round(float(radar.base_pri), 4),
+        "pw_mean_us": round(float(radar.pw_mean), 4),
+        "duty_max": float(spec.duty_max),
+        "n_levels": int(radar.shape_info.get("K", 1)),
         "source_seed": int(radar.source_seed),
     }
     return radar, info
@@ -167,13 +167,15 @@ def _build_clutter_rows(
         if n_false > 0:
             pw_lo = max(0.05, float(spec.pw_bounds_us[0]))
             pw_hi = max(pw_lo + 0.05, min(10.0, 0.45 * radar.base_pri))
+            f_lo, f_hi = float(spec.freq_bounds_mhz[0]), float(spec.freq_bounds_mhz[1])
+            freqs = np.full(n_false, f_lo) if f_lo == f_hi else clutter_rng.uniform(f_lo, f_hi, n_false)
             rows.append(
                 pd.DataFrame(
                     {
                         "Radar_ID": "NOISE",
                         "TOA": clutter_rng.uniform(lo_toa, hi_toa, n_false),
                         "PRI": 0.0,
-                        "Frequency": clutter_rng.uniform(*spec.freq_bounds_mhz, n_false),
+                        "Frequency": freqs,
                         "PW": clutter_rng.uniform(pw_lo, pw_hi, n_false),
                         "Amplitude": clutter_rng.uniform(-90.0, -50.0, n_false),
                         "AOA": clutter_rng.uniform(0.0, 360.0, n_false),
@@ -245,7 +247,6 @@ def assemble_source_stream(
         obs_pos = np.flatnonzero(combined["observed_keep"].to_numpy())
         ctx_end_row = int(obs_pos[context_intervals])
         if int(combined.at[ctx_end_row, "source_pulse_id"]) < 0:
-            # Ensure the final observed context row before horizon is always a genuine emitter pulse.
             later_emitter_pos = [int(p) for p in obs_pos[context_intervals:] if int(combined.at[int(p), "source_pulse_id"]) >= 0]
             target_row = later_emitter_pos[0]
             pos_idx = int(np.searchsorted(obs_pos, target_row))
@@ -254,7 +255,6 @@ def assemble_source_stream(
                 idx for idx in range(ctx_end_row, target_row)
                 if int(combined.at[idx, "source_pulse_id"]) < 0
             ]
-            # Fall back to preceding clutter rows if needed.
             if len(drop_candidates) < drop_needed:
                 extra = [
                     idx for idx in range(ctx_end_row - 1, -1, -1)
@@ -279,7 +279,6 @@ def assemble_source_stream(
     horizon_part["segment"] = "horizon"
 
     output = pd.concat([context_part, horizon_part], ignore_index=True)
-    # Enforce strict TOA monotonicity after any clutter timestamp clipping.
     toas = output["TOA"].to_numpy(dtype=np.float64).copy()
     for k in range(1, len(toas)):
         if toas[k] <= toas[k - 1]:
@@ -301,32 +300,33 @@ def generate_single_sequence(
     error_config: Dict[str, Any],
     error_level: str,
     sequence_id: str,
-    context_intervals: int = 1024,
-    max_horizon: int = 32,
+    context_intervals: int = DEFAULT_CONTEXT_INTERVALS,
+    max_horizon: int = DEFAULT_MAX_HORIZON,
     seed: int = SEED,
+    pri_regime: Optional[str] = None,
+    freq_mode: Optional[str] = None,
 ) -> Tuple[pd.DataFrame, Dict[str, Any]]:
-    """Generates one reproducible single-copy sequence CSV with masked context + contiguous future."""
+    """Generates one reproducible sequence CSV (radar paired across error levels by combo + sequence_id)."""
     poi = float(error_config.get("poi", 1.0))
     global_drop = float(error_config.get("global_drop_rate", 0.0))
     if not 0.0 < poi <= 1.0 or not 0.0 <= global_drop < 1.0:
         raise ValueError(f"Invalid retention rates poi={poi}, global_drop={global_drop}")
 
-    seq_seed = _seq_seed(seed, f"{spec.group}|{spec.radar_type}|{error_level}|{sequence_id}")
-    loss_seed = _seq_seed(seq_seed, "loss")
-    clutter_rng = np.random.default_rng(_seq_seed(seq_seed, "clutter"))
+    combo_tag = f"{pri_regime or 'any'}|{freq_mode or 'any'}"
+    radar_seed = _seq_seed(seed, f"{spec.group}|{spec.radar_type}|{combo_tag}|{sequence_id}")
+    meas_seed = _seq_seed(radar_seed, f"meas|{error_level}")
+    loss_seed = _seq_seed(radar_seed, f"loss|{error_level}")
+    clutter_seed = _seq_seed(radar_seed, f"clutter|{error_level}")
 
-    np.random.seed(seq_seed)
-    rng = np.random.default_rng(seq_seed)
-    radar, info = _build_radar_from_spec(spec, rng)
+    radar, info = _build_radar_from_spec(spec, np.random.default_rng(radar_seed), pri_regime=pri_regime, freq_mode=freq_mode)
     radar.aoa_drift_rate = float(error_config.get("aoa_drift_rate", 0.0))
 
     retention = poi * (1.0 - global_drop)
     budget = int(np.ceil(1.5 * (context_intervals + 1) / retention)) + max_horizon + 20
-    capture_state = np.random.get_state()
 
     result = None
-    for attempt in range(4):
-        np.random.set_state(capture_state)
+    for _ in range(4):
+        meas_rng = np.random.default_rng(meas_seed)
         source = radar.generate_pdws(
             duration=budget * radar.base_pri,
             start_time=0.0,
@@ -335,9 +335,8 @@ def generate_single_sequence(
             pw_noise_std=float(error_config.get("pw_noise_std", 0.01)),
             amp_noise_std=float(error_config.get("amp_noise_std", 0.2)),
             aoa_noise_std=float(error_config.get("aoa_noise_std", 0.05)),
+            meas_rng=meas_rng,
         )
-        # generate_pdws sorts by noisy TOA, which can swap adjacent HPRF pulses when toa_noise_std ~ PRI.
-        # Restore emission order first, then enforce strictly increasing TOA.
         source = source.sort_values("source_pulse_id").reset_index(drop=True)
         toas = source["TOA"].to_numpy(dtype=np.float64).copy()
         for k in range(1, len(toas)):
@@ -361,7 +360,7 @@ def generate_single_sequence(
                 radar=radar,
                 spec=spec,
                 error_config=error_config,
-                clutter_rng=clutter_rng,
+                clutter_rng=np.random.default_rng(clutter_seed),
             )
             break
         budget *= 2
@@ -376,8 +375,10 @@ def generate_single_sequence(
 
     record = {
         "sequence_id": sequence_id,
-        "sequence_seed": seq_seed,
+        "radar_seed": radar_seed,
+        "meas_seed": meas_seed,
         "loss_seed": loss_seed,
+        "clutter_seed": clutter_seed,
         "source_rows": len(result),
         **info,
     }
@@ -389,12 +390,20 @@ def build_single_dataset(
     spec: RadarSpec,
     error_level: str,
     error_config: Dict[str, Any],
-    sequence_count: int = 1000,
-    context_intervals: int = 1024,
-    max_horizon: int = 32,
+    sequence_count: int = DEFAULT_SEQUENCE_COUNT,
+    context_intervals: int = DEFAULT_CONTEXT_INTERVALS,
+    max_horizon: int = DEFAULT_MAX_HORIZON,
     seed: int = SEED,
+    pri_regime: Optional[str] = None,
+    freq_mode: Optional[str] = None,
 ) -> Path:
-    dest_dir = output_root / spec.group / spec.radar_type / error_level
+    if pri_regime and freq_mode:
+        combo_slug = f"{pri_regime}__{freq_mode}"
+        dest_dir = output_root / spec.group / spec.radar_type / combo_slug / error_level
+    else:
+        combo_slug = None
+        dest_dir = output_root / spec.group / spec.radar_type / error_level
+
     if dest_dir.exists() and any(dest_dir.iterdir()):
         raise FileExistsError(f"Destination already contains data (refusing to overwrite): {dest_dir}")
     dest_dir.mkdir(parents=True, exist_ok=True)
@@ -422,6 +431,8 @@ def build_single_dataset(
                 context_intervals=context_intervals,
                 max_horizon=max_horizon,
                 seed=seed,
+                pri_regime=pri_regime,
+                freq_mode=freq_mode,
             )
             df_seq.to_csv(split_dir / f"{sid}.csv", index=False)
             row_total += len(df_seq)
@@ -434,69 +445,72 @@ def build_single_dataset(
         "schema": SCHEMA_NAME,
         "group": spec.group,
         "radar_type": spec.radar_type,
+        "combo": combo_slug or "mixed",
+        "pri_regime": pri_regime or list(spec.pri_regimes),
+        "freq_mode": freq_mode or list(spec.freq_modes),
         "error_level": error_level,
         "seed": int(seed),
         "sequence_count": int(sequence_count),
         "context_intervals": int(context_intervals),
         "max_horizon": int(max_horizon),
+        "expected_pulses_per_sequence": int(context_intervals) + int(max_horizon) + 1,
         "target_policy": "consecutive_source_pulses",
         "window_mode": "boundary",
+        "paired_across_error_levels": True,
         "radar_parameters": {
             "freq_bounds_mhz": list(spec.freq_bounds_mhz),
             "pri_bounds_us": list(spec.pri_bounds_us),
             "pw_bounds_us": list(spec.pw_bounds_us),
-            "pri_regimes": list(spec.pri_regimes),
-            "freq_modes": list(spec.freq_modes),
+            "duty_max": float(spec.duty_max),
+            "pri_regimes": [pri_regime] if pri_regime else list(spec.pri_regimes),
+            "freq_modes": [freq_mode] if freq_mode else list(spec.freq_modes),
         },
         "error_parameters": error_config,
         "split": split_meta,
     }
     (dest_dir / "metadata.yaml").write_text(yaml.safe_dump(metadata, sort_keys=False), encoding="utf-8")
-    print(f"[SUCCESS] {spec.group}/{spec.radar_type}/{error_level} ({sequence_count} sequences)")
+    label = f"{spec.group}/{spec.radar_type}/{combo_slug}/{error_level}" if combo_slug else f"{spec.group}/{spec.radar_type}/{error_level}"
+    print(f"[SUCCESS] {label} ({sequence_count} sequences)")
     return dest_dir
 
 
-def _build_single_task(args_tuple: Tuple[Path, RadarSpec, str, Dict[str, Any], int, int, int, int]) -> str:
-    out_root, spec, elvl, error_cfg, seq_count, context_intervals, max_horizon, seed = args_tuple
+def _build_single_task(args_tuple: Tuple[Path, RadarCombination, str, Dict[str, Any], int, int, int, int]) -> str:
+    out_root, combo, elvl, error_cfg, seq_count, context_intervals, max_horizon, seed = args_tuple
     build_single_dataset(
         output_root=out_root,
-        spec=spec,
+        spec=combo.spec,
         error_level=elvl,
         error_config=error_cfg,
         sequence_count=seq_count,
         context_intervals=context_intervals,
         max_horizon=max_horizon,
         seed=seed,
+        pri_regime=combo.pri_regime,
+        freq_mode=combo.freq_mode,
     )
-    return f"{spec.group}/{spec.radar_type}/{elvl}"
+    return f"{combo.spec.group}/{combo.spec.radar_type}/{combo.combo_slug}/{elvl}"
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="PULSAR Dataset Generator (Air-Defense + Experimental)")
+    parser = argparse.ArgumentParser(description="PULSAR Dataset Generator (38 Balanced Air-Defense & Experimental Combos)")
     parser.add_argument("--group", choices=["air_defense", "experimental", "all"], default="all")
     parser.add_argument("--radar-type", default="all", help="Specific class/regime name or 'all'")
     parser.add_argument("--error-level", choices=[*ERROR_LEVELS, "all"], default="all")
-    parser.add_argument("--context-intervals", type=int, default=1024)
-    parser.add_argument("--max-horizon", type=int, default=32)
-    parser.add_argument("--sequence-count", type=int, default=None, help="Overrides default 1000 (or 10 with --smoke-test)")
-    parser.add_argument("--smoke-test", action="store_true", help="Generate 10 sequences per condition instead of 1000")
+    parser.add_argument("--context-intervals", type=int, default=DEFAULT_CONTEXT_INTERVALS)
+    parser.add_argument("--max-horizon", type=int, default=DEFAULT_MAX_HORIZON)
+    parser.add_argument("--sequence-count", type=int, default=None, help=f"Overrides default {DEFAULT_SEQUENCE_COUNT} (or 10 with --smoke-test)")
+    parser.add_argument("--smoke-test", action="store_true", help="Generate 10 sequences per combination instead of 100")
     parser.add_argument("--workers", type=int, default=1, help="Parallel worker processes (0 = auto CPU count)")
     parser.add_argument("--seed", type=int, default=SEED)
     parser.add_argument("--output-dir", type=Path, default=None, help="Override datasets/single_radar")
     args = parser.parse_args()
 
-    errors_cfg, _, specs = load_configs()
+    errors_cfg, _, _ = load_configs()
     error_levels = list(ERROR_LEVELS) if args.error_level == "all" else [args.error_level]
-    seq_count = args.sequence_count if args.sequence_count is not None else (10 if args.smoke_test else 1000)
+    seq_count = args.sequence_count if args.sequence_count is not None else (10 if args.smoke_test else DEFAULT_SEQUENCE_COUNT)
 
+    combos = list_radar_combinations(args.group, args.radar_type)
     out_root = args.output_dir or SINGLE_RADAR_ROOT
-    allowed = list_radars_by_group(args.group)
-    if args.radar_type == "all":
-        selected_types = allowed
-    elif args.radar_type in specs and specs[args.radar_type].group in (["air_defense", "experimental"] if args.group == "all" else [args.group]):
-        selected_types = [args.radar_type]
-    else:
-        parser.error(f"Unknown radar-type '{args.radar_type}' for group '{args.group}'. Choices: {allowed}")
 
     collection = {
         "schema": SCHEMA_NAME,
@@ -506,7 +520,8 @@ def main() -> None:
         "context_intervals": int(args.context_intervals),
         "max_horizon": int(args.max_horizon),
         "group": args.group,
-        "radar_types": selected_types,
+        "radar_types": sorted({c.spec.radar_type for c in combos}),
+        "combinations": [f"{c.spec.radar_type}/{c.combo_slug}" for c in combos],
         "error_levels": error_levels,
         "completed": [],
         "status": "building",
@@ -516,11 +531,11 @@ def main() -> None:
     col_path.write_text(json.dumps(collection, indent=2) + "\n", encoding="utf-8")
 
     tasks = [
-        (out_root, specs[rtype], elvl, errors_cfg[elvl], seq_count, args.context_intervals, args.max_horizon, args.seed)
-        for rtype in selected_types
+        (out_root, combo, elvl, errors_cfg[elvl], seq_count, args.context_intervals, args.max_horizon, args.seed)
+        for combo in combos
         for elvl in error_levels
     ]
-    n_workers = (min(8, os.cpu_count() or 1) if args.workers == 0 else max(1, int(args.workers)))
+    n_workers = min(8, os.cpu_count() or 1) if args.workers == 0 else max(1, int(args.workers))
 
     if n_workers == 1 or len(tasks) <= 1:
         for task in tasks:
@@ -532,7 +547,7 @@ def main() -> None:
             for fut in as_completed(futures):
                 collection["completed"].append(fut.result())
                 col_path.write_text(json.dumps(collection, indent=2) + "\n", encoding="utf-8")
-        order_map = {f"{t[1].group}/{t[1].radar_type}/{t[2]}": idx for idx, t in enumerate(tasks)}
+        order_map = {f"{t[1].spec.group}/{t[1].spec.radar_type}/{t[1].combo_slug}/{t[2]}": idx for idx, t in enumerate(tasks)}
         collection["completed"].sort(key=order_map.__getitem__)
 
     collection["status"] = "complete"

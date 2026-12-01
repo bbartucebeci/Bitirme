@@ -4,12 +4,13 @@
   "target_param": "PRI",
   "seed": 42,
   "context_len": 256,
-  "horizon_len": 32,
-  "window_mode": "random",
+  "horizon_len": 64,
+  "window_mode": "boundary",
   "sample_mode": "random",
   "datasets_root": "C:\\Users\\Bu Bilgisayar\\Desktop\\Lessons\\Bitirme Projesi\\Bitirme\\datasets\\single_radar",
-  "conditions": 60,
-  "mean_mae": 124.1906,
-  "mean_rmse": 154.7597,
-  "mean_hit_rate_pct": 66.91
+  "conditions": 152,
+  "mean_mae": 167.0864,
+  "mean_rel_mae_pct": 5.3053,
+  "mean_rmse": 203.422,
+  "mean_hit_rate_pct": 50.35
 }

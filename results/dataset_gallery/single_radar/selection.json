@@ -4,1904 +4,169 @@
   "seed": 42,
   "num_seqs_per_regime": 3,
   "tail_context": 128,
-  "figures_created": 100,
+  "figures_created": 152,
   "selections": [
     {
       "group": "air_defense",
       "radar_type": "active_missile_seeker",
+      "combo": "dwell_and_switch__agility",
       "error_level": "clean",
       "pri_regime": "dwell_and_switch",
-      "figure": "air_defense/active_missile_seeker/clean/dwell_and_switch.png",
+      "figure": "air_defense/active_missile_seeker/dwell_and_switch__agility/clean/dwell_and_switch.png",
       "sequences": [
         {
           "split": "train",
-          "sequence_id": "seq_0235"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0496"
+          "sequence_id": "seq_0013"
         },
         {
           "split": "val",
-          "sequence_id": "seq_0717"
+          "sequence_id": "seq_0076"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0091"
         }
       ]
     },
     {
       "group": "air_defense",
       "radar_type": "active_missile_seeker",
-      "error_level": "clean",
-      "pri_regime": "stable",
-      "figure": "air_defense/active_missile_seeker/clean/stable.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0292"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0340"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0540"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "active_missile_seeker",
+      "combo": "dwell_and_switch__agility",
       "error_level": "error_lv1",
       "pri_regime": "dwell_and_switch",
-      "figure": "air_defense/active_missile_seeker/error_lv1/dwell_and_switch.png",
+      "figure": "air_defense/active_missile_seeker/dwell_and_switch__agility/error_lv1/dwell_and_switch.png",
       "sequences": [
         {
           "split": "train",
-          "sequence_id": "seq_0317"
+          "sequence_id": "seq_0012"
         },
         {
           "split": "val",
-          "sequence_id": "seq_0728"
+          "sequence_id": "seq_0075"
         },
         {
           "split": "test",
-          "sequence_id": "seq_0948"
+          "sequence_id": "seq_0081"
         }
       ]
     },
     {
       "group": "air_defense",
       "radar_type": "active_missile_seeker",
-      "error_level": "error_lv1",
-      "pri_regime": "stable",
-      "figure": "air_defense/active_missile_seeker/error_lv1/stable.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0296"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0577"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0654"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "active_missile_seeker",
+      "combo": "dwell_and_switch__agility",
       "error_level": "error_lv2",
       "pri_regime": "dwell_and_switch",
-      "figure": "air_defense/active_missile_seeker/error_lv2/dwell_and_switch.png",
+      "figure": "air_defense/active_missile_seeker/dwell_and_switch__agility/error_lv2/dwell_and_switch.png",
       "sequences": [
         {
           "split": "train",
-          "sequence_id": "seq_0178"
+          "sequence_id": "seq_0006"
         },
         {
-          "split": "test",
-          "sequence_id": "seq_0963"
+          "split": "train",
+          "sequence_id": "seq_0028"
         },
         {
-          "split": "test",
-          "sequence_id": "seq_0969"
+          "split": "train",
+          "sequence_id": "seq_0036"
         }
       ]
     },
     {
       "group": "air_defense",
       "radar_type": "active_missile_seeker",
-      "error_level": "error_lv2",
-      "pri_regime": "stable",
-      "figure": "air_defense/active_missile_seeker/error_lv2/stable.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0385"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0473"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0576"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "active_missile_seeker",
+      "combo": "dwell_and_switch__agility",
       "error_level": "error_lv3",
       "pri_regime": "dwell_and_switch",
-      "figure": "air_defense/active_missile_seeker/error_lv3/dwell_and_switch.png",
+      "figure": "air_defense/active_missile_seeker/dwell_and_switch__agility/error_lv3/dwell_and_switch.png",
       "sequences": [
         {
           "split": "train",
-          "sequence_id": "seq_0405"
+          "sequence_id": "seq_0004"
         },
         {
           "split": "train",
-          "sequence_id": "seq_0663"
+          "sequence_id": "seq_0029"
         },
         {
           "split": "test",
-          "sequence_id": "seq_0835"
+          "sequence_id": "seq_0095"
         }
       ]
     },
     {
       "group": "air_defense",
       "radar_type": "active_missile_seeker",
-      "error_level": "error_lv3",
-      "pri_regime": "stable",
-      "figure": "air_defense/active_missile_seeker/error_lv3/stable.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0032"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0379"
-        },
-        {
-          "split": "test",
-          "sequence_id": "seq_0922"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "airborne_fire_control",
+      "combo": "stable__agility",
       "error_level": "clean",
-      "pri_regime": "dwell_and_switch",
-      "figure": "air_defense/airborne_fire_control/clean/dwell_and_switch.png",
+      "pri_regime": "stable",
+      "figure": "air_defense/active_missile_seeker/stable__agility/clean/stable.png",
       "sequences": [
         {
           "split": "train",
-          "sequence_id": "seq_0344"
+          "sequence_id": "seq_0000"
         },
-        {
-          "split": "train",
-          "sequence_id": "seq_0432"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0571"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "airborne_fire_control",
-      "error_level": "error_lv1",
-      "pri_regime": "dwell_and_switch",
-      "figure": "air_defense/airborne_fire_control/error_lv1/dwell_and_switch.png",
-      "sequences": [
         {
           "split": "train",
           "sequence_id": "seq_0016"
         },
         {
-          "split": "train",
-          "sequence_id": "seq_0069"
-        },
-        {
-          "split": "test",
-          "sequence_id": "seq_0982"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "airborne_fire_control",
-      "error_level": "error_lv2",
-      "pri_regime": "dwell_and_switch",
-      "figure": "air_defense/airborne_fire_control/error_lv2/dwell_and_switch.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0330"
-        },
-        {
           "split": "val",
-          "sequence_id": "seq_0757"
-        },
-        {
-          "split": "test",
-          "sequence_id": "seq_0839"
+          "sequence_id": "seq_0078"
         }
       ]
     },
     {
       "group": "air_defense",
-      "radar_type": "airborne_fire_control",
-      "error_level": "error_lv3",
-      "pri_regime": "dwell_and_switch",
-      "figure": "air_defense/airborne_fire_control/error_lv3/dwell_and_switch.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0047"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0541"
-        },
-        {
-          "split": "test",
-          "sequence_id": "seq_0902"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "early_warning",
-      "error_level": "clean",
-      "pri_regime": "stable",
-      "figure": "air_defense/early_warning/clean/stable.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0169"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0197"
-        },
-        {
-          "split": "test",
-          "sequence_id": "seq_0807"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "early_warning",
-      "error_level": "clean",
-      "pri_regime": "stagger",
-      "figure": "air_defense/early_warning/clean/stagger.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0021"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0145"
-        },
-        {
-          "split": "val",
-          "sequence_id": "seq_0772"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "early_warning",
+      "radar_type": "active_missile_seeker",
+      "combo": "stable__agility",
       "error_level": "error_lv1",
       "pri_regime": "stable",
-      "figure": "air_defense/early_warning/error_lv1/stable.png",
+      "figure": "air_defense/active_missile_seeker/stable__agility/error_lv1/stable.png",
       "sequences": [
         {
           "split": "train",
-          "sequence_id": "seq_0192"
+          "sequence_id": "seq_0026"
         },
         {
           "split": "train",
-          "sequence_id": "seq_0385"
+          "sequence_id": "seq_0042"
         },
         {
-          "split": "train",
-          "sequence_id": "seq_0674"
+          "split": "test",
+          "sequence_id": "seq_0090"
         }
       ]
     },
     {
       "group": "air_defense",
-      "radar_type": "early_warning",
-      "error_level": "error_lv1",
-      "pri_regime": "stagger",
-      "figure": "air_defense/early_warning/error_lv1/stagger.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0124"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0477"
-        },
-        {
-          "split": "val",
-          "sequence_id": "seq_0787"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "early_warning",
+      "radar_type": "active_missile_seeker",
+      "combo": "stable__agility",
       "error_level": "error_lv2",
       "pri_regime": "stable",
-      "figure": "air_defense/early_warning/error_lv2/stable.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0199"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0419"
-        },
-        {
-          "split": "val",
-          "sequence_id": "seq_0753"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "early_warning",
-      "error_level": "error_lv2",
-      "pri_regime": "stagger",
-      "figure": "air_defense/early_warning/error_lv2/stagger.png",
+      "figure": "air_defense/active_missile_seeker/stable__agility/error_lv2/stable.png",
       "sequences": [
         {
           "split": "val",
-          "sequence_id": "seq_0761"
-        },
-        {
-          "split": "val",
-          "sequence_id": "seq_0793"
-        },
-        {
-          "split": "test",
-          "sequence_id": "seq_0968"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "early_warning",
-      "error_level": "error_lv3",
-      "pri_regime": "stable",
-      "figure": "air_defense/early_warning/error_lv3/stable.png",
-      "sequences": [
-        {
-          "split": "val",
-          "sequence_id": "seq_0725"
-        },
-        {
-          "split": "test",
-          "sequence_id": "seq_0810"
-        },
-        {
-          "split": "test",
-          "sequence_id": "seq_0886"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "early_warning",
-      "error_level": "error_lv3",
-      "pri_regime": "stagger",
-      "figure": "air_defense/early_warning/error_lv3/stagger.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0520"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0581"
-        },
-        {
-          "split": "val",
-          "sequence_id": "seq_0700"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "gun_fire_control",
-      "error_level": "clean",
-      "pri_regime": "jitter",
-      "figure": "air_defense/gun_fire_control/clean/jitter.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0200"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0362"
-        },
-        {
-          "split": "test",
-          "sequence_id": "seq_0823"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "gun_fire_control",
-      "error_level": "clean",
-      "pri_regime": "stable",
-      "figure": "air_defense/gun_fire_control/clean/stable.png",
-      "sequences": [
-        {
-          "split": "train",
           "sequence_id": "seq_0070"
         },
         {
-          "split": "train",
-          "sequence_id": "seq_0448"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0644"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "gun_fire_control",
-      "error_level": "error_lv1",
-      "pri_regime": "jitter",
-      "figure": "air_defense/gun_fire_control/error_lv1/jitter.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0271"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0519"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0688"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "gun_fire_control",
-      "error_level": "error_lv1",
-      "pri_regime": "stable",
-      "figure": "air_defense/gun_fire_control/error_lv1/stable.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0160"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0471"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0482"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "gun_fire_control",
-      "error_level": "error_lv2",
-      "pri_regime": "jitter",
-      "figure": "air_defense/gun_fire_control/error_lv2/jitter.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0257"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0642"
+          "split": "val",
+          "sequence_id": "seq_0072"
         },
         {
           "split": "test",
-          "sequence_id": "seq_0935"
+          "sequence_id": "seq_0081"
         }
       ]
     },
     {
       "group": "air_defense",
-      "radar_type": "gun_fire_control",
-      "error_level": "error_lv2",
-      "pri_regime": "stable",
-      "figure": "air_defense/gun_fire_control/error_lv2/stable.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0407"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0560"
-        },
-        {
-          "split": "test",
-          "sequence_id": "seq_0961"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "gun_fire_control",
-      "error_level": "error_lv3",
-      "pri_regime": "jitter",
-      "figure": "air_defense/gun_fire_control/error_lv3/jitter.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0595"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0637"
-        },
-        {
-          "split": "test",
-          "sequence_id": "seq_0948"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "gun_fire_control",
+      "radar_type": "active_missile_seeker",
+      "combo": "stable__agility",
       "error_level": "error_lv3",
       "pri_regime": "stable",
-      "figure": "air_defense/gun_fire_control/error_lv3/stable.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0304"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0498"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0580"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "height_finder",
-      "error_level": "clean",
-      "pri_regime": "sliding",
-      "figure": "air_defense/height_finder/clean/sliding.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0076"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0422"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0595"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "height_finder",
-      "error_level": "clean",
-      "pri_regime": "stable",
-      "figure": "air_defense/height_finder/clean/stable.png",
-      "sequences": [
-        {
-          "split": "val",
-          "sequence_id": "seq_0710"
-        },
-        {
-          "split": "test",
-          "sequence_id": "seq_0853"
-        },
-        {
-          "split": "test",
-          "sequence_id": "seq_0898"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "height_finder",
-      "error_level": "error_lv1",
-      "pri_regime": "sliding",
-      "figure": "air_defense/height_finder/error_lv1/sliding.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0052"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0604"
-        },
-        {
-          "split": "test",
-          "sequence_id": "seq_0860"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "height_finder",
-      "error_level": "error_lv1",
-      "pri_regime": "stable",
-      "figure": "air_defense/height_finder/error_lv1/stable.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0269"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0457"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0652"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "height_finder",
-      "error_level": "error_lv2",
-      "pri_regime": "sliding",
-      "figure": "air_defense/height_finder/error_lv2/sliding.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0176"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0263"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0462"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "height_finder",
-      "error_level": "error_lv2",
-      "pri_regime": "stable",
-      "figure": "air_defense/height_finder/error_lv2/stable.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0366"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0557"
-        },
-        {
-          "split": "test",
-          "sequence_id": "seq_0822"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "height_finder",
-      "error_level": "error_lv3",
-      "pri_regime": "sliding",
-      "figure": "air_defense/height_finder/error_lv3/sliding.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0109"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0254"
-        },
-        {
-          "split": "test",
-          "sequence_id": "seq_0908"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "height_finder",
-      "error_level": "error_lv3",
-      "pri_regime": "stable",
-      "figure": "air_defense/height_finder/error_lv3/stable.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0131"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0366"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0381"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "iff_interrogator",
-      "error_level": "clean",
-      "pri_regime": "stable",
-      "figure": "air_defense/iff_interrogator/clean/stable.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0173"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0232"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0473"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "iff_interrogator",
-      "error_level": "error_lv1",
-      "pri_regime": "stable",
-      "figure": "air_defense/iff_interrogator/error_lv1/stable.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0041"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0068"
-        },
-        {
-          "split": "val",
-          "sequence_id": "seq_0770"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "iff_interrogator",
-      "error_level": "error_lv2",
-      "pri_regime": "stable",
-      "figure": "air_defense/iff_interrogator/error_lv2/stable.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0298"
-        },
-        {
-          "split": "test",
-          "sequence_id": "seq_0916"
-        },
-        {
-          "split": "test",
-          "sequence_id": "seq_0943"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "iff_interrogator",
-      "error_level": "error_lv3",
-      "pri_regime": "stable",
-      "figure": "air_defense/iff_interrogator/error_lv3/stable.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0406"
-        },
-        {
-          "split": "val",
-          "sequence_id": "seq_0701"
-        },
-        {
-          "split": "test",
-          "sequence_id": "seq_0846"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "missile_illuminator",
-      "error_level": "clean",
-      "pri_regime": "stable",
-      "figure": "air_defense/missile_illuminator/clean/stable.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0533"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0607"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0616"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "missile_illuminator",
-      "error_level": "error_lv1",
-      "pri_regime": "stable",
-      "figure": "air_defense/missile_illuminator/error_lv1/stable.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0333"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0407"
-        },
-        {
-          "split": "test",
-          "sequence_id": "seq_0846"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "missile_illuminator",
-      "error_level": "error_lv2",
-      "pri_regime": "stable",
-      "figure": "air_defense/missile_illuminator/error_lv2/stable.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0314"
-        },
-        {
-          "split": "val",
-          "sequence_id": "seq_0708"
-        },
-        {
-          "split": "val",
-          "sequence_id": "seq_0710"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "missile_illuminator",
-      "error_level": "error_lv3",
-      "pri_regime": "stable",
-      "figure": "air_defense/missile_illuminator/error_lv3/stable.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0278"
-        },
-        {
-          "split": "test",
-          "sequence_id": "seq_0847"
-        },
-        {
-          "split": "test",
-          "sequence_id": "seq_0914"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "multifunction_phased_array",
-      "error_level": "clean",
-      "pri_regime": "dwell_and_switch",
-      "figure": "air_defense/multifunction_phased_array/clean/dwell_and_switch.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0040"
-        },
-        {
-          "split": "test",
-          "sequence_id": "seq_0899"
-        },
-        {
-          "split": "test",
-          "sequence_id": "seq_0935"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "multifunction_phased_array",
-      "error_level": "clean",
-      "pri_regime": "jitter",
-      "figure": "air_defense/multifunction_phased_array/clean/jitter.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0495"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0597"
-        },
-        {
-          "split": "test",
-          "sequence_id": "seq_0880"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "multifunction_phased_array",
-      "error_level": "error_lv1",
-      "pri_regime": "dwell_and_switch",
-      "figure": "air_defense/multifunction_phased_array/error_lv1/dwell_and_switch.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0524"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0659"
-        },
-        {
-          "split": "val",
-          "sequence_id": "seq_0764"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "multifunction_phased_array",
-      "error_level": "error_lv1",
-      "pri_regime": "jitter",
-      "figure": "air_defense/multifunction_phased_array/error_lv1/jitter.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0341"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0483"
-        },
-        {
-          "split": "test",
-          "sequence_id": "seq_0803"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "multifunction_phased_array",
-      "error_level": "error_lv2",
-      "pri_regime": "dwell_and_switch",
-      "figure": "air_defense/multifunction_phased_array/error_lv2/dwell_and_switch.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0142"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0561"
-        },
-        {
-          "split": "test",
-          "sequence_id": "seq_0838"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "multifunction_phased_array",
-      "error_level": "error_lv2",
-      "pri_regime": "jitter",
-      "figure": "air_defense/multifunction_phased_array/error_lv2/jitter.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0568"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0652"
-        },
-        {
-          "split": "test",
-          "sequence_id": "seq_0922"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "multifunction_phased_array",
-      "error_level": "error_lv3",
-      "pri_regime": "dwell_and_switch",
-      "figure": "air_defense/multifunction_phased_array/error_lv3/dwell_and_switch.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0017"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0074"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0260"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "multifunction_phased_array",
-      "error_level": "error_lv3",
-      "pri_regime": "jitter",
-      "figure": "air_defense/multifunction_phased_array/error_lv3/jitter.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0152"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0569"
-        },
-        {
-          "split": "test",
-          "sequence_id": "seq_0838"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "shorad_search",
-      "error_level": "clean",
-      "pri_regime": "dwell_and_switch",
-      "figure": "air_defense/shorad_search/clean/dwell_and_switch.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0225"
-        },
-        {
-          "split": "test",
-          "sequence_id": "seq_0814"
-        },
-        {
-          "split": "test",
-          "sequence_id": "seq_0892"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "shorad_search",
-      "error_level": "clean",
-      "pri_regime": "stagger",
-      "figure": "air_defense/shorad_search/clean/stagger.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0619"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0647"
-        },
-        {
-          "split": "val",
-          "sequence_id": "seq_0785"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "shorad_search",
-      "error_level": "error_lv1",
-      "pri_regime": "dwell_and_switch",
-      "figure": "air_defense/shorad_search/error_lv1/dwell_and_switch.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0395"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0635"
-        },
-        {
-          "split": "val",
-          "sequence_id": "seq_0734"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "shorad_search",
-      "error_level": "error_lv1",
-      "pri_regime": "stagger",
-      "figure": "air_defense/shorad_search/error_lv1/stagger.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0057"
-        },
-        {
-          "split": "test",
-          "sequence_id": "seq_0818"
-        },
-        {
-          "split": "test",
-          "sequence_id": "seq_0863"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "shorad_search",
-      "error_level": "error_lv2",
-      "pri_regime": "dwell_and_switch",
-      "figure": "air_defense/shorad_search/error_lv2/dwell_and_switch.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0250"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0439"
-        },
-        {
-          "split": "test",
-          "sequence_id": "seq_0901"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "shorad_search",
-      "error_level": "error_lv2",
-      "pri_regime": "stagger",
-      "figure": "air_defense/shorad_search/error_lv2/stagger.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0207"
-        },
-        {
-          "split": "test",
-          "sequence_id": "seq_0952"
-        },
-        {
-          "split": "test",
-          "sequence_id": "seq_0968"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "shorad_search",
-      "error_level": "error_lv3",
-      "pri_regime": "dwell_and_switch",
-      "figure": "air_defense/shorad_search/error_lv3/dwell_and_switch.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0324"
-        },
-        {
-          "split": "test",
-          "sequence_id": "seq_0828"
-        },
-        {
-          "split": "test",
-          "sequence_id": "seq_0928"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "shorad_search",
-      "error_level": "error_lv3",
-      "pri_regime": "stagger",
-      "figure": "air_defense/shorad_search/error_lv3/stagger.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0147"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0418"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0468"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "target_tracking",
-      "error_level": "clean",
-      "pri_regime": "dwell_and_switch",
-      "figure": "air_defense/target_tracking/clean/dwell_and_switch.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0171"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0594"
-        },
-        {
-          "split": "val",
-          "sequence_id": "seq_0751"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "target_tracking",
-      "error_level": "clean",
-      "pri_regime": "jitter",
-      "figure": "air_defense/target_tracking/clean/jitter.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0267"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0338"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0374"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "target_tracking",
-      "error_level": "clean",
-      "pri_regime": "stable",
-      "figure": "air_defense/target_tracking/clean/stable.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0135"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0554"
-        },
-        {
-          "split": "val",
-          "sequence_id": "seq_0745"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "target_tracking",
-      "error_level": "error_lv1",
-      "pri_regime": "dwell_and_switch",
-      "figure": "air_defense/target_tracking/error_lv1/dwell_and_switch.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0186"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0591"
-        },
-        {
-          "split": "test",
-          "sequence_id": "seq_0971"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "target_tracking",
-      "error_level": "error_lv1",
-      "pri_regime": "jitter",
-      "figure": "air_defense/target_tracking/error_lv1/jitter.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0619"
-        },
-        {
-          "split": "test",
-          "sequence_id": "seq_0838"
-        },
-        {
-          "split": "test",
-          "sequence_id": "seq_0936"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "target_tracking",
-      "error_level": "error_lv1",
-      "pri_regime": "stable",
-      "figure": "air_defense/target_tracking/error_lv1/stable.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0097"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0623"
-        },
-        {
-          "split": "val",
-          "sequence_id": "seq_0752"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "target_tracking",
-      "error_level": "error_lv2",
-      "pri_regime": "dwell_and_switch",
-      "figure": "air_defense/target_tracking/error_lv2/dwell_and_switch.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0326"
-        },
-        {
-          "split": "val",
-          "sequence_id": "seq_0758"
-        },
-        {
-          "split": "test",
-          "sequence_id": "seq_0928"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "target_tracking",
-      "error_level": "error_lv2",
-      "pri_regime": "jitter",
-      "figure": "air_defense/target_tracking/error_lv2/jitter.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0134"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0636"
-        },
-        {
-          "split": "test",
-          "sequence_id": "seq_0909"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "target_tracking",
-      "error_level": "error_lv2",
-      "pri_regime": "stable",
-      "figure": "air_defense/target_tracking/error_lv2/stable.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0111"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0201"
-        },
-        {
-          "split": "test",
-          "sequence_id": "seq_0900"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "target_tracking",
-      "error_level": "error_lv3",
-      "pri_regime": "dwell_and_switch",
-      "figure": "air_defense/target_tracking/error_lv3/dwell_and_switch.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0283"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0447"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0634"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "target_tracking",
-      "error_level": "error_lv3",
-      "pri_regime": "jitter",
-      "figure": "air_defense/target_tracking/error_lv3/jitter.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0056"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0194"
-        },
-        {
-          "split": "test",
-          "sequence_id": "seq_0854"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "target_tracking",
-      "error_level": "error_lv3",
-      "pri_regime": "stable",
-      "figure": "air_defense/target_tracking/error_lv3/stable.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0008"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0170"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0230"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "three_d_air_surveillance",
-      "error_level": "clean",
-      "pri_regime": "dwell_and_switch",
-      "figure": "air_defense/three_d_air_surveillance/clean/dwell_and_switch.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0293"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0346"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0612"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "three_d_air_surveillance",
-      "error_level": "clean",
-      "pri_regime": "stagger",
-      "figure": "air_defense/three_d_air_surveillance/clean/stagger.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0070"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0250"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0490"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "three_d_air_surveillance",
-      "error_level": "error_lv1",
-      "pri_regime": "dwell_and_switch",
-      "figure": "air_defense/three_d_air_surveillance/error_lv1/dwell_and_switch.png",
-      "sequences": [
-        {
-          "split": "val",
-          "sequence_id": "seq_0731"
-        },
-        {
-          "split": "val",
-          "sequence_id": "seq_0781"
-        },
-        {
-          "split": "test",
-          "sequence_id": "seq_0985"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "three_d_air_surveillance",
-      "error_level": "error_lv1",
-      "pri_regime": "stagger",
-      "figure": "air_defense/three_d_air_surveillance/error_lv1/stagger.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0095"
-        },
-        {
-          "split": "test",
-          "sequence_id": "seq_0828"
-        },
-        {
-          "split": "test",
-          "sequence_id": "seq_0904"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "three_d_air_surveillance",
-      "error_level": "error_lv2",
-      "pri_regime": "dwell_and_switch",
-      "figure": "air_defense/three_d_air_surveillance/error_lv2/dwell_and_switch.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0209"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0339"
-        },
-        {
-          "split": "test",
-          "sequence_id": "seq_0895"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "three_d_air_surveillance",
-      "error_level": "error_lv2",
-      "pri_regime": "stagger",
-      "figure": "air_defense/three_d_air_surveillance/error_lv2/stagger.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0027"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0536"
-        },
-        {
-          "split": "val",
-          "sequence_id": "seq_0767"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "three_d_air_surveillance",
-      "error_level": "error_lv3",
-      "pri_regime": "dwell_and_switch",
-      "figure": "air_defense/three_d_air_surveillance/error_lv3/dwell_and_switch.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0136"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0214"
-        },
-        {
-          "split": "test",
-          "sequence_id": "seq_0855"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "three_d_air_surveillance",
-      "error_level": "error_lv3",
-      "pri_regime": "stagger",
-      "figure": "air_defense/three_d_air_surveillance/error_lv3/stagger.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0120"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0258"
-        },
-        {
-          "split": "test",
-          "sequence_id": "seq_0866"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "track_while_scan",
-      "error_level": "clean",
-      "pri_regime": "jitter",
-      "figure": "air_defense/track_while_scan/clean/jitter.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0295"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0587"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0626"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "track_while_scan",
-      "error_level": "clean",
-      "pri_regime": "stable",
-      "figure": "air_defense/track_while_scan/clean/stable.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0282"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0286"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0341"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "track_while_scan",
-      "error_level": "error_lv1",
-      "pri_regime": "jitter",
-      "figure": "air_defense/track_while_scan/error_lv1/jitter.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0043"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0357"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0397"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "track_while_scan",
-      "error_level": "error_lv1",
-      "pri_regime": "stable",
-      "figure": "air_defense/track_while_scan/error_lv1/stable.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0133"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0480"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0579"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "track_while_scan",
-      "error_level": "error_lv2",
-      "pri_regime": "jitter",
-      "figure": "air_defense/track_while_scan/error_lv2/jitter.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0079"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0284"
-        },
-        {
-          "split": "test",
-          "sequence_id": "seq_0832"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "track_while_scan",
-      "error_level": "error_lv2",
-      "pri_regime": "stable",
-      "figure": "air_defense/track_while_scan/error_lv2/stable.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0001"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0157"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0542"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "track_while_scan",
-      "error_level": "error_lv3",
-      "pri_regime": "jitter",
-      "figure": "air_defense/track_while_scan/error_lv3/jitter.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0598"
-        },
-        {
-          "split": "val",
-          "sequence_id": "seq_0779"
-        },
-        {
-          "split": "test",
-          "sequence_id": "seq_0912"
-        }
-      ]
-    },
-    {
-      "group": "air_defense",
-      "radar_type": "track_while_scan",
-      "error_level": "error_lv3",
-      "pri_regime": "stable",
-      "figure": "air_defense/track_while_scan/error_lv3/stable.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0603"
-        },
-        {
-          "split": "test",
-          "sequence_id": "seq_0868"
-        },
-        {
-          "split": "test",
-          "sequence_id": "seq_0955"
-        }
-      ]
-    },
-    {
-      "group": "experimental",
-      "radar_type": "markov_agile",
-      "error_level": "clean",
-      "pri_regime": "markov_agile",
-      "figure": "experimental/markov_agile/clean/markov_agile.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0559"
-        },
-        {
-          "split": "val",
-          "sequence_id": "seq_0730"
-        },
-        {
-          "split": "test",
-          "sequence_id": "seq_0833"
-        }
-      ]
-    },
-    {
-      "group": "experimental",
-      "radar_type": "markov_agile",
-      "error_level": "error_lv1",
-      "pri_regime": "markov_agile",
-      "figure": "experimental/markov_agile/error_lv1/markov_agile.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0437"
-        },
-        {
-          "split": "val",
-          "sequence_id": "seq_0778"
-        },
-        {
-          "split": "test",
-          "sequence_id": "seq_0920"
-        }
-      ]
-    },
-    {
-      "group": "experimental",
-      "radar_type": "markov_agile",
-      "error_level": "error_lv2",
-      "pri_regime": "markov_agile",
-      "figure": "experimental/markov_agile/error_lv2/markov_agile.png",
+      "figure": "air_defense/active_missile_seeker/stable__agility/error_lv3/stable.png",
       "sequences": [
         {
           "split": "train",
@@ -1909,104 +174,505 @@
         },
         {
           "split": "train",
-          "sequence_id": "seq_0333"
+          "sequence_id": "seq_0034"
         },
         {
-          "split": "test",
-          "sequence_id": "seq_0833"
+          "split": "train",
+          "sequence_id": "seq_0056"
         }
       ]
     },
     {
-      "group": "experimental",
-      "radar_type": "markov_agile",
+      "group": "air_defense",
+      "radar_type": "airborne_fire_control",
+      "combo": "dwell_and_switch__agility",
+      "error_level": "clean",
+      "pri_regime": "dwell_and_switch",
+      "figure": "air_defense/airborne_fire_control/dwell_and_switch__agility/clean/dwell_and_switch.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0022"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0023"
+        },
+        {
+          "split": "val",
+          "sequence_id": "seq_0075"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "airborne_fire_control",
+      "combo": "dwell_and_switch__agility",
+      "error_level": "error_lv1",
+      "pri_regime": "dwell_and_switch",
+      "figure": "air_defense/airborne_fire_control/dwell_and_switch__agility/error_lv1/dwell_and_switch.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0013"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0017"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0043"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "airborne_fire_control",
+      "combo": "dwell_and_switch__agility",
+      "error_level": "error_lv2",
+      "pri_regime": "dwell_and_switch",
+      "figure": "air_defense/airborne_fire_control/dwell_and_switch__agility/error_lv2/dwell_and_switch.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0028"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0031"
+        },
+        {
+          "split": "val",
+          "sequence_id": "seq_0079"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "airborne_fire_control",
+      "combo": "dwell_and_switch__agility",
       "error_level": "error_lv3",
-      "pri_regime": "markov_agile",
-      "figure": "experimental/markov_agile/error_lv3/markov_agile.png",
+      "pri_regime": "dwell_and_switch",
+      "figure": "air_defense/airborne_fire_control/dwell_and_switch__agility/error_lv3/dwell_and_switch.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0001"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0056"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0083"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "early_warning",
+      "combo": "stable__constant",
+      "error_level": "clean",
+      "pri_regime": "stable",
+      "figure": "air_defense/early_warning/stable__constant/clean/stable.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0006"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0022"
+        },
+        {
+          "split": "val",
+          "sequence_id": "seq_0075"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "early_warning",
+      "combo": "stable__constant",
+      "error_level": "error_lv1",
+      "pri_regime": "stable",
+      "figure": "air_defense/early_warning/stable__constant/error_lv1/stable.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0010"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0058"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0085"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "early_warning",
+      "combo": "stable__constant",
+      "error_level": "error_lv2",
+      "pri_regime": "stable",
+      "figure": "air_defense/early_warning/stable__constant/error_lv2/stable.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0003"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0014"
+        },
+        {
+          "split": "val",
+          "sequence_id": "seq_0073"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "early_warning",
+      "combo": "stable__constant",
+      "error_level": "error_lv3",
+      "pri_regime": "stable",
+      "figure": "air_defense/early_warning/stable__constant/error_lv3/stable.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0067"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0084"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0087"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "early_warning",
+      "combo": "stable__hopping",
+      "error_level": "clean",
+      "pri_regime": "stable",
+      "figure": "air_defense/early_warning/stable__hopping/clean/stable.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0003"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0012"
+        },
+        {
+          "split": "val",
+          "sequence_id": "seq_0076"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "early_warning",
+      "combo": "stable__hopping",
+      "error_level": "error_lv1",
+      "pri_regime": "stable",
+      "figure": "air_defense/early_warning/stable__hopping/error_lv1/stable.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0010"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0048"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0054"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "early_warning",
+      "combo": "stable__hopping",
+      "error_level": "error_lv2",
+      "pri_regime": "stable",
+      "figure": "air_defense/early_warning/stable__hopping/error_lv2/stable.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0004"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0040"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0050"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "early_warning",
+      "combo": "stable__hopping",
+      "error_level": "error_lv3",
+      "pri_regime": "stable",
+      "figure": "air_defense/early_warning/stable__hopping/error_lv3/stable.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0026"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0052"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0061"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "early_warning",
+      "combo": "stagger__constant",
+      "error_level": "clean",
+      "pri_regime": "stagger",
+      "figure": "air_defense/early_warning/stagger__constant/clean/stagger.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0006"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0060"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0081"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "early_warning",
+      "combo": "stagger__constant",
+      "error_level": "error_lv1",
+      "pri_regime": "stagger",
+      "figure": "air_defense/early_warning/stagger__constant/error_lv1/stagger.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0046"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0058"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0081"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "early_warning",
+      "combo": "stagger__constant",
+      "error_level": "error_lv2",
+      "pri_regime": "stagger",
+      "figure": "air_defense/early_warning/stagger__constant/error_lv2/stagger.png",
       "sequences": [
         {
           "split": "train",
           "sequence_id": "seq_0020"
         },
         {
-          "split": "train",
-          "sequence_id": "seq_0187"
+          "split": "test",
+          "sequence_id": "seq_0082"
         },
         {
-          "split": "train",
-          "sequence_id": "seq_0534"
+          "split": "test",
+          "sequence_id": "seq_0092"
         }
       ]
     },
     {
-      "group": "experimental",
-      "radar_type": "sinusoidal",
+      "group": "air_defense",
+      "radar_type": "early_warning",
+      "combo": "stagger__constant",
+      "error_level": "error_lv3",
+      "pri_regime": "stagger",
+      "figure": "air_defense/early_warning/stagger__constant/error_lv3/stagger.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0023"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0045"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0084"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "early_warning",
+      "combo": "stagger__hopping",
       "error_level": "clean",
-      "pri_regime": "sinusoidal",
-      "figure": "experimental/sinusoidal/clean/sinusoidal.png",
+      "pri_regime": "stagger",
+      "figure": "air_defense/early_warning/stagger__hopping/clean/stagger.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0023"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0042"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0085"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "early_warning",
+      "combo": "stagger__hopping",
+      "error_level": "error_lv1",
+      "pri_regime": "stagger",
+      "figure": "air_defense/early_warning/stagger__hopping/error_lv1/stagger.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0004"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0015"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0087"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "early_warning",
+      "combo": "stagger__hopping",
+      "error_level": "error_lv2",
+      "pri_regime": "stagger",
+      "figure": "air_defense/early_warning/stagger__hopping/error_lv2/stagger.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0013"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0023"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0051"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "early_warning",
+      "combo": "stagger__hopping",
+      "error_level": "error_lv3",
+      "pri_regime": "stagger",
+      "figure": "air_defense/early_warning/stagger__hopping/error_lv3/stagger.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0019"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0032"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0097"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "gun_fire_control",
+      "combo": "jitter__agility",
+      "error_level": "clean",
+      "pri_regime": "jitter",
+      "figure": "air_defense/gun_fire_control/jitter__agility/clean/jitter.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0003"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0025"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0066"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "gun_fire_control",
+      "combo": "jitter__agility",
+      "error_level": "error_lv1",
+      "pri_regime": "jitter",
+      "figure": "air_defense/gun_fire_control/jitter__agility/error_lv1/jitter.png",
       "sequences": [
         {
           "split": "train",
           "sequence_id": "seq_0024"
         },
         {
-          "split": "train",
-          "sequence_id": "seq_0194"
+          "split": "val",
+          "sequence_id": "seq_0076"
         },
         {
-          "split": "val",
-          "sequence_id": "seq_0782"
+          "split": "test",
+          "sequence_id": "seq_0097"
         }
       ]
     },
     {
-      "group": "experimental",
-      "radar_type": "sinusoidal",
-      "error_level": "error_lv1",
-      "pri_regime": "sinusoidal",
-      "figure": "experimental/sinusoidal/error_lv1/sinusoidal.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0079"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0633"
-        },
-        {
-          "split": "val",
-          "sequence_id": "seq_0796"
-        }
-      ]
-    },
-    {
-      "group": "experimental",
-      "radar_type": "sinusoidal",
+      "group": "air_defense",
+      "radar_type": "gun_fire_control",
+      "combo": "jitter__agility",
       "error_level": "error_lv2",
-      "pri_regime": "sinusoidal",
-      "figure": "experimental/sinusoidal/error_lv2/sinusoidal.png",
-      "sequences": [
-        {
-          "split": "train",
-          "sequence_id": "seq_0130"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0353"
-        },
-        {
-          "split": "train",
-          "sequence_id": "seq_0600"
-        }
-      ]
-    },
-    {
-      "group": "experimental",
-      "radar_type": "sinusoidal",
-      "error_level": "error_lv3",
-      "pri_regime": "sinusoidal",
-      "figure": "experimental/sinusoidal/error_lv3/sinusoidal.png",
+      "pri_regime": "jitter",
+      "figure": "air_defense/gun_fire_control/jitter__agility/error_lv2/jitter.png",
       "sequences": [
         {
           "split": "train",
@@ -2014,95 +680,2673 @@
         },
         {
           "split": "train",
-          "sequence_id": "seq_0123"
+          "sequence_id": "seq_0022"
         },
         {
           "split": "train",
-          "sequence_id": "seq_0130"
+          "sequence_id": "seq_0055"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "gun_fire_control",
+      "combo": "jitter__agility",
+      "error_level": "error_lv3",
+      "pri_regime": "jitter",
+      "figure": "air_defense/gun_fire_control/jitter__agility/error_lv3/jitter.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0014"
+        },
+        {
+          "split": "val",
+          "sequence_id": "seq_0070"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0089"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "gun_fire_control",
+      "combo": "jitter__constant",
+      "error_level": "clean",
+      "pri_regime": "jitter",
+      "figure": "air_defense/gun_fire_control/jitter__constant/clean/jitter.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0016"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0091"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0092"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "gun_fire_control",
+      "combo": "jitter__constant",
+      "error_level": "error_lv1",
+      "pri_regime": "jitter",
+      "figure": "air_defense/gun_fire_control/jitter__constant/error_lv1/jitter.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0008"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0023"
+        },
+        {
+          "split": "val",
+          "sequence_id": "seq_0072"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "gun_fire_control",
+      "combo": "jitter__constant",
+      "error_level": "error_lv2",
+      "pri_regime": "jitter",
+      "figure": "air_defense/gun_fire_control/jitter__constant/error_lv2/jitter.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0042"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0048"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0089"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "gun_fire_control",
+      "combo": "jitter__constant",
+      "error_level": "error_lv3",
+      "pri_regime": "jitter",
+      "figure": "air_defense/gun_fire_control/jitter__constant/error_lv3/jitter.png",
+      "sequences": [
+        {
+          "split": "val",
+          "sequence_id": "seq_0077"
+        },
+        {
+          "split": "val",
+          "sequence_id": "seq_0079"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0088"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "gun_fire_control",
+      "combo": "stable__agility",
+      "error_level": "clean",
+      "pri_regime": "stable",
+      "figure": "air_defense/gun_fire_control/stable__agility/clean/stable.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0040"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0060"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0065"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "gun_fire_control",
+      "combo": "stable__agility",
+      "error_level": "error_lv1",
+      "pri_regime": "stable",
+      "figure": "air_defense/gun_fire_control/stable__agility/error_lv1/stable.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0019"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0041"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0069"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "gun_fire_control",
+      "combo": "stable__agility",
+      "error_level": "error_lv2",
+      "pri_regime": "stable",
+      "figure": "air_defense/gun_fire_control/stable__agility/error_lv2/stable.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0027"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0039"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0092"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "gun_fire_control",
+      "combo": "stable__agility",
+      "error_level": "error_lv3",
+      "pri_regime": "stable",
+      "figure": "air_defense/gun_fire_control/stable__agility/error_lv3/stable.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0044"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0067"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0084"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "gun_fire_control",
+      "combo": "stable__constant",
+      "error_level": "clean",
+      "pri_regime": "stable",
+      "figure": "air_defense/gun_fire_control/stable__constant/clean/stable.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0021"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0030"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0049"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "gun_fire_control",
+      "combo": "stable__constant",
+      "error_level": "error_lv1",
+      "pri_regime": "stable",
+      "figure": "air_defense/gun_fire_control/stable__constant/error_lv1/stable.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0053"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0081"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0086"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "gun_fire_control",
+      "combo": "stable__constant",
+      "error_level": "error_lv2",
+      "pri_regime": "stable",
+      "figure": "air_defense/gun_fire_control/stable__constant/error_lv2/stable.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0016"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0031"
+        },
+        {
+          "split": "val",
+          "sequence_id": "seq_0074"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "gun_fire_control",
+      "combo": "stable__constant",
+      "error_level": "error_lv3",
+      "pri_regime": "stable",
+      "figure": "air_defense/gun_fire_control/stable__constant/error_lv3/stable.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0017"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0059"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0089"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "height_finder",
+      "combo": "sliding__constant",
+      "error_level": "clean",
+      "pri_regime": "sliding",
+      "figure": "air_defense/height_finder/sliding__constant/clean/sliding.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0009"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0062"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0086"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "height_finder",
+      "combo": "sliding__constant",
+      "error_level": "error_lv1",
+      "pri_regime": "sliding",
+      "figure": "air_defense/height_finder/sliding__constant/error_lv1/sliding.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0050"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0052"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0080"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "height_finder",
+      "combo": "sliding__constant",
+      "error_level": "error_lv2",
+      "pri_regime": "sliding",
+      "figure": "air_defense/height_finder/sliding__constant/error_lv2/sliding.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0013"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0036"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0042"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "height_finder",
+      "combo": "sliding__constant",
+      "error_level": "error_lv3",
+      "pri_regime": "sliding",
+      "figure": "air_defense/height_finder/sliding__constant/error_lv3/sliding.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0034"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0062"
+        },
+        {
+          "split": "val",
+          "sequence_id": "seq_0078"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "height_finder",
+      "combo": "stable__constant",
+      "error_level": "clean",
+      "pri_regime": "stable",
+      "figure": "air_defense/height_finder/stable__constant/clean/stable.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0026"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0042"
+        },
+        {
+          "split": "val",
+          "sequence_id": "seq_0077"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "height_finder",
+      "combo": "stable__constant",
+      "error_level": "error_lv1",
+      "pri_regime": "stable",
+      "figure": "air_defense/height_finder/stable__constant/error_lv1/stable.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0009"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0032"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0064"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "height_finder",
+      "combo": "stable__constant",
+      "error_level": "error_lv2",
+      "pri_regime": "stable",
+      "figure": "air_defense/height_finder/stable__constant/error_lv2/stable.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0003"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0033"
+        },
+        {
+          "split": "val",
+          "sequence_id": "seq_0078"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "height_finder",
+      "combo": "stable__constant",
+      "error_level": "error_lv3",
+      "pri_regime": "stable",
+      "figure": "air_defense/height_finder/stable__constant/error_lv3/stable.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0036"
+        },
+        {
+          "split": "val",
+          "sequence_id": "seq_0075"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0082"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "iff_interrogator",
+      "combo": "stable__constant",
+      "error_level": "clean",
+      "pri_regime": "stable",
+      "figure": "air_defense/iff_interrogator/stable__constant/clean/stable.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0011"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0066"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0094"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "iff_interrogator",
+      "combo": "stable__constant",
+      "error_level": "error_lv1",
+      "pri_regime": "stable",
+      "figure": "air_defense/iff_interrogator/stable__constant/error_lv1/stable.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0060"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0082"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0091"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "iff_interrogator",
+      "combo": "stable__constant",
+      "error_level": "error_lv2",
+      "pri_regime": "stable",
+      "figure": "air_defense/iff_interrogator/stable__constant/error_lv2/stable.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0033"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0055"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0096"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "iff_interrogator",
+      "combo": "stable__constant",
+      "error_level": "error_lv3",
+      "pri_regime": "stable",
+      "figure": "air_defense/iff_interrogator/stable__constant/error_lv3/stable.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0044"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0050"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0055"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "missile_illuminator",
+      "combo": "stable__constant",
+      "error_level": "clean",
+      "pri_regime": "stable",
+      "figure": "air_defense/missile_illuminator/stable__constant/clean/stable.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0017"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0050"
+        },
+        {
+          "split": "val",
+          "sequence_id": "seq_0076"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "missile_illuminator",
+      "combo": "stable__constant",
+      "error_level": "error_lv1",
+      "pri_regime": "stable",
+      "figure": "air_defense/missile_illuminator/stable__constant/error_lv1/stable.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0009"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0037"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0093"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "missile_illuminator",
+      "combo": "stable__constant",
+      "error_level": "error_lv2",
+      "pri_regime": "stable",
+      "figure": "air_defense/missile_illuminator/stable__constant/error_lv2/stable.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0001"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0048"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0086"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "missile_illuminator",
+      "combo": "stable__constant",
+      "error_level": "error_lv3",
+      "pri_regime": "stable",
+      "figure": "air_defense/missile_illuminator/stable__constant/error_lv3/stable.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0012"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0020"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0080"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "multifunction_phased_array",
+      "combo": "dwell_and_switch__agility",
+      "error_level": "clean",
+      "pri_regime": "dwell_and_switch",
+      "figure": "air_defense/multifunction_phased_array/dwell_and_switch__agility/clean/dwell_and_switch.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0004"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0029"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0040"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "multifunction_phased_array",
+      "combo": "dwell_and_switch__agility",
+      "error_level": "error_lv1",
+      "pri_regime": "dwell_and_switch",
+      "figure": "air_defense/multifunction_phased_array/dwell_and_switch__agility/error_lv1/dwell_and_switch.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0037"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0042"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0092"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "multifunction_phased_array",
+      "combo": "dwell_and_switch__agility",
+      "error_level": "error_lv2",
+      "pri_regime": "dwell_and_switch",
+      "figure": "air_defense/multifunction_phased_array/dwell_and_switch__agility/error_lv2/dwell_and_switch.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0055"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0063"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0098"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "multifunction_phased_array",
+      "combo": "dwell_and_switch__agility",
+      "error_level": "error_lv3",
+      "pri_regime": "dwell_and_switch",
+      "figure": "air_defense/multifunction_phased_array/dwell_and_switch__agility/error_lv3/dwell_and_switch.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0033"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0068"
+        },
+        {
+          "split": "val",
+          "sequence_id": "seq_0074"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "multifunction_phased_array",
+      "combo": "jitter__agility",
+      "error_level": "clean",
+      "pri_regime": "jitter",
+      "figure": "air_defense/multifunction_phased_array/jitter__agility/clean/jitter.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0006"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0022"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0069"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "multifunction_phased_array",
+      "combo": "jitter__agility",
+      "error_level": "error_lv1",
+      "pri_regime": "jitter",
+      "figure": "air_defense/multifunction_phased_array/jitter__agility/error_lv1/jitter.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0009"
+        },
+        {
+          "split": "val",
+          "sequence_id": "seq_0074"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0088"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "multifunction_phased_array",
+      "combo": "jitter__agility",
+      "error_level": "error_lv2",
+      "pri_regime": "jitter",
+      "figure": "air_defense/multifunction_phased_array/jitter__agility/error_lv2/jitter.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0042"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0051"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0061"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "multifunction_phased_array",
+      "combo": "jitter__agility",
+      "error_level": "error_lv3",
+      "pri_regime": "jitter",
+      "figure": "air_defense/multifunction_phased_array/jitter__agility/error_lv3/jitter.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0019"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0046"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0097"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "shorad_search",
+      "combo": "dwell_and_switch__agility",
+      "error_level": "clean",
+      "pri_regime": "dwell_and_switch",
+      "figure": "air_defense/shorad_search/dwell_and_switch__agility/clean/dwell_and_switch.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0018"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0053"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0084"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "shorad_search",
+      "combo": "dwell_and_switch__agility",
+      "error_level": "error_lv1",
+      "pri_regime": "dwell_and_switch",
+      "figure": "air_defense/shorad_search/dwell_and_switch__agility/error_lv1/dwell_and_switch.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0002"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0026"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0051"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "shorad_search",
+      "combo": "dwell_and_switch__agility",
+      "error_level": "error_lv2",
+      "pri_regime": "dwell_and_switch",
+      "figure": "air_defense/shorad_search/dwell_and_switch__agility/error_lv2/dwell_and_switch.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0062"
+        },
+        {
+          "split": "val",
+          "sequence_id": "seq_0078"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0083"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "shorad_search",
+      "combo": "dwell_and_switch__agility",
+      "error_level": "error_lv3",
+      "pri_regime": "dwell_and_switch",
+      "figure": "air_defense/shorad_search/dwell_and_switch__agility/error_lv3/dwell_and_switch.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0054"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0068"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0098"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "shorad_search",
+      "combo": "stagger__agility",
+      "error_level": "clean",
+      "pri_regime": "stagger",
+      "figure": "air_defense/shorad_search/stagger__agility/clean/stagger.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0037"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0057"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0090"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "shorad_search",
+      "combo": "stagger__agility",
+      "error_level": "error_lv1",
+      "pri_regime": "stagger",
+      "figure": "air_defense/shorad_search/stagger__agility/error_lv1/stagger.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0040"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0091"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0098"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "shorad_search",
+      "combo": "stagger__agility",
+      "error_level": "error_lv2",
+      "pri_regime": "stagger",
+      "figure": "air_defense/shorad_search/stagger__agility/error_lv2/stagger.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0003"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0013"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0068"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "shorad_search",
+      "combo": "stagger__agility",
+      "error_level": "error_lv3",
+      "pri_regime": "stagger",
+      "figure": "air_defense/shorad_search/stagger__agility/error_lv3/stagger.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0049"
+        },
+        {
+          "split": "val",
+          "sequence_id": "seq_0071"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0091"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "target_tracking",
+      "combo": "dwell_and_switch__agility",
+      "error_level": "clean",
+      "pri_regime": "dwell_and_switch",
+      "figure": "air_defense/target_tracking/dwell_and_switch__agility/clean/dwell_and_switch.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0011"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0013"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0057"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "target_tracking",
+      "combo": "dwell_and_switch__agility",
+      "error_level": "error_lv1",
+      "pri_regime": "dwell_and_switch",
+      "figure": "air_defense/target_tracking/dwell_and_switch__agility/error_lv1/dwell_and_switch.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0013"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0056"
+        },
+        {
+          "split": "val",
+          "sequence_id": "seq_0071"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "target_tracking",
+      "combo": "dwell_and_switch__agility",
+      "error_level": "error_lv2",
+      "pri_regime": "dwell_and_switch",
+      "figure": "air_defense/target_tracking/dwell_and_switch__agility/error_lv2/dwell_and_switch.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0037"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0084"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0085"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "target_tracking",
+      "combo": "dwell_and_switch__agility",
+      "error_level": "error_lv3",
+      "pri_regime": "dwell_and_switch",
+      "figure": "air_defense/target_tracking/dwell_and_switch__agility/error_lv3/dwell_and_switch.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0014"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0044"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0082"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "target_tracking",
+      "combo": "dwell_and_switch__constant",
+      "error_level": "clean",
+      "pri_regime": "dwell_and_switch",
+      "figure": "air_defense/target_tracking/dwell_and_switch__constant/clean/dwell_and_switch.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0019"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0047"
+        },
+        {
+          "split": "val",
+          "sequence_id": "seq_0077"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "target_tracking",
+      "combo": "dwell_and_switch__constant",
+      "error_level": "error_lv1",
+      "pri_regime": "dwell_and_switch",
+      "figure": "air_defense/target_tracking/dwell_and_switch__constant/error_lv1/dwell_and_switch.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0020"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0036"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0093"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "target_tracking",
+      "combo": "dwell_and_switch__constant",
+      "error_level": "error_lv2",
+      "pri_regime": "dwell_and_switch",
+      "figure": "air_defense/target_tracking/dwell_and_switch__constant/error_lv2/dwell_and_switch.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0018"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0023"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0056"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "target_tracking",
+      "combo": "dwell_and_switch__constant",
+      "error_level": "error_lv3",
+      "pri_regime": "dwell_and_switch",
+      "figure": "air_defense/target_tracking/dwell_and_switch__constant/error_lv3/dwell_and_switch.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0014"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0046"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0088"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "target_tracking",
+      "combo": "jitter__agility",
+      "error_level": "clean",
+      "pri_regime": "jitter",
+      "figure": "air_defense/target_tracking/jitter__agility/clean/jitter.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0029"
+        },
+        {
+          "split": "val",
+          "sequence_id": "seq_0072"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0085"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "target_tracking",
+      "combo": "jitter__agility",
+      "error_level": "error_lv1",
+      "pri_regime": "jitter",
+      "figure": "air_defense/target_tracking/jitter__agility/error_lv1/jitter.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0067"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0081"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0084"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "target_tracking",
+      "combo": "jitter__agility",
+      "error_level": "error_lv2",
+      "pri_regime": "jitter",
+      "figure": "air_defense/target_tracking/jitter__agility/error_lv2/jitter.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0023"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0054"
+        },
+        {
+          "split": "val",
+          "sequence_id": "seq_0077"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "target_tracking",
+      "combo": "jitter__agility",
+      "error_level": "error_lv3",
+      "pri_regime": "jitter",
+      "figure": "air_defense/target_tracking/jitter__agility/error_lv3/jitter.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0023"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0057"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0062"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "target_tracking",
+      "combo": "jitter__constant",
+      "error_level": "clean",
+      "pri_regime": "jitter",
+      "figure": "air_defense/target_tracking/jitter__constant/clean/jitter.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0031"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0032"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0038"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "target_tracking",
+      "combo": "jitter__constant",
+      "error_level": "error_lv1",
+      "pri_regime": "jitter",
+      "figure": "air_defense/target_tracking/jitter__constant/error_lv1/jitter.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0020"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0051"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0088"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "target_tracking",
+      "combo": "jitter__constant",
+      "error_level": "error_lv2",
+      "pri_regime": "jitter",
+      "figure": "air_defense/target_tracking/jitter__constant/error_lv2/jitter.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0011"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0015"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0045"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "target_tracking",
+      "combo": "jitter__constant",
+      "error_level": "error_lv3",
+      "pri_regime": "jitter",
+      "figure": "air_defense/target_tracking/jitter__constant/error_lv3/jitter.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0010"
+        },
+        {
+          "split": "val",
+          "sequence_id": "seq_0079"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0086"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "target_tracking",
+      "combo": "stable__agility",
+      "error_level": "clean",
+      "pri_regime": "stable",
+      "figure": "air_defense/target_tracking/stable__agility/clean/stable.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0008"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0039"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0099"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "target_tracking",
+      "combo": "stable__agility",
+      "error_level": "error_lv1",
+      "pri_regime": "stable",
+      "figure": "air_defense/target_tracking/stable__agility/error_lv1/stable.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0013"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0050"
+        },
+        {
+          "split": "val",
+          "sequence_id": "seq_0073"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "target_tracking",
+      "combo": "stable__agility",
+      "error_level": "error_lv2",
+      "pri_regime": "stable",
+      "figure": "air_defense/target_tracking/stable__agility/error_lv2/stable.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0046"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0050"
+        },
+        {
+          "split": "val",
+          "sequence_id": "seq_0076"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "target_tracking",
+      "combo": "stable__agility",
+      "error_level": "error_lv3",
+      "pri_regime": "stable",
+      "figure": "air_defense/target_tracking/stable__agility/error_lv3/stable.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0027"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0040"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0093"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "target_tracking",
+      "combo": "stable__constant",
+      "error_level": "clean",
+      "pri_regime": "stable",
+      "figure": "air_defense/target_tracking/stable__constant/clean/stable.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0010"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0053"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0060"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "target_tracking",
+      "combo": "stable__constant",
+      "error_level": "error_lv1",
+      "pri_regime": "stable",
+      "figure": "air_defense/target_tracking/stable__constant/error_lv1/stable.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0001"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0042"
+        },
+        {
+          "split": "val",
+          "sequence_id": "seq_0078"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "target_tracking",
+      "combo": "stable__constant",
+      "error_level": "error_lv2",
+      "pri_regime": "stable",
+      "figure": "air_defense/target_tracking/stable__constant/error_lv2/stable.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0012"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0061"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0084"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "target_tracking",
+      "combo": "stable__constant",
+      "error_level": "error_lv3",
+      "pri_regime": "stable",
+      "figure": "air_defense/target_tracking/stable__constant/error_lv3/stable.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0032"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0064"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0065"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "three_d_air_surveillance",
+      "combo": "dwell_and_switch__hopping",
+      "error_level": "clean",
+      "pri_regime": "dwell_and_switch",
+      "figure": "air_defense/three_d_air_surveillance/dwell_and_switch__hopping/clean/dwell_and_switch.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0033"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0064"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0099"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "three_d_air_surveillance",
+      "combo": "dwell_and_switch__hopping",
+      "error_level": "error_lv1",
+      "pri_regime": "dwell_and_switch",
+      "figure": "air_defense/three_d_air_surveillance/dwell_and_switch__hopping/error_lv1/dwell_and_switch.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0046"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0053"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0081"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "three_d_air_surveillance",
+      "combo": "dwell_and_switch__hopping",
+      "error_level": "error_lv2",
+      "pri_regime": "dwell_and_switch",
+      "figure": "air_defense/three_d_air_surveillance/dwell_and_switch__hopping/error_lv2/dwell_and_switch.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0002"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0055"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0069"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "three_d_air_surveillance",
+      "combo": "dwell_and_switch__hopping",
+      "error_level": "error_lv3",
+      "pri_regime": "dwell_and_switch",
+      "figure": "air_defense/three_d_air_surveillance/dwell_and_switch__hopping/error_lv3/dwell_and_switch.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0011"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0021"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0098"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "three_d_air_surveillance",
+      "combo": "stagger__hopping",
+      "error_level": "clean",
+      "pri_regime": "stagger",
+      "figure": "air_defense/three_d_air_surveillance/stagger__hopping/clean/stagger.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0013"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0032"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0040"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "three_d_air_surveillance",
+      "combo": "stagger__hopping",
+      "error_level": "error_lv1",
+      "pri_regime": "stagger",
+      "figure": "air_defense/three_d_air_surveillance/stagger__hopping/error_lv1/stagger.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0041"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0053"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0092"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "three_d_air_surveillance",
+      "combo": "stagger__hopping",
+      "error_level": "error_lv2",
+      "pri_regime": "stagger",
+      "figure": "air_defense/three_d_air_surveillance/stagger__hopping/error_lv2/stagger.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0036"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0040"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0082"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "three_d_air_surveillance",
+      "combo": "stagger__hopping",
+      "error_level": "error_lv3",
+      "pri_regime": "stagger",
+      "figure": "air_defense/three_d_air_surveillance/stagger__hopping/error_lv3/stagger.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0058"
+        },
+        {
+          "split": "val",
+          "sequence_id": "seq_0078"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0081"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "track_while_scan",
+      "combo": "jitter__constant",
+      "error_level": "clean",
+      "pri_regime": "jitter",
+      "figure": "air_defense/track_while_scan/jitter__constant/clean/jitter.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0003"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0020"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0050"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "track_while_scan",
+      "combo": "jitter__constant",
+      "error_level": "error_lv1",
+      "pri_regime": "jitter",
+      "figure": "air_defense/track_while_scan/jitter__constant/error_lv1/jitter.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0034"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0035"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0058"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "track_while_scan",
+      "combo": "jitter__constant",
+      "error_level": "error_lv2",
+      "pri_regime": "jitter",
+      "figure": "air_defense/track_while_scan/jitter__constant/error_lv2/jitter.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0016"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0024"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0065"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "track_while_scan",
+      "combo": "jitter__constant",
+      "error_level": "error_lv3",
+      "pri_regime": "jitter",
+      "figure": "air_defense/track_while_scan/jitter__constant/error_lv3/jitter.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0037"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0063"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0098"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "track_while_scan",
+      "combo": "stable__constant",
+      "error_level": "clean",
+      "pri_regime": "stable",
+      "figure": "air_defense/track_while_scan/stable__constant/clean/stable.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0035"
+        },
+        {
+          "split": "val",
+          "sequence_id": "seq_0070"
+        },
+        {
+          "split": "val",
+          "sequence_id": "seq_0075"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "track_while_scan",
+      "combo": "stable__constant",
+      "error_level": "error_lv1",
+      "pri_regime": "stable",
+      "figure": "air_defense/track_while_scan/stable__constant/error_lv1/stable.png",
+      "sequences": [
+        {
+          "split": "val",
+          "sequence_id": "seq_0076"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0088"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0094"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "track_while_scan",
+      "combo": "stable__constant",
+      "error_level": "error_lv2",
+      "pri_regime": "stable",
+      "figure": "air_defense/track_while_scan/stable__constant/error_lv2/stable.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0019"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0028"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0049"
+        }
+      ]
+    },
+    {
+      "group": "air_defense",
+      "radar_type": "track_while_scan",
+      "combo": "stable__constant",
+      "error_level": "error_lv3",
+      "pri_regime": "stable",
+      "figure": "air_defense/track_while_scan/stable__constant/error_lv3/stable.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0005"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0028"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0052"
+        }
+      ]
+    },
+    {
+      "group": "experimental",
+      "radar_type": "markov_agile",
+      "combo": "markov_agile__agility",
+      "error_level": "clean",
+      "pri_regime": "markov_agile",
+      "figure": "experimental/markov_agile/markov_agile__agility/clean/markov_agile.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0009"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0022"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0046"
+        }
+      ]
+    },
+    {
+      "group": "experimental",
+      "radar_type": "markov_agile",
+      "combo": "markov_agile__agility",
+      "error_level": "error_lv1",
+      "pri_regime": "markov_agile",
+      "figure": "experimental/markov_agile/markov_agile__agility/error_lv1/markov_agile.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0034"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0082"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0087"
+        }
+      ]
+    },
+    {
+      "group": "experimental",
+      "radar_type": "markov_agile",
+      "combo": "markov_agile__agility",
+      "error_level": "error_lv2",
+      "pri_regime": "markov_agile",
+      "figure": "experimental/markov_agile/markov_agile__agility/error_lv2/markov_agile.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0023"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0055"
+        },
+        {
+          "split": "val",
+          "sequence_id": "seq_0071"
+        }
+      ]
+    },
+    {
+      "group": "experimental",
+      "radar_type": "markov_agile",
+      "combo": "markov_agile__agility",
+      "error_level": "error_lv3",
+      "pri_regime": "markov_agile",
+      "figure": "experimental/markov_agile/markov_agile__agility/error_lv3/markov_agile.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0005"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0020"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0066"
+        }
+      ]
+    },
+    {
+      "group": "experimental",
+      "radar_type": "markov_agile",
+      "combo": "markov_agile__constant",
+      "error_level": "clean",
+      "pri_regime": "markov_agile",
+      "figure": "experimental/markov_agile/markov_agile__constant/clean/markov_agile.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0005"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0035"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0059"
+        }
+      ]
+    },
+    {
+      "group": "experimental",
+      "radar_type": "markov_agile",
+      "combo": "markov_agile__constant",
+      "error_level": "error_lv1",
+      "pri_regime": "markov_agile",
+      "figure": "experimental/markov_agile/markov_agile__constant/error_lv1/markov_agile.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0043"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0047"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0097"
+        }
+      ]
+    },
+    {
+      "group": "experimental",
+      "radar_type": "markov_agile",
+      "combo": "markov_agile__constant",
+      "error_level": "error_lv2",
+      "pri_regime": "markov_agile",
+      "figure": "experimental/markov_agile/markov_agile__constant/error_lv2/markov_agile.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0001"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0022"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0040"
+        }
+      ]
+    },
+    {
+      "group": "experimental",
+      "radar_type": "markov_agile",
+      "combo": "markov_agile__constant",
+      "error_level": "error_lv3",
+      "pri_regime": "markov_agile",
+      "figure": "experimental/markov_agile/markov_agile__constant/error_lv3/markov_agile.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0027"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0053"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0096"
+        }
+      ]
+    },
+    {
+      "group": "experimental",
+      "radar_type": "markov_agile",
+      "combo": "markov_agile__hopping",
+      "error_level": "clean",
+      "pri_regime": "markov_agile",
+      "figure": "experimental/markov_agile/markov_agile__hopping/clean/markov_agile.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0027"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0062"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0096"
+        }
+      ]
+    },
+    {
+      "group": "experimental",
+      "radar_type": "markov_agile",
+      "combo": "markov_agile__hopping",
+      "error_level": "error_lv1",
+      "pri_regime": "markov_agile",
+      "figure": "experimental/markov_agile/markov_agile__hopping/error_lv1/markov_agile.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0034"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0058"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0090"
+        }
+      ]
+    },
+    {
+      "group": "experimental",
+      "radar_type": "markov_agile",
+      "combo": "markov_agile__hopping",
+      "error_level": "error_lv2",
+      "pri_regime": "markov_agile",
+      "figure": "experimental/markov_agile/markov_agile__hopping/error_lv2/markov_agile.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0039"
+        },
+        {
+          "split": "val",
+          "sequence_id": "seq_0070"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0088"
+        }
+      ]
+    },
+    {
+      "group": "experimental",
+      "radar_type": "markov_agile",
+      "combo": "markov_agile__hopping",
+      "error_level": "error_lv3",
+      "pri_regime": "markov_agile",
+      "figure": "experimental/markov_agile/markov_agile__hopping/error_lv3/markov_agile.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0022"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0040"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0084"
+        }
+      ]
+    },
+    {
+      "group": "experimental",
+      "radar_type": "sinusoidal",
+      "combo": "sinusoidal__agility",
+      "error_level": "clean",
+      "pri_regime": "sinusoidal",
+      "figure": "experimental/sinusoidal/sinusoidal__agility/clean/sinusoidal.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0001"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0049"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0053"
+        }
+      ]
+    },
+    {
+      "group": "experimental",
+      "radar_type": "sinusoidal",
+      "combo": "sinusoidal__agility",
+      "error_level": "error_lv1",
+      "pri_regime": "sinusoidal",
+      "figure": "experimental/sinusoidal/sinusoidal__agility/error_lv1/sinusoidal.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0021"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0058"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0066"
+        }
+      ]
+    },
+    {
+      "group": "experimental",
+      "radar_type": "sinusoidal",
+      "combo": "sinusoidal__agility",
+      "error_level": "error_lv2",
+      "pri_regime": "sinusoidal",
+      "figure": "experimental/sinusoidal/sinusoidal__agility/error_lv2/sinusoidal.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0017"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0066"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0081"
+        }
+      ]
+    },
+    {
+      "group": "experimental",
+      "radar_type": "sinusoidal",
+      "combo": "sinusoidal__agility",
+      "error_level": "error_lv3",
+      "pri_regime": "sinusoidal",
+      "figure": "experimental/sinusoidal/sinusoidal__agility/error_lv3/sinusoidal.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0001"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0017"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0022"
+        }
+      ]
+    },
+    {
+      "group": "experimental",
+      "radar_type": "sinusoidal",
+      "combo": "sinusoidal__constant",
+      "error_level": "clean",
+      "pri_regime": "sinusoidal",
+      "figure": "experimental/sinusoidal/sinusoidal__constant/clean/sinusoidal.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0010"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0027"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0048"
+        }
+      ]
+    },
+    {
+      "group": "experimental",
+      "radar_type": "sinusoidal",
+      "combo": "sinusoidal__constant",
+      "error_level": "error_lv1",
+      "pri_regime": "sinusoidal",
+      "figure": "experimental/sinusoidal/sinusoidal__constant/error_lv1/sinusoidal.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0014"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0034"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0095"
+        }
+      ]
+    },
+    {
+      "group": "experimental",
+      "radar_type": "sinusoidal",
+      "combo": "sinusoidal__constant",
+      "error_level": "error_lv2",
+      "pri_regime": "sinusoidal",
+      "figure": "experimental/sinusoidal/sinusoidal__constant/error_lv2/sinusoidal.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0042"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0052"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0062"
+        }
+      ]
+    },
+    {
+      "group": "experimental",
+      "radar_type": "sinusoidal",
+      "combo": "sinusoidal__constant",
+      "error_level": "error_lv3",
+      "pri_regime": "sinusoidal",
+      "figure": "experimental/sinusoidal/sinusoidal__constant/error_lv3/sinusoidal.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0000"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0014"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0019"
+        }
+      ]
+    },
+    {
+      "group": "experimental",
+      "radar_type": "sinusoidal",
+      "combo": "sinusoidal__hopping",
+      "error_level": "clean",
+      "pri_regime": "sinusoidal",
+      "figure": "experimental/sinusoidal/sinusoidal__hopping/clean/sinusoidal.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0025"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0033"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0099"
+        }
+      ]
+    },
+    {
+      "group": "experimental",
+      "radar_type": "sinusoidal",
+      "combo": "sinusoidal__hopping",
+      "error_level": "error_lv1",
+      "pri_regime": "sinusoidal",
+      "figure": "experimental/sinusoidal/sinusoidal__hopping/error_lv1/sinusoidal.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0013"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0032"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0041"
+        }
+      ]
+    },
+    {
+      "group": "experimental",
+      "radar_type": "sinusoidal",
+      "combo": "sinusoidal__hopping",
+      "error_level": "error_lv2",
+      "pri_regime": "sinusoidal",
+      "figure": "experimental/sinusoidal/sinusoidal__hopping/error_lv2/sinusoidal.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0013"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0039"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0053"
+        }
+      ]
+    },
+    {
+      "group": "experimental",
+      "radar_type": "sinusoidal",
+      "combo": "sinusoidal__hopping",
+      "error_level": "error_lv3",
+      "pri_regime": "sinusoidal",
+      "figure": "experimental/sinusoidal/sinusoidal__hopping/error_lv3/sinusoidal.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0000"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0064"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0068"
         }
       ]
     },
     {
       "group": "experimental",
       "radar_type": "triangular_sliding",
+      "combo": "triangular_sliding__agility",
       "error_level": "clean",
       "pri_regime": "triangular_sliding",
-      "figure": "experimental/triangular_sliding/clean/triangular_sliding.png",
+      "figure": "experimental/triangular_sliding/triangular_sliding__agility/clean/triangular_sliding.png",
       "sequences": [
         {
           "split": "train",
-          "sequence_id": "seq_0254"
+          "sequence_id": "seq_0043"
         },
         {
           "split": "train",
-          "sequence_id": "seq_0263"
+          "sequence_id": "seq_0044"
         },
         {
           "split": "train",
-          "sequence_id": "seq_0392"
+          "sequence_id": "seq_0065"
         }
       ]
     },
     {
       "group": "experimental",
       "radar_type": "triangular_sliding",
+      "combo": "triangular_sliding__agility",
       "error_level": "error_lv1",
       "pri_regime": "triangular_sliding",
-      "figure": "experimental/triangular_sliding/error_lv1/triangular_sliding.png",
+      "figure": "experimental/triangular_sliding/triangular_sliding__agility/error_lv1/triangular_sliding.png",
       "sequences": [
         {
-          "split": "train",
-          "sequence_id": "seq_0087"
+          "split": "test",
+          "sequence_id": "seq_0086"
         },
         {
-          "split": "train",
-          "sequence_id": "seq_0093"
+          "split": "test",
+          "sequence_id": "seq_0092"
         },
         {
-          "split": "val",
-          "sequence_id": "seq_0742"
+          "split": "test",
+          "sequence_id": "seq_0097"
         }
       ]
     },
     {
       "group": "experimental",
       "radar_type": "triangular_sliding",
+      "combo": "triangular_sliding__agility",
       "error_level": "error_lv2",
       "pri_regime": "triangular_sliding",
-      "figure": "experimental/triangular_sliding/error_lv2/triangular_sliding.png",
+      "figure": "experimental/triangular_sliding/triangular_sliding__agility/error_lv2/triangular_sliding.png",
       "sequences": [
         {
           "split": "train",
-          "sequence_id": "seq_0202"
+          "sequence_id": "seq_0057"
         },
         {
-          "split": "test",
-          "sequence_id": "seq_0811"
+          "split": "train",
+          "sequence_id": "seq_0065"
         },
         {
-          "split": "test",
-          "sequence_id": "seq_0853"
+          "split": "val",
+          "sequence_id": "seq_0076"
         }
       ]
     },
     {
       "group": "experimental",
       "radar_type": "triangular_sliding",
+      "combo": "triangular_sliding__agility",
       "error_level": "error_lv3",
       "pri_regime": "triangular_sliding",
-      "figure": "experimental/triangular_sliding/error_lv3/triangular_sliding.png",
+      "figure": "experimental/triangular_sliding/triangular_sliding__agility/error_lv3/triangular_sliding.png",
       "sequences": [
         {
+          "split": "train",
+          "sequence_id": "seq_0008"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0055"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0091"
+        }
+      ]
+    },
+    {
+      "group": "experimental",
+      "radar_type": "triangular_sliding",
+      "combo": "triangular_sliding__constant",
+      "error_level": "clean",
+      "pri_regime": "triangular_sliding",
+      "figure": "experimental/triangular_sliding/triangular_sliding__constant/clean/triangular_sliding.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0000"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0053"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0087"
+        }
+      ]
+    },
+    {
+      "group": "experimental",
+      "radar_type": "triangular_sliding",
+      "combo": "triangular_sliding__constant",
+      "error_level": "error_lv1",
+      "pri_regime": "triangular_sliding",
+      "figure": "experimental/triangular_sliding/triangular_sliding__constant/error_lv1/triangular_sliding.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0011"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0097"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0098"
+        }
+      ]
+    },
+    {
+      "group": "experimental",
+      "radar_type": "triangular_sliding",
+      "combo": "triangular_sliding__constant",
+      "error_level": "error_lv2",
+      "pri_regime": "triangular_sliding",
+      "figure": "experimental/triangular_sliding/triangular_sliding__constant/error_lv2/triangular_sliding.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0032"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0058"
+        },
+        {
           "split": "val",
-          "sequence_id": "seq_0725"
+          "sequence_id": "seq_0071"
+        }
+      ]
+    },
+    {
+      "group": "experimental",
+      "radar_type": "triangular_sliding",
+      "combo": "triangular_sliding__constant",
+      "error_level": "error_lv3",
+      "pri_regime": "triangular_sliding",
+      "figure": "experimental/triangular_sliding/triangular_sliding__constant/error_lv3/triangular_sliding.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0027"
+        },
+        {
+          "split": "val",
+          "sequence_id": "seq_0073"
         },
         {
           "split": "test",
-          "sequence_id": "seq_0876"
+          "sequence_id": "seq_0088"
+        }
+      ]
+    },
+    {
+      "group": "experimental",
+      "radar_type": "triangular_sliding",
+      "combo": "triangular_sliding__hopping",
+      "error_level": "clean",
+      "pri_regime": "triangular_sliding",
+      "figure": "experimental/triangular_sliding/triangular_sliding__hopping/clean/triangular_sliding.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0012"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0044"
         },
         {
           "split": "test",
-          "sequence_id": "seq_0930"
+          "sequence_id": "seq_0090"
+        }
+      ]
+    },
+    {
+      "group": "experimental",
+      "radar_type": "triangular_sliding",
+      "combo": "triangular_sliding__hopping",
+      "error_level": "error_lv1",
+      "pri_regime": "triangular_sliding",
+      "figure": "experimental/triangular_sliding/triangular_sliding__hopping/error_lv1/triangular_sliding.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0004"
+        },
+        {
+          "split": "train",
+          "sequence_id": "seq_0045"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0087"
+        }
+      ]
+    },
+    {
+      "group": "experimental",
+      "radar_type": "triangular_sliding",
+      "combo": "triangular_sliding__hopping",
+      "error_level": "error_lv2",
+      "pri_regime": "triangular_sliding",
+      "figure": "experimental/triangular_sliding/triangular_sliding__hopping/error_lv2/triangular_sliding.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0009"
+        },
+        {
+          "split": "val",
+          "sequence_id": "seq_0070"
+        },
+        {
+          "split": "val",
+          "sequence_id": "seq_0078"
+        }
+      ]
+    },
+    {
+      "group": "experimental",
+      "radar_type": "triangular_sliding",
+      "combo": "triangular_sliding__hopping",
+      "error_level": "error_lv3",
+      "pri_regime": "triangular_sliding",
+      "figure": "experimental/triangular_sliding/triangular_sliding__hopping/error_lv3/triangular_sliding.png",
+      "sequences": [
+        {
+          "split": "train",
+          "sequence_id": "seq_0003"
+        },
+        {
+          "split": "val",
+          "sequence_id": "seq_0072"
+        },
+        {
+          "split": "test",
+          "sequence_id": "seq_0082"
         }
       ]
     }

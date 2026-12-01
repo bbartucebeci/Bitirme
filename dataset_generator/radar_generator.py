@@ -1,6 +1,10 @@
+from fractions import Fraction
+import math
 import numpy as np
 import pandas as pd
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
+
+MIN_LEVEL_GAP_US = 4.0 * math.sqrt(2.0) * 1.0  # 4 * sqrt(2) * 1.0 us ~= 5.6569 us
 
 class Radar:
     """Base transmitter model.
@@ -15,7 +19,8 @@ class Radar:
                  scan_period: float = 0.0, aoa_drift_rate: float = 0.0, stretch_pw_on_multipath: bool = False,
                  clock_bias: Optional[float] = None, clock_offset: Optional[float] = None, clock_drift: Optional[float] = None,
                  jitter_k: Optional[float] = None, jitter_std: Optional[float] = None,
-                 pattern_phase: int = 0, track_source_ids: bool = False, **kwargs):
+                 pattern_phase: int = 0, track_source_ids: bool = False,
+                 rng: Optional[np.random.Generator] = None, freq_phase: int = 0, **kwargs):
         """
         Base Radar Class.
         :param pw_mean: Pulse width in microseconds.
@@ -26,11 +31,13 @@ class Radar:
         :param stretch_pw_on_multipath: If True, echoes merge into the main pulse, stretching its PW.
         :param prop_distance: Propagation distance in meters (used for environmental effects).
         """
+        self.rng = rng if rng is not None else np.random.default_rng()
         self.radar_id = radar_id
         self.freq_mean = freq_mean
         self.prop_distance = prop_distance
         self.freq_mode = freq_mode
         self.freq_hopping_values = freq_hopping_values if freq_hopping_values else [freq_mean]
+        self.freq_phase = int(freq_phase)
         self.poi = poi
         self.multipath_prob = multipath_prob
         self.multipath_delay_mean = multipath_delay_mean
@@ -41,49 +48,63 @@ class Radar:
         self.amp_mean = amp_mean
         self.aoa_mean = aoa_mean
         self.scan_period = scan_period
-        self.scan_phase = np.random.uniform(0, 360.0) if scan_period > 0 else 0.0
+        self.scan_phase = float(self.rng.uniform(0, 360.0)) if scan_period > 0 else 0.0
         self.aoa_drift_rate = aoa_drift_rate
         self.pattern_phase = int(pattern_phase)
         self.track_source_ids = bool(track_source_ids)
-        self.clock_bias = getattr(self, "clock_bias", 0.0)
-        self.clock_offset = getattr(self, "clock_offset", 0.0)
-        self.clock_drift = getattr(self, "clock_drift", 0.0)
-        self.jitter_k = getattr(self, "jitter_k", 0.0)
-        self.jitter_std = getattr(self, "jitter_std", 0.0)
+        self.clock_bias = getattr(self, "clock_bias", 0.0) if clock_bias is None else float(clock_bias)
+        self.clock_offset = getattr(self, "clock_offset", 0.0) if clock_offset is None else float(clock_offset)
+        self.clock_drift = getattr(self, "clock_drift", 0.0) if clock_drift is None else float(clock_drift)
+        self.jitter_k = getattr(self, "jitter_k", 0.0) if jitter_k is None else float(jitter_k)
+        self.jitter_std = getattr(self, "jitter_std", 0.0) if jitter_std is None else float(jitter_std)
 
-    def _generate_frequencies(self, num_pulses: int, freq_noise_std: float = 0.0) -> np.ndarray:
+    def _generate_frequencies(
+        self,
+        num_pulses: int,
+        freq_noise_std: float = 0.0,
+        freq_rng: Optional[np.random.Generator] = None,
+        noise_rng: Optional[np.random.Generator] = None,
+    ) -> np.ndarray:
+        fr = freq_rng if freq_rng is not None else self.rng
+        nr = noise_rng if noise_rng is not None else self.rng
         if self.freq_mode == "constant":
-            freqs = np.full(num_pulses, self.freq_mean)
+            freqs = np.full(num_pulses, self.freq_mean, dtype=np.float64)
         elif self.freq_mode == "hopping":
-            cycles = np.tile(self.freq_hopping_values, int(np.ceil(num_pulses / len(self.freq_hopping_values))))
-            freqs = cycles[:num_pulses]
+            table = np.asarray(self.freq_hopping_values, dtype=np.float64)
+            freqs = table[(np.arange(num_pulses) + self.freq_phase) % len(table)]
         elif self.freq_mode == "agility":
-            freqs = np.random.choice(self.freq_hopping_values, num_pulses)
+            freqs = np.asarray(fr.choice(self.freq_hopping_values, num_pulses), dtype=np.float64)
         else:
-            freqs = np.full(num_pulses, self.freq_mean)
-        
+            freqs = np.full(num_pulses, self.freq_mean, dtype=np.float64)
+
         if freq_noise_std > 0:
-            freqs += np.random.normal(0, freq_noise_std, num_pulses)
-        
+            freqs = freqs + nr.normal(0, freq_noise_std, num_pulses)
+
         return freqs
 
     def generate_pdws(self, duration: float, start_time: float = 0.0, 
                       toa_noise_std: float = 0.0, freq_noise_std: float = 0.0,
-                      pw_noise_std: float = 0.1, amp_noise_std: float = 2.0, aoa_noise_std: float = 1.0) -> pd.DataFrame:
+                      pw_noise_std: float = 0.1, amp_noise_std: float = 2.0, aoa_noise_std: float = 1.0,
+                      meas_rng: Optional[np.random.Generator] = None) -> pd.DataFrame:
         raise NotImplementedError("This method should be overridden by subclasses")
 
     def _finalize_df(self, toas: np.ndarray, pris: np.ndarray, duration: float, start_time: float, 
                      toa_noise_std: float, freq_noise_std: float,
-                     pw_noise_std: float, amp_noise_std: float, aoa_noise_std: float) -> pd.DataFrame:
-        
+                     pw_noise_std: float, amp_noise_std: float, aoa_noise_std: float,
+                     meas_rng: Optional[np.random.Generator] = None) -> pd.DataFrame:
+        nr = meas_rng if meas_rng is not None else self.rng
+        freq_source_seed = getattr(self, "freq_seed", None)
+        freq_rng = np.random.default_rng(freq_source_seed) if freq_source_seed is not None else self.rng
+        clk_rng = np.random.default_rng(getattr(self, "clock_seed", None)) if getattr(self, "clock_seed", None) is not None else self.rng
+
         # 1. Filter by duration
         valid_idx = toas <= (start_time + duration)
         toas = toas[valid_idx]
         pris = pris[valid_idx]
         num_pulses = len(toas)
         
-        # 2. Generate frequencies BEFORE POI drop, so the internal hopper state advances correctly!
-        freqs = self._generate_frequencies(num_pulses, freq_noise_std)
+        # 2. Generate frequencies BEFORE POI drop, so the internal hopper state advances cleanly.
+        freqs = self._generate_frequencies(num_pulses, freq_noise_std, freq_rng=freq_rng, noise_rng=nr)
 
         # 3. Apply the shared transmitter clock-noise model to the pulse timing law.
         pris = apply_transmitter_clock_noise(
@@ -93,22 +114,23 @@ class Radar:
             self.clock_drift,
             self.jitter_k,
             self.jitter_std,
+            rng=clk_rng,
         )
         toas = start_time + np.cumsum(pris) - pris[0]
 
         # 4. Apply Emitter-Level POI (Missing Pulses)
         if self.poi < 1.0:
-            intercepted = np.random.rand(num_pulses) < self.poi
+            intercepted = nr.random(num_pulses) < self.poi
             toas = toas[intercepted]
             pris = pris[intercepted]
             freqs = freqs[intercepted]
             num_pulses = len(toas)
 
         if toa_noise_std > 0 and num_pulses > 0:
-            toas += np.random.normal(0, toa_noise_std, num_pulses)
+            toas += nr.normal(0, toa_noise_std, num_pulses)
             
         # Generate Secondary Parameters
-        pws = np.random.normal(self.pw_mean, pw_noise_std, num_pulses)
+        pws = nr.normal(self.pw_mean, pw_noise_std, num_pulses) if pw_noise_std > 0 else np.full(num_pulses, self.pw_mean)
         pws = np.maximum(0.01, pws) # Ensure PW is positive
         
         # Baseline Amplitude and AOA
@@ -135,8 +157,10 @@ class Radar:
             aoas += self.aoa_drift_rate * (toas / 1_000_000.0)
             
         # Add measurement noise
-        amps += np.random.normal(0, amp_noise_std, num_pulses)
-        aoas = (aoas + np.random.normal(0, aoa_noise_std, num_pulses)) % 360.0
+        if amp_noise_std > 0 and num_pulses > 0:
+            amps += nr.normal(0, amp_noise_std, num_pulses)
+        if aoa_noise_std > 0 and num_pulses > 0:
+            aoas = (aoas + nr.normal(0, aoa_noise_std, num_pulses)) % 360.0
         
         df = pd.DataFrame({
             "Radar_ID": self.radar_id,
@@ -154,10 +178,10 @@ class Radar:
         
         # Apply Emitter-Level Multipath Echoes
         if self.multipath_prob > 0 and num_pulses > 0:
-            echo_mask = np.random.rand(num_pulses) < self.multipath_prob
-            num_echoes = np.sum(echo_mask)
+            echo_mask = nr.random(num_pulses) < self.multipath_prob
+            num_echoes = int(np.sum(echo_mask))
             if num_echoes > 0:
-                delays = np.random.normal(self.multipath_delay_mean, self.multipath_delay_std, num_echoes)
+                delays = nr.normal(self.multipath_delay_mean, self.multipath_delay_std, num_echoes)
                 delays = np.abs(delays)
                 
                 if self.stretch_pw_on_multipath:
@@ -167,12 +191,12 @@ class Radar:
                 else:
                     # Create separate delayed echo pulses
                     echo_toas = toas[echo_mask] + delays
-                    echo_freqs = freqs[echo_mask] + np.random.normal(0, freq_noise_std, num_echoes)
+                    echo_freqs = freqs[echo_mask] + (nr.normal(0, freq_noise_std, num_echoes) if freq_noise_std > 0 else 0.0)
                     
                     # Echoes: Same PW, lower Amplitude, random AOA
-                    echo_pws = pws[echo_mask] + np.random.normal(0, 0.05, num_echoes) # Slight distortion in PW
-                    echo_amps = amps[echo_mask] - np.random.uniform(5.0, 15.0, num_echoes) # 5 to 15 dB lower
-                    echo_aoas = np.random.uniform(0.0, 360.0, num_echoes) # Completely random AOA
+                    echo_pws = pws[echo_mask] + nr.normal(0, 0.05, num_echoes) # Slight distortion in PW
+                    echo_amps = amps[echo_mask] - nr.uniform(5.0, 15.0, num_echoes) # 5 to 15 dB lower
+                    echo_aoas = nr.uniform(0.0, 360.0, num_echoes) # Completely random AOA
                     
                     echo_df = pd.DataFrame({
                         "Radar_ID": self.radar_id + "_ECHO", 
@@ -198,11 +222,14 @@ def apply_transmitter_clock_noise(periods: np.ndarray, clock_bias: float = 0.0,
                                  clock_offset: float = 0.0,
                                  clock_drift: float = 0.0,
                                  jitter_k: float = 0.0,
-                                 jitter_std: float = 0.0) -> np.ndarray:
+                                 jitter_std: float = 0.0,
+                                 rng: Optional[np.random.Generator] = None) -> np.ndarray:
     t = np.asarray(periods, dtype=float)
     jitter = np.zeros_like(t, dtype=float)
-    for i in range(1, t.size):
-        jitter[i] = jitter_k * jitter[i - 1] + np.random.normal(0.0, jitter_std)
+    if jitter_std > 0.0 or jitter_k != 0.0:
+        draw_fn = rng.normal if rng is not None else np.random.normal
+        for i in range(1, t.size):
+            jitter[i] = jitter_k * jitter[i - 1] + draw_fn(0.0, jitter_std)
     return t + clock_bias - clock_offset * t - 0.5 * clock_drift * t ** 2 + jitter
 
 
@@ -262,52 +289,174 @@ class SourceLawRadar(Radar):
     def generate_pdws(self, duration: float, start_time: float = 0.0,
                       toa_noise_std: float = 0.0, freq_noise_std: float = 0.0,
                       pw_noise_std: float = 0.1, amp_noise_std: float = 2.0,
-                      aoa_noise_std: float = 1.0) -> pd.DataFrame:
+                      aoa_noise_std: float = 1.0,
+                      meas_rng: Optional[np.random.Generator] = None) -> pd.DataFrame:
         # The lower bound guarantees sufficient source events, at any phase/state.
         count = int(np.ceil(duration / self.minimum_pri)) + 2
         pris = self.source_pris(count)
         toas = start_time + np.cumsum(pris) - pris[0]
         return self._finalize_df(toas, pris, duration, start_time, toa_noise_std,
-                                 freq_noise_std, pw_noise_std, amp_noise_std, aoa_noise_std)
+                                 freq_noise_std, pw_noise_std, amp_noise_std, aoa_noise_std, meas_rng=meas_rng)
 
 
 # ---------------------------------------------------------------------------
 # Air Defense Radar Classes (12 Operational Classes + Experimental)
 # Each class uniformly samples its numerical parameters within its bounds and
-# uniformly selects one of its allowed PRI and RF regimes on initialization.
-# Missing pulses are NOT applied inside these classes (poi is always 1.0).
+# enforces Varying-sheet PRI shape rules, level spacing >= 5.66 us, and PDF duty cap.
 # ---------------------------------------------------------------------------
 
+def _draw_varying_pri_shape(
+    regime: str,
+    mu: float,
+    rng: np.random.Generator,
+    min_gap_us: float = MIN_LEVEL_GAP_US,
+) -> Optional[Dict[str, Any]]:
+    """Draws a PRI modulation shape satisfying Varying-sheet rules and G >= min_gap_us."""
+    if regime == "stable":
+        return {"levels_us": [mu], "phase": 0}
+    if regime == "jitter":
+        return {"r": float(rng.uniform(0.04, 0.08))}
+    s = float(rng.uniform(0.12, 0.18))
+    if regime == "stagger":
+        k_drawn = int(rng.integers(16, 33))
+        k = min(k_drawn, int(math.floor(2.0 * s * mu / min_gap_us)) + 1)
+        if k < 2:
+            return None
+        levels = np.linspace(mu * (1.0 - s), mu * (1.0 + s), k)
+        order = rng.permutation(k)
+        return {
+            "s": s,
+            "K_drawn": k_drawn,
+            "K": int(k),
+            "levels_us": levels[order].tolist(),
+            "phase": int(rng.integers(k)),
+        }
+    if regime == "dwell_and_switch":
+        dwell = int(rng.choice([32, 48, 64]))
+        if s * mu / 2.0 >= min_gap_us:
+            factors = [1.0 - s, 1.0 + s / 2.0, 1.0 - s / 2.0, 1.0 + s, 1.0]
+        elif s * mu >= min_gap_us:
+            factors = [1.0 - s, 1.0 + s, 1.0]
+        elif 2.0 * s * mu >= min_gap_us:
+            factors = [1.0 - s, 1.0 + s]
+        else:
+            return None
+        return {
+            "s": s,
+            "pulses_per_dwell": dwell,
+            "K": len(factors),
+            "levels_us": [mu * f for f in factors],
+            "phase": int(rng.integers(len(factors) * dwell)),
+        }
+    if regime == "sliding":
+        ramp = int(rng.choice([12, 16, 20]))
+        if 2.0 * s * mu / (ramp - 1) < min_gap_us:
+            return None
+        return {
+            "s": s,
+            "K": ramp,
+            "levels_us": np.linspace(mu * (1.0 - s), mu * (1.0 + s), ramp).tolist(),
+            "phase": int(rng.integers(ramp)),
+        }
+    if regime == "sinusoidal":
+        if s * mu < min_gap_us:
+            return None
+        for _ in range(10000):
+            period_n = float(rng.uniform(6.5, 9.5))
+            if Fraction(str(period_n)).numerator >= 1025:
+                break
+        else:
+            return None
+        return {
+            "s": s,
+            "period_N": period_n,
+            "phase_rad": float(rng.uniform(0.0, 2.0 * np.pi)),
+        }
+    if regime == "triangular_sliding":
+        steps = 10
+        if 2.0 * s * mu / steps < min_gap_us:
+            return None
+        lo, hi = mu * (1.0 - s), mu * (1.0 + s)
+        cycle = np.r_[np.linspace(lo, hi, steps, endpoint=False), np.linspace(hi, lo, steps, endpoint=False)]
+        return {
+            "s": s,
+            "K": len(cycle),
+            "levels_us": cycle.tolist(),
+            "phase": int(rng.integers(len(cycle))),
+        }
+    if regime == "markov_agile":
+        if (2.0 * s * mu / 3.0) < min_gap_us:
+            return None
+        levels = [mu * (1.0 - s), mu * (1.0 - s / 3.0), mu * (1.0 + s / 3.0), mu * (1.0 + s)]
+        return {
+            "s": s,
+            "K": 4,
+            "levels_us": levels,
+            "initial_state": int(rng.integers(4)),
+        }
+    raise ValueError(f"Unknown PRI regime: {regime}")
+
+
 class AirDefenseRadar(SourceLawRadar):
-    """Base class for air-defense radar classes with uniform bound & regime sampling."""
+    """Base class for air-defense radar classes with Varying-sheet rules, level spacing, and PDF duty cap."""
 
     FREQ_BOUNDS_MHZ: tuple[float, float] = (8900.0, 9100.0)
     PRI_BOUNDS_US: tuple[float, float] = (800.0, 1200.0)
     PW_BOUNDS_US: tuple[float, float] = (1.0, 2.0)
     AMP_BOUNDS_DBM: tuple[float, float] = (-65.0, -45.0)
     AOA_BOUNDS_DEG: tuple[float, float] = (0.0, 360.0)
+    DUTY_MAX: float = 0.25
     PRI_REGIMES: tuple[str, ...] = ("stable",)
     FREQ_MODES: tuple[str, ...] = ("constant",)
 
     def __init__(self, radar_id: str = "R_AD", rng: Optional[np.random.Generator] = None, **kwargs):
         rng = rng if rng is not None else np.random.default_rng()
-        self.rng = rng
         kwargs.pop("poi", None)
-
-        freq_mean = float(kwargs.pop("freq_mean", rng.uniform(*self.FREQ_BOUNDS_MHZ)))
-        base_pri = float(kwargs.pop("pri_mean", rng.uniform(*self.PRI_BOUNDS_US)))
-        pw_mean = float(kwargs.pop("pw_mean", rng.uniform(*self.PW_BOUNDS_US)))
-        amp_mean = float(kwargs.pop("amp_mean", rng.uniform(*self.AMP_BOUNDS_DBM)))
-        aoa_mean = float(kwargs.pop("aoa_mean", rng.uniform(*self.AOA_BOUNDS_DEG)))
+        pri_bounds = tuple(kwargs.pop("pri_bounds_us", self.PRI_BOUNDS_US))
+        freq_bounds = tuple(kwargs.pop("freq_bounds_mhz", self.FREQ_BOUNDS_MHZ))
+        pw_bounds = tuple(kwargs.pop("pw_bounds_us", self.PW_BOUNDS_US))
+        amp_bounds = tuple(kwargs.pop("amp_bounds_dbm", self.AMP_BOUNDS_DBM))
+        aoa_bounds = tuple(kwargs.pop("aoa_bounds_deg", self.AOA_BOUNDS_DEG))
+        duty_max = float(kwargs.pop("duty_max", self.DUTY_MAX))
+        min_gap_us = float(kwargs.pop("min_gap_us", MIN_LEVEL_GAP_US))
 
         self.pri_regime = str(kwargs.pop("pri_regime", rng.choice(self.PRI_REGIMES)))
         freq_mode = str(kwargs.pop("freq_mode", rng.choice(self.FREQ_MODES)))
 
+        fixed_pri = kwargs.pop("pri_mean", None)
+        shape: Optional[Dict[str, Any]] = None
+        base_pri = float(fixed_pri) if fixed_pri is not None else 0.0
+        for _ in range(10000):
+            cand_mu = float(fixed_pri) if fixed_pri is not None else float(rng.uniform(*pri_bounds))
+            shape = _draw_varying_pri_shape(self.pri_regime, cand_mu, rng, min_gap_us=min_gap_us)
+            if shape is not None:
+                base_pri = cand_mu
+                break
+        if shape is None:
+            raise ValueError(f"{radar_id}/{self.pri_regime}: failed to satisfy level-spacing rule")
+
+        f_lo, f_hi = float(freq_bounds[0]), float(freq_bounds[1])
+        freq_mean = float(kwargs.pop("freq_mean", f_lo if f_lo == f_hi else rng.uniform(f_lo, f_hi)))
+
+        pw_lo, pw_hi = float(pw_bounds[0]), float(pw_bounds[1])
+        pw_cap = max(pw_lo, min(pw_hi, duty_max * base_pri))
+        pw_mean = float(kwargs.pop("pw_mean", pw_lo if pw_lo == pw_cap else rng.uniform(pw_lo, pw_cap)))
+
+        amp_mean = float(kwargs.pop("amp_mean", rng.uniform(*amp_bounds)))
+        aoa_mean = float(kwargs.pop("aoa_mean", rng.uniform(*aoa_bounds)))
+
+        freq_phase = 0
         if "freq_hopping_values" not in kwargs and freq_mode in ("hopping", "agility"):
             step = max(5.0, 0.02 * freq_mean)
             kwargs["freq_hopping_values"] = [
                 max(1.0, freq_mean + (i - 1.5) * step) for i in range(4)
             ]
+            if freq_mode == "hopping":
+                freq_phase = int(rng.integers(4))
+
+        source_seed = int(rng.integers(0, 2**31 - 1))
+        freq_seed = int(rng.integers(0, 2**31 - 1))
+        clock_seed = int(rng.integers(0, 2**31 - 1))
 
         super().__init__(
             radar_id=radar_id,
@@ -317,50 +466,48 @@ class AirDefenseRadar(SourceLawRadar):
             amp_mean=amp_mean,
             aoa_mean=aoa_mean,
             poi=1.0,
+            rng=rng,
+            freq_phase=freq_phase,
             **kwargs,
         )
         self.base_pri = base_pri
-        self.source_seed = int(rng.integers(0, 2**31 - 1))
-        self.minimum_pri = max(1.0, 0.7 * base_pri)
+        self.duty_max = duty_max
+        self.shape_info = shape
+        self.source_seed = source_seed
+        self.freq_seed = freq_seed
+        self.clock_seed = clock_seed
+        s_val = float(shape.get("s", shape.get("r", 0.25)))
+        self.minimum_pri = max(1.0, (1.0 - min(0.5, 2.0 * s_val)) * base_pri)
 
     def source_pris(self, count: int) -> np.ndarray:
         if count <= 0:
             return np.empty(0, dtype=float)
         rng = np.random.default_rng(self.source_seed)
-        p = self.base_pri
         regime = self.pri_regime
+        shape = self.shape_info
 
         if regime == "stable":
-            return np.full(count, p, dtype=float)
+            return np.full(count, self.base_pri, dtype=float)
         if regime == "jitter":
-            std = float(rng.uniform(0.04, 0.08)) * p
-            return np.maximum(1.0, rng.normal(p, std, count))
-        if regime == "stagger":
-            n_levels = int(rng.integers(2, 9))
-            levels = np.linspace(0.85 * p, 1.15 * p, n_levels)
-            rng.shuffle(levels)
-            return levels[np.arange(count) % n_levels]
+            std = float(shape["r"]) * self.base_pri
+            return np.maximum(1.0, rng.normal(self.base_pri, std, count))
+        if regime in ("stagger", "sliding", "triangular_sliding"):
+            levels = np.asarray(shape["levels_us"], dtype=float)
+            phase = int(shape["phase"])
+            return levels[(np.arange(count) + phase) % len(levels)]
         if regime == "dwell_and_switch":
-            n_dwells = int(rng.integers(2, 6))
-            dwell_pris = rng.uniform(0.85 * p, 1.15 * p, n_dwells)
-            pulses_per_dwell = int(rng.integers(8, 33))
-            return dwell_pris[(np.arange(count) // pulses_per_dwell) % n_dwells]
-        if regime == "sliding":
-            pulses_per_slide = int(rng.integers(8, 25))
-            phase = (np.arange(count) % pulses_per_slide) / max(1, pulses_per_slide - 1)
-            return 0.85 * p + phase * (0.30 * p)
+            levels = np.asarray(shape["levels_us"], dtype=float)
+            dwell = int(shape["pulses_per_dwell"])
+            phase = int(shape["phase"])
+            idx = ((np.arange(count) + phase) // dwell) % len(levels)
+            return levels[idx]
         if regime == "sinusoidal":
-            amp = 0.15 * p
-            period = float(rng.uniform(6.0, 16.0))
-            return p + amp * np.sin(2.0 * np.pi * np.arange(count) / period)
-        if regime == "triangular_sliding":
-            steps = int(rng.integers(6, 15))
-            up = np.linspace(0.85 * p, 1.15 * p, steps, endpoint=False)
-            down = np.linspace(1.15 * p, 0.85 * p, steps, endpoint=False)
-            cycle = np.concatenate([up, down])
-            return cycle[np.arange(count) % len(cycle)]
+            s = float(shape["s"])
+            period_n = float(shape["period_N"])
+            phase_rad = float(shape["phase_rad"])
+            return self.base_pri * (1.0 + s * np.sin(2.0 * np.pi * np.arange(count) / period_n + phase_rad))
         if regime == "markov_agile":
-            levels = np.array([0.85 * p, 0.95 * p, 1.05 * p, 1.15 * p], dtype=float)
+            levels = np.asarray(shape["levels_us"], dtype=float)
             tm = np.array([
                 [0.10, 0.70, 0.10, 0.10],
                 [0.10, 0.10, 0.70, 0.10],
@@ -370,7 +517,7 @@ class AirDefenseRadar(SourceLawRadar):
             cumulative = np.cumsum(tm, axis=1)
             cumulative[:, -1] = 1.0
             states = np.empty(count, dtype=int)
-            states[0] = int(rng.integers(0, len(levels)))
+            states[0] = int(shape["initial_state"])
             for i, draw in enumerate(rng.random(count - 1), start=1):
                 states[i] = np.searchsorted(cumulative[states[i - 1]], draw, side="right")
             return levels[states]
@@ -466,9 +613,10 @@ class ActiveMissileSeekerRadar(AirDefenseRadar):
 
 
 class IffInterrogatorRadar(AirDefenseRadar):
-    FREQ_BOUNDS_MHZ = (1030.0, 1090.0)
+    FREQ_BOUNDS_MHZ = (1030.0, 1030.0)
     PRI_BOUNDS_US = (2200.0, 10000.0)
     PW_BOUNDS_US = (0.25, 0.8)
+    DUTY_MAX = 0.001
     PRI_REGIMES = ("stable",)
     FREQ_MODES = ("constant",)
 

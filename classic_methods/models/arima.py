@@ -78,14 +78,46 @@ def identify_differencing(x: np.ndarray, max_period: int = 24) -> Tuple[int, int
     return d, 0
 
 
-def fit_best_arima(x: np.ndarray, d: int, s: int):
-    """Fits the (p, q) grid for fixed differencing and returns (order, result) with lowest AIC."""
+def _is_sane_forecast(preds: np.ndarray, context: np.ndarray) -> bool:
+    """Rejects explosive/negative ARIMA rollouts caused by near-unit or unstable roots."""
+    if not np.all(np.isfinite(preds)) or float(np.min(preds)) <= 0.0:
+        return False
+    x_min = float(np.min(context))
+    x_max = float(np.max(context))
+    med = float(np.median(context))
+    iqr = float(np.percentile(context, 75) - np.percentile(context, 25))
+    lo = max(1e-6, min(0.2 * x_min, med - max(5.0 * iqr, 0.5 * med)))
+    hi = max(2.5 * x_max, med + max(6.0 * iqr, 1.0 * med))
+    return bool(np.min(preds) >= lo and np.max(preds) <= hi)
+
+
+def fit_best_arima(
+    x: np.ndarray,
+    d: int,
+    s: int,
+    context_raw: Optional[np.ndarray] = None,
+    mu: Optional[float] = None,
+    sd: Optional[float] = None,
+    horizon_len: int = 32,
+):
+    """Fits the (p, q) grid for fixed differencing and returns (order, result) with lowest AIC and sane rollout."""
+    raw_ref = context_raw if context_raw is not None else x
+    shift = 0.0 if mu is None else float(mu)
+    scale = 1.0 if sd is None else float(sd)
     seasonal_order = (0, 1, 0, s) if s > 0 else (0, 0, 0, 0)
     best_order, best_res, best_aic = None, None, np.inf
     for p in P_GRID:
         for q in Q_GRID:
             try:
                 res = ARIMA(x, order=(p, d, q), seasonal_order=seasonal_order).fit()
+                if context_raw is not None:
+                    fc = np.asarray(res.forecast(horizon_len), dtype=np.float64) * scale + shift
+                    if not _is_sane_forecast(fc, raw_ref):
+                        continue
+                else:
+                    fc = np.asarray(res.forecast(horizon_len), dtype=np.float64)
+                    if not np.all(np.isfinite(fc)):
+                        continue
             except Exception:
                 continue
             aic = float(res.aic)
@@ -120,12 +152,14 @@ def arima_forecast(
     z = (x - mu) / sd
 
     d, s = identify_differencing(z, max_period=max_period)
-    _, res = fit_best_arima(z, d, s)
+    _, res = fit_best_arima(z, d, s, x, mu, sd, horizon_len)
+    if res is None and s > 0:
+        _, res = fit_best_arima(z, 0, 0, x, mu, sd, horizon_len)
     if res is None:
         return np.full(horizon_len, float(np.median(x)), dtype=np.float64)
 
     preds = np.asarray(res.forecast(horizon_len), dtype=np.float64) * sd + mu
-    if not np.all(np.isfinite(preds)):
+    if not _is_sane_forecast(preds, x):
         return np.full(horizon_len, float(np.median(x)), dtype=np.float64)
     return preds
 

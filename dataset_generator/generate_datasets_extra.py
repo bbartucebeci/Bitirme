@@ -2,7 +2,7 @@
 """Extended PULSAR Dataset Generator with Additional Physics & Receiver Effects.
 
 Compatible with `validate_datasets.py`, `visualize_datasets.py`, and `classic_methods/`.
-Extends `generate_datasets.py` with unused capabilities from `radar_generator.py`:
+Extends `generate_datasets.py` with additional physics from `radar_generator.py`:
   1. Rotating antenna scan modulation (`scan_period` sinc^2 gain on search classes)
   2. Transmitter IEEE 1139 oscillator noise from `configs/clock_noise.yaml`
   3. Merged multipath pulse-width stretching (`stretch_pw_on_multipath`) in context
@@ -35,12 +35,16 @@ if str(PROJECT_ROOT) not in sys.path:
 from dataset_generator.radar_generator import AirDefenseRadar, apply_environmental_impacts
 from dataset_generator.catalog import (
     CONFIGS_DIR,
+    DEFAULT_CONTEXT_INTERVALS,
+    DEFAULT_MAX_HORIZON,
+    DEFAULT_SEQUENCE_COUNT,
     ERROR_LEVELS,
     RADAR_PARAMS_CSV,
     SCHEMA_NAME,
     SEED,
+    RadarCombination,
     RadarSpec,
-    list_radars_by_group,
+    list_radar_combinations,
     load_radar_catalog,
 )
 from dataset_generator.generate_datasets import (
@@ -86,28 +90,19 @@ def _build_extra_radar(
     enable_scan: bool,
     enable_clock: bool,
     enable_env: bool,
+    pri_regime: Optional[str] = None,
+    freq_mode: Optional[str] = None,
 ) -> Tuple[AirDefenseRadar, Dict[str, Any]]:
-    freq_mean = float(rng.uniform(*spec.freq_bounds_mhz))
-    pri_mean = float(rng.uniform(*spec.pri_bounds_us))
-    pw_max = min(spec.pw_bounds_us[1], 0.45 * pri_mean)
-    pw_min = min(spec.pw_bounds_us[0], pw_max)
-    pw_mean = float(rng.uniform(pw_min, pw_max))
-    amp_mean = float(rng.uniform(*spec.amp_bounds_dbm))
-    aoa_mean = float(rng.uniform(*spec.aoa_bounds_deg))
-    pri_regime = str(rng.choice(spec.pri_regimes))
-    freq_mode = str(rng.choice(spec.freq_modes))
+    chosen_pri = pri_regime if pri_regime is not None else str(rng.choice(spec.pri_regimes))
+    chosen_freq = freq_mode if freq_mode is not None else str(rng.choice(spec.freq_modes))
     radar_id = f"R_{'EXPERIMENTAL_' if spec.group == 'experimental' else ''}{spec.radar_type.upper()}"
 
-    scan_period = 0.0
-    if enable_scan and spec.radar_type in SCANNING_RADAR_TYPES:
-        # 2-10 second mechanical/electronic scan period scaled cleanly for search classes.
-        scan_period = float(rng.uniform(2.0e6, 10.0e6))
-
+    scan_period = float(rng.uniform(2.0e6, 10.0e6)) if (enable_scan and spec.radar_type in SCANNING_RADAR_TYPES) else 0.0
     prop_distance = float(rng.uniform(5_000.0, 150_000.0)) if enable_env else 0.0
 
     clock_kwargs: Dict[str, float] = {}
     if enable_clock and clock_cfg:
-        osc = clock_cfg.get(pri_regime) or clock_cfg.get("stable") or {}
+        osc = clock_cfg.get(chosen_pri) or clock_cfg.get("stable") or {}
         clock_kwargs = {
             "clock_bias": float(osc.get("clock_bias", 0.0)),
             "clock_offset": float(osc.get("clock_offset", 0.0)),
@@ -119,13 +114,14 @@ def _build_extra_radar(
     radar = AirDefenseRadar(
         radar_id=radar_id,
         rng=rng,
-        freq_mean=freq_mean,
-        pri_mean=pri_mean,
-        pw_mean=pw_mean,
-        amp_mean=amp_mean,
-        aoa_mean=aoa_mean,
-        pri_regime=pri_regime,
-        freq_mode=freq_mode,
+        freq_bounds_mhz=spec.freq_bounds_mhz,
+        pri_bounds_us=spec.pri_bounds_us,
+        pw_bounds_us=spec.pw_bounds_us,
+        amp_bounds_dbm=spec.amp_bounds_dbm,
+        aoa_bounds_deg=spec.aoa_bounds_deg,
+        duty_max=spec.duty_max,
+        pri_regime=chosen_pri,
+        freq_mode=chosen_freq,
         scan_period=scan_period,
         prop_distance=prop_distance,
         track_source_ids=True,
@@ -133,11 +129,13 @@ def _build_extra_radar(
         **clock_kwargs,
     )
     info = {
-        "pri_regime": pri_regime,
-        "freq_mode": freq_mode,
-        "freq_mean_mhz": round(freq_mean, 4),
-        "pri_mean_us": round(pri_mean, 4),
-        "pw_mean_us": round(pw_mean, 4),
+        "pri_regime": radar.pri_regime,
+        "freq_mode": radar.freq_mode,
+        "freq_mean_mhz": round(float(radar.freq_mean), 4),
+        "pri_mean_us": round(float(radar.base_pri), 4),
+        "pw_mean_us": round(float(radar.pw_mean), 4),
+        "duty_max": float(spec.duty_max),
+        "n_levels": int(radar.shape_info.get("K", 1)),
         "scan_period_us": round(scan_period, 2),
         "prop_distance_m": round(prop_distance, 1),
         "source_seed": int(radar.source_seed),
@@ -156,7 +154,6 @@ def _apply_context_stretching_and_quantization(
     out = df.copy()
     multipath_prob = float(error_config.get("multipath_prob", 0.0))
 
-    # Optionally stretch PW on observed context emitter pulses when merged multipath occurs.
     if enable_stretch_pw and multipath_prob > 0:
         ctx_emit_mask = (out["segment"] == "context") & (out["source_pulse_id"] >= 0)
         idx = out.index[ctx_emit_mask].to_numpy()
@@ -166,7 +163,6 @@ def _apply_context_stretching_and_quantization(
                 delays = np.abs(stretch_rng.normal(0.5, 0.25, int(np.sum(hit)))) + 0.05
                 out.loc[idx[hit], "PW"] = out.loc[idx[hit], "PW"].to_numpy() + delays
 
-    # Apply ESM receiver digital quantization to observed context PDWs on moderate/high noise levels.
     if enable_quantize and error_level in ("error_lv2", "error_lv3"):
         ctx_mask = out["segment"].isin(["anchor", "context", "missed_context"]).to_numpy()
         if np.any(ctx_mask):
@@ -176,7 +172,6 @@ def _apply_context_stretching_and_quantization(
             out.loc[ctx_mask, "Amplitude"] = np.round(out.loc[ctx_mask, "Amplitude"] / 0.5) * 0.5
             out.loc[ctx_mask, "AOA"] = (np.round(out.loc[ctx_mask, "AOA"] / 0.1) * 0.1) % 360.0
 
-        # Preserve strict TOA monotonicity and observed Measured_Delta_TOA consistency after quantization.
         toas = out["TOA"].to_numpy(dtype=np.float64).copy()
         for k in range(1, len(toas)):
             if toas[k] <= toas[k - 1]:
@@ -195,39 +190,48 @@ def generate_single_sequence_extra(
     error_level: str,
     sequence_id: str,
     clock_cfg: Dict[str, Any],
-    context_intervals: int = 1024,
-    max_horizon: int = 32,
+    context_intervals: int = DEFAULT_CONTEXT_INTERVALS,
+    max_horizon: int = DEFAULT_MAX_HORIZON,
     seed: int = SEED,
     enable_scan: bool = True,
     enable_clock: bool = True,
     enable_env: bool = True,
     enable_stretch_pw: bool = True,
     enable_quantize: bool = True,
+    pri_regime: Optional[str] = None,
+    freq_mode: Optional[str] = None,
 ) -> Tuple[pd.DataFrame, Dict[str, Any]]:
-    """Generates one sequence CSV using the extra radar_generator features while preserving consecutive_future contracts."""
+    """Generates one sequence CSV using extra physics while preserving consecutive_future contracts."""
     poi = float(error_config.get("poi", 1.0))
     global_drop = float(error_config.get("global_drop_rate", 0.0))
     if not 0.0 < poi <= 1.0 or not 0.0 <= global_drop < 1.0:
         raise ValueError(f"Invalid retention rates poi={poi}, global_drop={global_drop}")
 
-    seq_seed = _seq_seed(seed, f"{spec.group}|{spec.radar_type}|{error_level}|{sequence_id}")
-    loss_seed = _seq_seed(seq_seed, "loss")
-    clutter_rng = np.random.default_rng(_seq_seed(seq_seed, "clutter"))
-    stretch_rng = np.random.default_rng(_seq_seed(seq_seed, "stretch_pw"))
+    combo_tag = f"{pri_regime or 'any'}|{freq_mode or 'any'}"
+    radar_seed = _seq_seed(seed, f"{spec.group}|{spec.radar_type}|{combo_tag}|{sequence_id}")
+    meas_seed = _seq_seed(radar_seed, f"meas|{error_level}")
+    loss_seed = _seq_seed(radar_seed, f"loss|{error_level}")
+    clutter_seed = _seq_seed(radar_seed, f"clutter|{error_level}")
+    stretch_seed = _seq_seed(radar_seed, f"stretch_pw|{error_level}")
 
-    np.random.seed(seq_seed)
-    rng = np.random.default_rng(seq_seed)
-    radar, info = _build_extra_radar(spec, rng, clock_cfg, enable_scan, enable_clock, enable_env)
+    radar, info = _build_extra_radar(
+        spec,
+        np.random.default_rng(radar_seed),
+        clock_cfg,
+        enable_scan,
+        enable_clock,
+        enable_env,
+        pri_regime=pri_regime,
+        freq_mode=freq_mode,
+    )
     radar.aoa_drift_rate = float(error_config.get("aoa_drift_rate", 0.0))
 
     retention = poi * (1.0 - global_drop)
     budget = int(np.ceil(1.5 * (context_intervals + 1) / retention)) + max_horizon + 20
-    capture_state = np.random.get_state()
 
     result = None
     env_params = ENV_SEVERITY.get(error_level, ENV_SEVERITY["clean"])
     for _ in range(4):
-        np.random.set_state(capture_state)
         source = radar.generate_pdws(
             duration=budget * radar.base_pri,
             start_time=0.0,
@@ -236,6 +240,7 @@ def generate_single_sequence_extra(
             pw_noise_std=float(error_config.get("pw_noise_std", 0.01)),
             amp_noise_std=float(error_config.get("amp_noise_std", 0.2)),
             aoa_noise_std=float(error_config.get("aoa_noise_std", 0.05)),
+            meas_rng=np.random.default_rng(meas_seed),
         )
         if enable_env and radar.prop_distance > 0.0 and error_level != "clean":
             source = apply_environmental_impacts(
@@ -269,7 +274,7 @@ def generate_single_sequence_extra(
                 radar=radar,
                 spec=spec,
                 error_config=error_config,
-                clutter_rng=clutter_rng,
+                clutter_rng=np.random.default_rng(clutter_seed),
             )
             break
         budget *= 2
@@ -283,7 +288,7 @@ def generate_single_sequence_extra(
         error_config=error_config,
         enable_stretch_pw=enable_stretch_pw,
         enable_quantize=enable_quantize,
-        stretch_rng=stretch_rng,
+        stretch_rng=np.random.default_rng(stretch_seed),
     )
 
     result["sequence_id"] = sequence_id
@@ -293,8 +298,10 @@ def generate_single_sequence_extra(
 
     record = {
         "sequence_id": sequence_id,
-        "sequence_seed": seq_seed,
+        "radar_seed": radar_seed,
+        "meas_seed": meas_seed,
         "loss_seed": loss_seed,
+        "clutter_seed": clutter_seed,
         "source_rows": len(result),
         **info,
     }
@@ -307,17 +314,25 @@ def build_extra_dataset(
     error_level: str,
     error_config: Dict[str, Any],
     clock_cfg: Dict[str, Any],
-    sequence_count: int = 1000,
-    context_intervals: int = 1024,
-    max_horizon: int = 32,
+    sequence_count: int = DEFAULT_SEQUENCE_COUNT,
+    context_intervals: int = DEFAULT_CONTEXT_INTERVALS,
+    max_horizon: int = DEFAULT_MAX_HORIZON,
     seed: int = SEED,
     enable_scan: bool = True,
     enable_clock: bool = True,
     enable_env: bool = True,
     enable_stretch_pw: bool = True,
     enable_quantize: bool = True,
+    pri_regime: Optional[str] = None,
+    freq_mode: Optional[str] = None,
 ) -> Path:
-    dest_dir = output_root / spec.group / spec.radar_type / error_level
+    if pri_regime and freq_mode:
+        combo_slug = f"{pri_regime}__{freq_mode}"
+        dest_dir = output_root / spec.group / spec.radar_type / combo_slug / error_level
+    else:
+        combo_slug = None
+        dest_dir = output_root / spec.group / spec.radar_type / error_level
+
     if dest_dir.exists() and any(dest_dir.iterdir()):
         raise FileExistsError(f"Destination already contains data (refusing to overwrite): {dest_dir}")
     dest_dir.mkdir(parents=True, exist_ok=True)
@@ -351,6 +366,8 @@ def build_extra_dataset(
                 enable_env=enable_env,
                 enable_stretch_pw=enable_stretch_pw,
                 enable_quantize=enable_quantize,
+                pri_regime=pri_regime,
+                freq_mode=freq_mode,
             )
             df_seq.to_csv(split_dir / f"{sid}.csv", index=False)
             row_total += len(df_seq)
@@ -363,13 +380,18 @@ def build_extra_dataset(
         "schema": SCHEMA_NAME,
         "group": spec.group,
         "radar_type": spec.radar_type,
+        "combo": combo_slug or "mixed",
+        "pri_regime": pri_regime or list(spec.pri_regimes),
+        "freq_mode": freq_mode or list(spec.freq_modes),
         "error_level": error_level,
         "seed": int(seed),
         "sequence_count": int(sequence_count),
         "context_intervals": int(context_intervals),
         "max_horizon": int(max_horizon),
+        "expected_pulses_per_sequence": int(context_intervals) + int(max_horizon) + 1,
         "target_policy": "consecutive_source_pulses",
         "window_mode": "boundary",
+        "paired_across_error_levels": True,
         "extra_physics": {
             "scan_period": enable_scan,
             "clock_noise": enable_clock,
@@ -381,21 +403,23 @@ def build_extra_dataset(
             "freq_bounds_mhz": list(spec.freq_bounds_mhz),
             "pri_bounds_us": list(spec.pri_bounds_us),
             "pw_bounds_us": list(spec.pw_bounds_us),
-            "pri_regimes": list(spec.pri_regimes),
-            "freq_modes": list(spec.freq_modes),
+            "duty_max": float(spec.duty_max),
+            "pri_regimes": [pri_regime] if pri_regime else list(spec.pri_regimes),
+            "freq_modes": [freq_mode] if freq_mode else list(spec.freq_modes),
         },
         "error_parameters": error_config,
         "split": split_meta,
     }
     (dest_dir / "metadata.yaml").write_text(yaml.safe_dump(metadata, sort_keys=False), encoding="utf-8")
-    print(f"[SUCCESS] {spec.group}/{spec.radar_type}/{error_level} ({sequence_count} sequences)")
+    label = f"{spec.group}/{spec.radar_type}/{combo_slug}/{error_level}" if combo_slug else f"{spec.group}/{spec.radar_type}/{error_level}"
+    print(f"[SUCCESS] {label} ({sequence_count} sequences)")
     return dest_dir
 
 
 def _run_extra_task(args_tuple: Tuple[Any, ...]) -> str:
     (
         out_root,
-        spec,
+        combo,
         elvl,
         error_cfg,
         clock_cfg,
@@ -411,7 +435,7 @@ def _run_extra_task(args_tuple: Tuple[Any, ...]) -> str:
     ) = args_tuple
     build_extra_dataset(
         output_root=out_root,
-        spec=spec,
+        spec=combo.spec,
         error_level=elvl,
         error_config=error_cfg,
         clock_cfg=clock_cfg,
@@ -424,8 +448,10 @@ def _run_extra_task(args_tuple: Tuple[Any, ...]) -> str:
         enable_env=enable_env,
         enable_stretch_pw=enable_stretch_pw,
         enable_quantize=enable_quantize,
+        pri_regime=combo.pri_regime,
+        freq_mode=combo.freq_mode,
     )
-    return f"{spec.group}/{spec.radar_type}/{elvl}"
+    return f"{combo.spec.group}/{combo.spec.radar_type}/{combo.combo_slug}/{elvl}"
 
 
 def main() -> None:
@@ -433,10 +459,10 @@ def main() -> None:
     parser.add_argument("--group", choices=["air_defense", "experimental", "all"], default="all")
     parser.add_argument("--radar-type", default="all", help="Specific class/regime name or 'all'")
     parser.add_argument("--error-level", choices=[*ERROR_LEVELS, "all"], default="all")
-    parser.add_argument("--context-intervals", type=int, default=1024)
-    parser.add_argument("--max-horizon", type=int, default=32)
-    parser.add_argument("--sequence-count", type=int, default=None, help="Overrides default 1000 (or 10 with --smoke-test)")
-    parser.add_argument("--smoke-test", action="store_true", help="Generate 10 sequences per condition instead of 1000")
+    parser.add_argument("--context-intervals", type=int, default=DEFAULT_CONTEXT_INTERVALS)
+    parser.add_argument("--max-horizon", type=int, default=DEFAULT_MAX_HORIZON)
+    parser.add_argument("--sequence-count", type=int, default=None, help=f"Overrides default {DEFAULT_SEQUENCE_COUNT} (or 10 with --smoke-test)")
+    parser.add_argument("--smoke-test", action="store_true", help="Generate 10 sequences per condition instead of 100")
     parser.add_argument("--workers", type=int, default=1, help="Parallel worker processes (0 = auto CPU count)")
     parser.add_argument("--seed", type=int, default=SEED)
     parser.add_argument("--output-dir", type=Path, default=EXTRA_SINGLE_RADAR_ROOT)
@@ -447,17 +473,10 @@ def main() -> None:
     parser.add_argument("--no-quantize", action="store_true", help="Disable digital ESM PDW quantization")
     args = parser.parse_args()
 
-    errors_cfg, clock_cfg, specs = load_extra_configs()
+    errors_cfg, clock_cfg, _ = load_extra_configs()
     error_levels = list(ERROR_LEVELS) if args.error_level == "all" else [args.error_level]
-    seq_count = args.sequence_count if args.sequence_count is not None else (10 if args.smoke_test else 1000)
-
-    allowed = list_radars_by_group(args.group)
-    if args.radar_type == "all":
-        selected_types = allowed
-    elif args.radar_type in specs and specs[args.radar_type].group in (["air_defense", "experimental"] if args.group == "all" else [args.group]):
-        selected_types = [args.radar_type]
-    else:
-        parser.error(f"Unknown radar-type '{args.radar_type}' for group '{args.group}'. Choices: {allowed}")
+    seq_count = args.sequence_count if args.sequence_count is not None else (10 if args.smoke_test else DEFAULT_SEQUENCE_COUNT)
+    combos = list_radar_combinations(args.group, args.radar_type)
 
     out_root = args.output_dir
     out_root.mkdir(parents=True, exist_ok=True)
@@ -469,7 +488,8 @@ def main() -> None:
         "context_intervals": int(args.context_intervals),
         "max_horizon": int(args.max_horizon),
         "group": args.group,
-        "radar_types": selected_types,
+        "radar_types": sorted({c.spec.radar_type for c in combos}),
+        "combinations": [f"{c.spec.radar_type}/{c.combo_slug}" for c in combos],
         "error_levels": error_levels,
         "extra_physics": {
             "scan_period": not args.no_scan,
@@ -487,7 +507,7 @@ def main() -> None:
     tasks = [
         (
             out_root,
-            specs[rtype],
+            combo,
             elvl,
             errors_cfg[elvl],
             clock_cfg,
@@ -501,10 +521,10 @@ def main() -> None:
             not args.no_stretch_pw,
             not args.no_quantize,
         )
-        for rtype in selected_types
+        for combo in combos
         for elvl in error_levels
     ]
-    n_workers = (min(8, os.cpu_count() or 1) if args.workers == 0 else max(1, int(args.workers)))
+    n_workers = min(8, os.cpu_count() or 1) if args.workers == 0 else max(1, int(args.workers))
 
     if n_workers == 1 or len(tasks) <= 1:
         for task in tasks:
@@ -516,7 +536,7 @@ def main() -> None:
             for fut in as_completed(futures):
                 collection["completed"].append(fut.result())
                 col_path.write_text(json.dumps(collection, indent=2) + "\n", encoding="utf-8")
-        order_map = {f"{t[1].group}/{t[1].radar_type}/{t[2]}": idx for idx, t in enumerate(tasks)}
+        order_map = {f"{t[1].spec.group}/{t[1].spec.radar_type}/{t[1].combo_slug}/{t[2]}": idx for idx, t in enumerate(tasks)}
         collection["completed"].sort(key=order_map.__getitem__)
 
     collection["status"] = "complete"

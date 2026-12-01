@@ -14,6 +14,7 @@ from dataset_generator.catalog import RADAR_TYPES, ERROR_LEVELS
 
 from foundation_models.common.windowing import WINDOW_SEED, file_sha256, select_start
 from dataset_generator.sequence_io import read_sequence_frame, is_boundary_dataset, boundary_start, reject_legacy_window_loader
+from classic_methods.common import extract_emitter_mask
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DATASETS_ROOT = PROJECT_ROOT / "datasets" / "single_radar"
@@ -89,7 +90,10 @@ def load_split(
     with metadata_path.open(encoding="utf-8") as handle:
         metadata = yaml.safe_load(handle)
     expected_count = int(metadata["split"][split]["sequence_count"])
-    expected_pulses = int(metadata["expected_pulses_per_sequence"])
+    expected_pulses = int(
+        metadata.get("expected_pulses_per_sequence")
+        or (int(metadata["context_intervals"]) + int(metadata["max_horizon"]) + 1)
+    )
     if is_boundary_dataset(metadata) or window_mode == "boundary":
         boundary_start(metadata, context_len, horizon_len, window_mode)
     if context_len + horizon_len > expected_pulses:
@@ -137,7 +141,7 @@ def load_split(
             if meta.get("window_mode")!="boundary" or meta.get("horizon_len")!=horizon_len or window_manifest["windows"].get(key)!=start:
                 raise ValueError(f"{sequence_id}: manifest does not match the stored forecast boundary")
         frame = frame.iloc[start : start + context_len + horizon_len].reset_index(drop=True)
-        mask = frame["Radar_ID"].eq("R_SINGLE").to_numpy(dtype=bool)
+        mask = extract_emitter_mask(frame)
         names = CHANNELS if target_param == "multivariate" else (target_param,)
         context_columns = tuple("Measured_Delta_TOA" if name == "PRI" else name for name in names)
         context = frame.loc[: context_len - 1, list(context_columns)].to_numpy(dtype=np.float32).T.copy()
@@ -266,8 +270,7 @@ def load_sequence_arrays(
 
     # 1. Emitter mask: True for true emitter pulses, False for NOISE or ECHO
     if "Radar_ID" in df.columns:
-        radar_id_series = df["Radar_ID"].astype(str)
-        emitter_mask = (radar_id_series == "R_SINGLE").to_numpy(dtype=bool)
+        emitter_mask = extract_emitter_mask(df)
     else:
         emitter_mask = np.ones(len(df), dtype=bool)
 
@@ -331,7 +334,7 @@ def load_dataset_sequences(
                 df_seq = df_seq.iloc[1:].reset_index(drop=True)
 
             if "Radar_ID" in df_seq.columns:
-                mask = (df_seq["Radar_ID"] == "R_SINGLE").to_numpy(dtype=bool)
+                mask = extract_emitter_mask(df_seq)
             else:
                 mask = np.ones(len(df_seq), dtype=bool)
 
@@ -456,7 +459,7 @@ def load_multivariate_sequence_arrays(
         df = df.iloc[1:].reset_index(drop=True)
 
     if "Radar_ID" in df.columns:
-        emitter_mask = (df["Radar_ID"].astype(str) == "R_SINGLE").to_numpy(dtype=bool)
+        emitter_mask = extract_emitter_mask(df)
     else:
         emitter_mask = np.ones(len(df), dtype=bool)
 
@@ -519,7 +522,7 @@ def load_multivariate_dataset_sequences(
             if len(df_seq) > 1 and "Measured_Delta_TOA" in df_seq.columns and float(df_seq["Measured_Delta_TOA"].iloc[0]) == 0.0:
                 df_seq = df_seq.iloc[1:].reset_index(drop=True)
 
-            mask = (df_seq["Radar_ID"] == "R_SINGLE").to_numpy(dtype=bool) if "Radar_ID" in df_seq.columns else np.ones(len(df_seq), dtype=bool)
+            mask = extract_emitter_mask(df_seq)
             ctx_pri = df_seq["Measured_Delta_TOA"].to_numpy(dtype=np.float32)
             tgt_pri = df_seq["PRI"].to_numpy(dtype=np.float32) if "PRI" in df_seq.columns else ctx_pri.copy()
             rf_vals = df_seq["Frequency"].to_numpy(dtype=np.float32)

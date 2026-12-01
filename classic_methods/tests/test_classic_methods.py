@@ -299,6 +299,37 @@ def test_air_defense_emitter_mask_and_generic_loader():
         assert m_masked["mae"] == 0.0 and m_masked["valid_pulses"] == 22
 
 
+def test_arima_stability_and_compare_breakdowns():
+    from classic_methods.common import PARAM_SPECS
+    from classic_methods.models.arima import arima_forecast
+    from classic_methods.scripts.compare_classic import _build_leaderboard
+
+    # Reproduces spiky dwell sequence that previously triggered explosive ARIMA root rollout
+    rng = np.random.default_rng(SEED)
+    spiky = np.concatenate([np.full(128, 300.0), np.full(128, 600.0)])
+    spiky[40] = 45.0
+    spiky[180] = 1200.0
+    spiky += rng.normal(0.0, 1.5, len(spiky))
+    preds = arima_forecast(spiky, horizon_len=64, target_param="PRI")
+    assert preds.shape == (64,) and bool(np.isfinite(preds).all())
+    assert float(preds.min()) > 0.0 and float(preds.max()) < 2000.0
+
+    # Verify hierarchical leaderboard + by_radar_type + by_error_level outputs
+    with tempfile.TemporaryDirectory() as tmp:
+        out_dir = Path(tmp) / "cmp_out"
+        df = pd.DataFrame([
+            {"method_slug": "m1", "method": "M1", "profile": "air_defense", "radar_type": "r_a", "combo": "c1", "error_level": "clean", "mae_us": 5.0, "rmse_us": 6.0, "rel_mae_pct": 1.0, "gate_hit_rate_pct": 95.0, "latency_us_per_seq": 10.0},
+            {"method_slug": "m1", "method": "M1", "profile": "air_defense", "radar_type": "r_a", "combo": "c2", "error_level": "clean", "mae_us": 7.0, "rmse_us": 8.0, "rel_mae_pct": 3.0, "gate_hit_rate_pct": 85.0, "latency_us_per_seq": 12.0},
+            {"method_slug": "m1", "method": "M1", "profile": "air_defense", "radar_type": "r_b", "combo": "c1", "error_level": "error_lv3", "mae_us": 20.0, "rmse_us": 24.0, "rel_mae_pct": 4.0, "gate_hit_rate_pct": 70.0, "latency_us_per_seq": 14.0},
+        ])
+        lb = _build_leaderboard([df], PARAM_SPECS["PRI"], out_dir, title_suffix="Test")
+        assert len(lb) == 1 and int(lb["radars"].iloc[0]) == 2
+        for stem in ("classic_leaderboard_pri", "classic_by_radar_type_pri", "classic_by_error_level_pri"):
+            assert (out_dir / f"{stem}.csv").is_file()
+            assert (out_dir / f"{stem}.md").is_file()
+            assert (out_dir / f"{stem}.png").is_file()
+
+
 def main():
     tests = [
         test_all_14_classic_models,
@@ -307,6 +338,7 @@ def main():
         test_dwell_and_template_gate,
         test_pri_transform_jitter_and_commensurate,
         test_air_defense_emitter_mask_and_generic_loader,
+        test_arima_stability_and_compare_breakdowns,
     ]
     for fn in tests:
         fn()

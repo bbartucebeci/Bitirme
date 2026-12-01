@@ -5,11 +5,11 @@
   "imm_filter.LOG_LR_MIN": 0.5,
   "imm_filter.P_STAY": 0.985,
   "lomb_scargle.MIN_POWER": 0.15,
-  "pri_transform.ALPHA": 0.4,
+  "pri_transform.ALPHA": 0.6,
   "pri_transform.BETA": 0.02,
   "pri_transform.MIN_PERIODS": 4.0,
   "toa.MIN_COVERAGE": 0.7,
-  "toa.MIN_INLIER_FRACTION": 0.9,
+  "toa.MIN_INLIER_FRACTION": 0.8,
   "toa.PHASE_TOL_US": 4.0,
   "toa_grid_fit.RANSAC_ITERS": 4
 }

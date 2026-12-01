@@ -85,15 +85,18 @@ def _evaluate_worker(
     window_mode: str,
     sample_mode: str,
     seed: int,
-) -> float:
+) -> tuple[float, float]:
     from classic_methods.models import get_model_registry
 
     set_global_seed(seed)
     _, predict_fn = get_model_registry()[method]
     datasets = discover_datasets(datasets_root, split=split)
-    maes = []
+    by_radar_rel: Dict[str, List[float]] = {}
+    by_radar_mae: Dict[str, List[float]] = {}
     for entry in datasets:
-        s_key = f"tune|{entry['profile']}/{entry['radar_type']}/{entry['error_level']}|L{int(context_len)}"
+        combo = str(entry.get("combo", "default"))
+        err_tag = f"{combo}/{entry['error_level']}" if combo != "default" else entry["error_level"]
+        s_key = f"tune|{entry['profile']}/{entry['radar_type']}/{err_tag}|L{int(context_len)}"
         seqs = load_dataset_sequences(
             entry["dataset_dir"],
             split=split,
@@ -103,20 +106,35 @@ def _evaluate_worker(
             seed=seed,
             sample_key=s_key,
         )
+        pri_mean_map: Dict[str, float] = {}
+        gen_csv = entry["dataset_dir"] / "generation.csv"
+        if gen_csv.is_file():
+            gdf = pd.read_csv(gen_csv, usecols=lambda c: c in {"sequence_id", "pri_mean_us"})
+            if "sequence_id" in gdf.columns and "pri_mean_us" in gdf.columns:
+                pri_mean_map = {
+                    str(sid): float(val)
+                    for sid, val in zip(gdf["sequence_id"], pd.to_numeric(gdf["pri_mean_us"], errors="coerce"))
+                    if pd.notna(val) and float(val) > 0.0
+                }
         for seq_id, ctx_vals, tgt_vals, mask_vals in seqs:
             if len(ctx_vals) <= horizon_len + 8:
                 continue
-            wkey = window_key(entry["profile"], entry["radar_type"], entry["error_level"], seq_id, context_len)
+            wkey = window_key(entry["profile"], entry["radar_type"], err_tag, seq_id, context_len)
             start = _resolve_window_start(entry["metadata"], len(ctx_vals), context_len, horizon_len, window_mode, seed, wkey, None)
             ctx, gt, mask = extract_window(ctx_vals, tgt_vals, mask_vals, context_len, horizon_len, start)
             preds = predict_fn(ctx, horizon_len, "PRI")
-            m = compute_metrics(preds, gt, tolerance=10.0, mask=mask)
+            m = compute_metrics(preds, gt, tolerance=10.0, mask=mask, ref_mean=pri_mean_map.get(seq_id))
             if m["valid_pulses"] > 0:
-                maes.append(m["mae"])
-    return float(np.mean(maes)) if maes else float("inf")
+                by_radar_rel.setdefault(entry["radar_type"], []).append(m["rel_mae_pct"])
+                by_radar_mae.setdefault(entry["radar_type"], []).append(m["mae"])
+    if not by_radar_rel:
+        return float("inf"), float("inf")
+    rel_score = float(np.mean([np.mean(v) for v in by_radar_rel.values()]))
+    mae_score = float(np.mean([np.mean(v) for v in by_radar_mae.values()]))
+    return rel_score, mae_score
 
 
-def _score_overrides(method: str, overrides: dict, args: argparse.Namespace) -> float:
+def _score_overrides(method: str, overrides: dict, args: argparse.Namespace) -> tuple[float, float]:
     env = dict(os.environ)
     env["PULSAR_ROBUST_PARAMS"] = json.dumps(overrides)
     cmd = [
@@ -144,7 +162,8 @@ def _score_overrides(method: str, overrides: dict, args: argparse.Namespace) -> 
     proc = subprocess.run(cmd, env=env, capture_output=True, text=True, cwd=str(PROJECT_ROOT))
     if proc.returncode != 0:
         raise RuntimeError(f"Tuning worker failed for {method} with {overrides}:\n{proc.stderr[-1500:]}")
-    return float(proc.stdout.strip().splitlines()[-1])
+    rel_str, mae_str = proc.stdout.strip().splitlines()[-1].split()
+    return float(rel_str), float(mae_str)
 
 
 def _save_method_tuning_plot(method: str, history_df: pd.DataFrame, out_dir: Path, context_len: int) -> Path:
@@ -157,14 +176,14 @@ def _save_method_tuning_plot(method: str, history_df: pd.DataFrame, out_dir: Pat
         ax = axes[0, idx]
         p_df = sub[sub["param_name"] == pname].sort_values("candidate_value")
         xs = p_df["candidate_value"].to_numpy(dtype=float)
-        ys = p_df["val_mae_us"].to_numpy(dtype=float)
+        ys = p_df["val_rel_mae_pct"].to_numpy(dtype=float)
         ax.plot(xs, ys, "o-", color="#1f4e79", lw=1.6, markersize=6)
-        best_row = p_df.loc[p_df["val_mae_us"].idxmin()]
-        ax.scatter([float(best_row["candidate_value"])], [float(best_row["val_mae_us"])], color="#d62728", s=110, zorder=5, label=f"Best={best_row['candidate_value']}")
+        best_row = p_df.loc[p_df["val_rel_mae_pct"].idxmin()]
+        ax.scatter([float(best_row["candidate_value"])], [float(best_row["val_rel_mae_pct"])], color="#d62728", s=110, zorder=5, label=f"Best={best_row['candidate_value']}")
         ax.set_title(pname.split(".")[-1], fontsize=10)
         ax.set_xlabel("Candidate Value")
         if idx == 0:
-            ax.set_ylabel("Validation MAE (us)")
+            ax.set_ylabel("Validation Rel MAE (%)")
         ax.grid(True, linestyle=":", alpha=0.55)
         ax.legend(fontsize=8.5)
     fig.tight_layout(rect=[0.0, 0.0, 1.0, 0.92])
@@ -179,11 +198,11 @@ def _save_overview_plot(summary_rows: List[Dict[str, Any]], out_dir: Path, conte
     fig, ax = plt.subplots(figsize=(9.5, 4.8))
     x = np.arange(len(df))
     w = 0.36
-    ax.bar(x - w / 2, df["initial_val_mae_us"], width=w, color="#78909c", label="Before Tuning (Default)")
-    ax.bar(x + w / 2, df["tuned_val_mae_us"], width=w, color="#2e7d32", label="After Tuning")
+    ax.bar(x - w / 2, df["initial_val_rel_mae_pct"], width=w, color="#78909c", label="Before Tuning (Default)")
+    ax.bar(x + w / 2, df["tuned_val_rel_mae_pct"], width=w, color="#2e7d32", label="After Tuning")
     ax.set_xticks(x)
     ax.set_xticklabels(df["method"], rotation=18, ha="right")
-    ax.set_ylabel("Mean Validation MAE (us)")
+    ax.set_ylabel("Mean Validation Rel MAE (%)")
     ax.set_title(f"Offline Classical Calibration Impact on Val Split (L={context_len})")
     ax.grid(axis="y", linestyle=":", alpha=0.55)
     ax.legend()
@@ -200,9 +219,9 @@ def main() -> None:
     parser.add_argument("--split", default="val")
     parser.add_argument("--methods", nargs="+", choices=list(SEARCH_GRIDS.keys()), default=list(SEARCH_GRIDS.keys()))
     parser.add_argument("--context-len", type=int, default=256)
-    parser.add_argument("--horizon", type=int, default=32)
+    parser.add_argument("--horizon", type=int, default=64)
     parser.add_argument("--max-seqs", type=int, default=5)
-    parser.add_argument("--window-mode", choices=["tail", "first", "random", "boundary"], default="random")
+    parser.add_argument("--window-mode", choices=["tail", "first", "random", "boundary"], default="boundary")
     parser.add_argument("--sample-mode", choices=["first", "random"], default="random")
     parser.add_argument("--seed", type=int, default=SEED)
     parser.add_argument("--jobs", type=int, default=0, help="Parallel subprocess workers (0 = auto CPU count)")
@@ -212,11 +231,11 @@ def main() -> None:
     args = parser.parse_args()
 
     if args.worker_method:
-        score = _evaluate_worker(
+        rel_score, mae_score = _evaluate_worker(
             args.worker_method, args.datasets_root, args.split, args.context_len,
             args.horizon, args.max_seqs, args.window_mode, args.sample_mode, args.seed,
         )
-        print(f"{score:.6f}")
+        print(f"{rel_score:.6f} {mae_score:.6f}")
         return
 
     set_global_seed(args.seed)
@@ -232,8 +251,8 @@ def main() -> None:
         for method in args.methods:
             grid = SEARCH_GRIDS[method]
             print(f"\n=== Tuning {method} on {args.datasets_root} ({args.split}, L={args.context_len}, max_seqs={args.max_seqs}) ===")
-            init_mae = _score_overrides(method, {}, args)
-            final_mae = init_mae
+            init_rel, init_mae = _score_overrides(method, {}, args)
+            final_rel, final_mae = init_rel, init_mae
             for param_name, candidates in grid.items():
                 futures = []
                 for val in candidates:
@@ -241,23 +260,26 @@ def main() -> None:
                     trial[param_name] = val
                     futures.append((val, pool.submit(_score_overrides, method, trial, args)))
                 scored = [(val, fut.result()) for val, fut in futures]
-                best_val, best_mae = min(scored, key=lambda x: x[1])
+                best_val, (best_rel, best_mae) = min(scored, key=lambda x: x[1][0])
                 best_params[param_name] = best_val
-                final_mae = best_mae
-                for val, val_mae in scored:
+                final_rel, final_mae = best_rel, best_mae
+                for val, (val_rel, val_mae) in scored:
                     history_rows.append(
                         {
                             "method": method,
                             "param_name": param_name,
                             "candidate_value": val,
+                            "val_rel_mae_pct": round(float(val_rel), 4),
                             "val_mae_us": round(float(val_mae), 4),
                             "selected": bool(val == best_val),
                         }
                     )
-                print(f"  {param_name}: best={best_val} (val MAE={best_mae:.3f} us)")
+                print(f"  {param_name}: best={best_val} (val RelMAE={best_rel:.3f}%, MAE={best_mae:.3f} us)")
             summary_rows.append(
                 {
                     "method": method,
+                    "initial_val_rel_mae_pct": round(float(init_rel), 4),
+                    "tuned_val_rel_mae_pct": round(float(final_rel), 4),
                     "initial_val_mae_us": round(float(init_mae), 4),
                     "tuned_val_mae_us": round(float(final_mae), 4),
                 }

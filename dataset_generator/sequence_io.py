@@ -16,9 +16,8 @@ SOURCE_COLUMNS = [
 ]
 
 
-def read_sequence_frame(path: Path) -> pd.DataFrame:
-    """Reads a single sequence CSV, projecting observed context + consecutive future when trace columns exist."""
-    frame = pd.read_csv(path)
+def validate_sequence_frame(frame: pd.DataFrame, path: Any = "<DataFrame>") -> pd.DataFrame:
+    """Validates source-stream and clutter masks, returning projected `sequence_index >= 0` rows."""
     if "sequence_index" not in frame:
         return frame
 
@@ -64,6 +63,11 @@ def read_sequence_frame(path: Path) -> pd.DataFrame:
     if not np.array_equal(future.source_pulse_id, expected_future_ids):
         raise ValueError(f"{path}: future does not continue the source stream")
     return frame
+
+
+def read_sequence_frame(path: Path) -> pd.DataFrame:
+    """Reads a single sequence CSV, projecting observed context + consecutive future when trace columns exist."""
+    return validate_sequence_frame(pd.read_csv(path), path)
 
 
 def is_boundary_dataset(metadata: dict) -> bool:

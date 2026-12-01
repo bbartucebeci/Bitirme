@@ -1,0 +1,211 @@
+method_slug,method,radar_type,mean_rel_mae_pct,mean_mae,mean_rmse,mean_hit_rate_pct
+arima,"ARIMA (Box-Jenkins, AIC)",active_missile_seeker,6.37025,2.8956625,3.4495,91.3875
+arima,"ARIMA (Box-Jenkins, AIC)",airborne_fire_control,9.95655,109.83295,123.34405,10.86
+arima,"ARIMA (Box-Jenkins, AIC)",early_warning,2.12403125,124.7559,157.5980625,72.99875
+arima,"ARIMA (Box-Jenkins, AIC)",gun_fire_control,2.539825,4.9545562499999996,6.1864,81.63125
+arima,"ARIMA (Box-Jenkins, AIC)",height_finder,0.1197875,4.2529875,9.3897875,98.0075
+arima,"ARIMA (Box-Jenkins, AIC)",iff_interrogator,0.017025000000000002,0.9975499999999999,1.4118,99.72749999999999
+arima,"ARIMA (Box-Jenkins, AIC)",markov_agile,10.242625,537.6966166666667,601.041475,1.7583333333333333
+arima,"ARIMA (Box-Jenkins, AIC)",missile_illuminator,0.7844500000000001,0.0327,0.0458,100.0
+arima,"ARIMA (Box-Jenkins, AIC)",multifunction_phased_array,7.1777999999999995,69.470225,82.6761,25.585
+arima,"ARIMA (Box-Jenkins, AIC)",shorad_search,5.3792625,16.0397125,18.699962499999998,59.2175
+arima,"ARIMA (Box-Jenkins, AIC)",sinusoidal,4.855933333333334,244.88038333333333,315.1592,21.70416666666667
+arima,"ARIMA (Box-Jenkins, AIC)",target_tracking,4.688954166666667,26.4619,32.37622916666667,50.31958333333333
+arima,"ARIMA (Box-Jenkins, AIC)",three_d_air_surveillance,6.5175,142.09268749999998,167.300375,26.48375
+arima,"ARIMA (Box-Jenkins, AIC)",track_while_scan,2.4212875,18.095525000000002,22.613175,60.45
+arima,"ARIMA (Box-Jenkins, AIC)",triangular_sliding,0.2064083333333333,11.543483333333334,38.15958333333333,96.82166666666667
+cdif,CDIF Histogram + TOA Grid,active_missile_seeker,7.4810375,3.372875,3.7965875,90.78125
+cdif,CDIF Histogram + TOA Grid,airborne_fire_control,12.131725,131.80595,146.37995,9.415000000000001
+cdif,CDIF Histogram + TOA Grid,early_warning,0.00126875,0.0600125,0.07369375,100.0
+cdif,CDIF Histogram + TOA Grid,gun_fire_control,2.5381125,4.944925,6.1556625,81.415625
+cdif,CDIF Histogram + TOA Grid,height_finder,0.0015,0.05083750000000001,0.06129999999999999,100.0
+cdif,CDIF Histogram + TOA Grid,iff_interrogator,0.0,7.500000000000001e-05,7.500000000000001e-05,100.0
+cdif,CDIF Histogram + TOA Grid,markov_agile,10.389225,543.6284,650.6779083333333,21.055833333333332
+cdif,CDIF Histogram + TOA Grid,missile_illuminator,1.3785,0.06185,0.06185,100.0
+cdif,CDIF Histogram + TOA Grid,multifunction_phased_array,9.020225,86.897875,101.079925,20.54625
+cdif,CDIF Histogram + TOA Grid,shorad_search,6.07775,17.031512499999998,19.0116625,58.2025
+cdif,CDIF Histogram + TOA Grid,sinusoidal,9.615358333333333,459.07208333333335,510.39523333333335,3.2808333333333333
+cdif,CDIF Histogram + TOA Grid,target_tracking,5.9678708333333335,33.66464583333333,38.573566666666665,45.879583333333336
+cdif,CDIF Histogram + TOA Grid,three_d_air_surveillance,6.3361125,123.2561125,135.8989125,52.79375
+cdif,CDIF Histogram + TOA Grid,track_while_scan,2.4321625,18.19875,22.4658,60.05875
+cdif,CDIF Histogram + TOA Grid,triangular_sliding,0.00515,0.11270833333333333,0.1377,100.0
+exponential_smoothing,Exponential Smoothing (AICc ETS),active_missile_seeker,7.7975375,3.5622625,4.4111625,85.83875
+exponential_smoothing,Exponential Smoothing (AICc ETS),airborne_fire_control,11.79475,124.76655,144.539675,22.1875
+exponential_smoothing,Exponential Smoothing (AICc ETS),early_warning,2.052625,121.12169999999999,142.69878125,67.07
+exponential_smoothing,Exponential Smoothing (AICc ETS),gun_fire_control,2.5348375,4.9453,6.14554375,81.631875
+exponential_smoothing,Exponential Smoothing (AICc ETS),height_finder,0.11729999999999999,3.8366000000000002,6.53135,91.21125
+exponential_smoothing,Exponential Smoothing (AICc ETS),iff_interrogator,0.015375,0.91675,0.91675,100.0
+exponential_smoothing,Exponential Smoothing (AICc ETS),markov_agile,10.26595,538.72115,601.2175833333333,1.6916666666666669
+exponential_smoothing,Exponential Smoothing (AICc ETS),missile_illuminator,0.73145,0.02975,0.02975,100.0
+exponential_smoothing,Exponential Smoothing (AICc ETS),multifunction_phased_array,8.0074,79.41735,96.1783875,31.75625
+exponential_smoothing,Exponential Smoothing (AICc ETS),shorad_search,6.824325,19.424174999999998,24.2281875,60.43
+exponential_smoothing,Exponential Smoothing (AICc ETS),sinusoidal,4.110783333333333,189.55183333333332,233.8054,9.985833333333334
+exponential_smoothing,Exponential Smoothing (AICc ETS),target_tracking,5.6576375,32.94677083333333,40.61060416666667,53.50916666666667
+exponential_smoothing,Exponential Smoothing (AICc ETS),three_d_air_surveillance,7.551550000000001,162.7995125,202.4038625,36.386250000000004
+exponential_smoothing,Exponential Smoothing (AICc ETS),track_while_scan,2.4093875000000002,17.964625,22.22,60.5075
+exponential_smoothing,Exponential Smoothing (AICc ETS),triangular_sliding,0.28095000000000003,13.214416666666667,20.163641666666667,79.89666666666666
+forecast_combination,Forecast Combination (Weighted Median),active_missile_seeker,6.5139000000000005,2.93005,3.5165875,91.3875
+forecast_combination,Forecast Combination (Weighted Median),airborne_fire_control,10.51265,116.66250000000001,132.2797,15.43
+forecast_combination,Forecast Combination (Weighted Median),early_warning,1.99975,117.46018125,139.0980875,73.99375
+forecast_combination,Forecast Combination (Weighted Median),gun_fire_control,2.5311875,4.938525,6.1382625,81.53375
+forecast_combination,Forecast Combination (Weighted Median),height_finder,0.025699999999999997,0.9028749999999999,1.6207999999999998,99.0625
+forecast_combination,Forecast Combination (Weighted Median),iff_interrogator,0.002875,0.169225,0.17472500000000002,100.0
+forecast_combination,Forecast Combination (Weighted Median),markov_agile,10.243616666666666,537.8198500000001,606.1481249999999,2.5508333333333333
+forecast_combination,Forecast Combination (Weighted Median),missile_illuminator,0.770125,0.032674999999999996,0.034575,100.0
+forecast_combination,Forecast Combination (Weighted Median),multifunction_phased_array,7.5112499999999995,73.891925,87.5354375,26.17125
+forecast_combination,Forecast Combination (Weighted Median),shorad_search,5.417775,16.3496375,19.121625,59.3925
+forecast_combination,Forecast Combination (Weighted Median),sinusoidal,3.6838583333333332,181.24363333333332,228.80310833333334,22.069166666666668
+forecast_combination,Forecast Combination (Weighted Median),target_tracking,4.7346875,26.938029166666666,33.021625,50.755
+forecast_combination,Forecast Combination (Weighted Median),three_d_air_surveillance,6.5588750000000005,143.16340000000002,172.091575,29.8825
+forecast_combination,Forecast Combination (Weighted Median),track_while_scan,2.4068375,17.9744,22.2206875,60.41
+forecast_combination,Forecast Combination (Weighted Median),triangular_sliding,0.026466666666666666,1.2098833333333334,3.200066666666667,98.41083333333333
+hidden_markov_model,Hidden Markov Model (Baum-Welch + Viterbi),active_missile_seeker,2.9728125,1.502275,2.0875625,95.4875
+hidden_markov_model,Hidden Markov Model (Baum-Welch + Viterbi),airborne_fire_control,8.644375,93.563525,119.3819,40.7825
+hidden_markov_model,Hidden Markov Model (Baum-Welch + Viterbi),early_warning,4.65205,277.32315625,343.67483125,51.161875
+hidden_markov_model,Hidden Markov Model (Baum-Welch + Viterbi),gun_fire_control,2.58933125,5.01876875,6.46745625,81.1525
+hidden_markov_model,Hidden Markov Model (Baum-Welch + Viterbi),height_finder,2.8973875,101.4076125,132.7152875,57.11
+hidden_markov_model,Hidden Markov Model (Baum-Welch + Viterbi),iff_interrogator,0.07365000000000001,4.312424999999999,17.509900000000002,98.7125
+hidden_markov_model,Hidden Markov Model (Baum-Welch + Viterbi),markov_agile,10.969758333333335,571.7530916666667,701.7029833333333,22.381666666666668
+hidden_markov_model,Hidden Markov Model (Baum-Welch + Viterbi),missile_illuminator,1.484375,0.08195,0.0841,100.0
+hidden_markov_model,Hidden Markov Model (Baum-Welch + Viterbi),multifunction_phased_array,4.8585,46.468537500000004,58.040775000000004,36.91375
+hidden_markov_model,Hidden Markov Model (Baum-Welch + Viterbi),shorad_search,8.268175,23.4309,29.054475,40.3125
+hidden_markov_model,Hidden Markov Model (Baum-Welch + Viterbi),sinusoidal,10.379858333333333,487.43711666666667,603.533,4.764166666666666
+hidden_markov_model,Hidden Markov Model (Baum-Welch + Viterbi),target_tracking,3.9070916666666666,22.590066666666665,28.682520833333335,57.36333333333334
+hidden_markov_model,Hidden Markov Model (Baum-Welch + Viterbi),three_d_air_surveillance,8.2697125,171.340025,211.0167375,19.8425
+hidden_markov_model,Hidden Markov Model (Baum-Welch + Viterbi),track_while_scan,2.4414375,18.0712375,22.947925,59.9225
+hidden_markov_model,Hidden Markov Model (Baum-Welch + Viterbi),triangular_sliding,8.399083333333333,395.6405666666667,502.6743166666667,17.475
+imm_filter,IMM Filter (Level/Trend/Periodic),active_missile_seeker,12.0067,4.795825,5.7823125,80.2325
+imm_filter,IMM Filter (Level/Trend/Periodic),airborne_fire_control,15.923224999999999,159.7014,183.38485,18.3225
+imm_filter,IMM Filter (Level/Trend/Periodic),early_warning,1.78194375,104.97196249999999,126.5342875,66.924375
+imm_filter,IMM Filter (Level/Trend/Periodic),gun_fire_control,2.5602,4.97733125,6.204725,81.00625
+imm_filter,IMM Filter (Level/Trend/Periodic),height_finder,1.95615,70.496275,82.1888625,85.27375
+imm_filter,IMM Filter (Level/Trend/Periodic),iff_interrogator,0.00385,0.233375,0.24817499999999998,100.0
+imm_filter,IMM Filter (Level/Trend/Periodic),markov_agile,10.257183333333334,539.1359583333333,605.321175,1.7833333333333332
+imm_filter,IMM Filter (Level/Trend/Periodic),missile_illuminator,0.9785,0.0444,0.045375,100.0
+imm_filter,IMM Filter (Level/Trend/Periodic),multifunction_phased_array,9.133487500000001,96.0513375,114.451125,27.715
+imm_filter,IMM Filter (Level/Trend/Periodic),shorad_search,13.3039,43.39045,51.207925,52.911249999999995
+imm_filter,IMM Filter (Level/Trend/Periodic),sinusoidal,4.3055916666666665,196.321825,235.666775,10.038333333333332
+imm_filter,IMM Filter (Level/Trend/Periodic),target_tracking,6.755379166666667,37.99350416666667,46.227712499999996,51.80291666666667
+imm_filter,IMM Filter (Level/Trend/Periodic),three_d_air_surveillance,8.656437500000001,184.13352500000002,224.596425,31.56375
+imm_filter,IMM Filter (Level/Trend/Periodic),track_while_scan,2.444575,18.3243,22.65625,60.175
+imm_filter,IMM Filter (Level/Trend/Periodic),triangular_sliding,3.3785749999999997,191.5753916666667,215.34385833333334,74.92166666666667
+kalman_filter,Kalman Filter Bank,active_missile_seeker,10.1253375,4.7886,5.7562875,83.2025
+kalman_filter,Kalman Filter Bank,airborne_fire_control,12.024775,128.03549999999998,147.32535000000001,22.775000000000002
+kalman_filter,Kalman Filter Bank,early_warning,1.666775,98.274525,120.5603625,70.604375
+kalman_filter,Kalman Filter Bank,gun_fire_control,2.5441374999999997,4.9582,6.16960625,81.348125
+kalman_filter,Kalman Filter Bank,height_finder,0.0698625,2.2310375,4.4636125,96.23
+kalman_filter,Kalman Filter Bank,iff_interrogator,0.00455,0.291125,0.29115,100.0
+kalman_filter,Kalman Filter Bank,markov_agile,10.243908333333334,537.847225,612.4447333333333,2.578333333333333
+kalman_filter,Kalman Filter Bank,missile_illuminator,1.3704,0.07175000000000001,0.073975,100.0
+kalman_filter,Kalman Filter Bank,multifunction_phased_array,9.090625,87.3493625,104.3945875,27.50125
+kalman_filter,Kalman Filter Bank,shorad_search,8.6473125,24.2217,29.07915,56.32875
+kalman_filter,Kalman Filter Bank,sinusoidal,4.21685,192.92172499999998,231.71170833333332,10.4175
+kalman_filter,Kalman Filter Bank,target_tracking,6.585404166666667,36.26844583333333,44.44565,52.434583333333336
+kalman_filter,Kalman Filter Bank,three_d_air_surveillance,7.961925,165.58095,203.9507875,34.7275
+kalman_filter,Kalman Filter Bank,track_while_scan,2.417875,18.0616875,22.325499999999998,60.01875
+kalman_filter,Kalman Filter Bank,triangular_sliding,0.08216666666666667,3.9941916666666666,7.163941666666668,91.44500000000001
+lomb_scargle,Lomb-Scargle + TOA Grid,active_missile_seeker,7.54945,3.3795124999999997,3.803125,90.78125
+lomb_scargle,Lomb-Scargle + TOA Grid,airborne_fire_control,12.131725,131.80595,146.37995,9.415000000000001
+lomb_scargle,Lomb-Scargle + TOA Grid,early_warning,2.994325,169.33668125,195.749625,63.008125
+lomb_scargle,Lomb-Scargle + TOA Grid,gun_fire_control,2.5430124999999997,4.95221875,6.162956250000001,81.415625
+lomb_scargle,Lomb-Scargle + TOA Grid,height_finder,0.0020125000000000004,0.0642625,0.074725,100.0
+lomb_scargle,Lomb-Scargle + TOA Grid,iff_interrogator,0.00035,0.0175,0.0175,100.0
+lomb_scargle,Lomb-Scargle + TOA Grid,markov_agile,10.389225,543.6284,650.6779083333333,21.055833333333332
+lomb_scargle,Lomb-Scargle + TOA Grid,missile_illuminator,1.245725,0.054025000000000004,0.054025000000000004,100.0
+lomb_scargle,Lomb-Scargle + TOA Grid,multifunction_phased_array,9.020225,86.897875,101.079925,20.54625
+lomb_scargle,Lomb-Scargle + TOA Grid,shorad_search,7.57085,22.0392625,24.7766375,42.988749999999996
+lomb_scargle,Lomb-Scargle + TOA Grid,sinusoidal,9.615358333333333,459.07208333333335,510.39523333333335,3.2808333333333333
+lomb_scargle,Lomb-Scargle + TOA Grid,target_tracking,5.969216666666666,33.671845833333336,38.58069166666667,45.879583333333336
+lomb_scargle,Lomb-Scargle + TOA Grid,three_d_air_surveillance,9.07765,186.6319125,209.153025,20.665
+lomb_scargle,Lomb-Scargle + TOA Grid,track_while_scan,2.43315,18.205225,22.472275,60.05875
+lomb_scargle,Lomb-Scargle + TOA Grid,triangular_sliding,0.00515,0.11270833333333333,0.1377,100.0
+optimized_hmm,Optimized Hidden Markov Model,active_missile_seeker,1.4007874999999999,0.8106249999999999,1.2948374999999999,97.265
+optimized_hmm,Optimized Hidden Markov Model,airborne_fire_control,2.3722250000000003,22.885424999999998,33.11615,84.255
+optimized_hmm,Optimized Hidden Markov Model,early_warning,4.67551875,282.18303125,348.47254375,51.308125000000004
+optimized_hmm,Optimized Hidden Markov Model,gun_fire_control,2.577575,5.01075625,6.4644625,81.23
+optimized_hmm,Optimized Hidden Markov Model,height_finder,2.1251875,70.172225,95.55895,59.14125
+optimized_hmm,Optimized Hidden Markov Model,iff_interrogator,0.057475,3.741675,16.899425,99.10249999999999
+optimized_hmm,Optimized Hidden Markov Model,markov_agile,10.392625,545.1018,628.9542416666667,7.681666666666667
+optimized_hmm,Optimized Hidden Markov Model,missile_illuminator,1.456725,0.079625,0.081175,100.0
+optimized_hmm,Optimized Hidden Markov Model,multifunction_phased_array,3.531825,30.5968875,37.94185,56.582499999999996
+optimized_hmm,Optimized Hidden Markov Model,shorad_search,5.157025,15.29805,19.818375,61.32875
+optimized_hmm,Optimized Hidden Markov Model,sinusoidal,12.025558333333333,579.6327666666666,715.1912166666666,5.0125
+optimized_hmm,Optimized Hidden Markov Model,target_tracking,2.6872,15.372820833333334,20.460675,70.35833333333333
+optimized_hmm,Optimized Hidden Markov Model,three_d_air_surveillance,6.048725,129.5043875,160.0152875,43.63125
+optimized_hmm,Optimized Hidden Markov Model,track_while_scan,2.461925,18.1822125,23.205475,59.76625
+optimized_hmm,Optimized Hidden Markov Model,triangular_sliding,9.072441666666666,429.35563333333334,536.5981166666667,14.78
+period_estimation,Period Estimation (P_max=24),active_missile_seeker,6.9869,2.9985125000000004,3.435825,95.89750000000001
+period_estimation,Period Estimation (P_max=24),airborne_fire_control,9.969725,107.9122,117.7833,13.48
+period_estimation,Period Estimation (P_max=24),early_warning,2.1169124999999998,121.705825,140.7931875,74.043125
+period_estimation,Period Estimation (P_max=24),gun_fire_control,2.527875,4.9316562500000005,6.12665,81.41625
+period_estimation,Period Estimation (P_max=24),height_finder,0.0023125000000000003,0.0771125,0.0895625,100.0
+period_estimation,Period Estimation (P_max=24),iff_interrogator,0.00025,0.01355,0.01355,100.0
+period_estimation,Period Estimation (P_max=24),markov_agile,10.349275,542.1066000000001,649.036175,19.81833333333333
+period_estimation,Period Estimation (P_max=24),missile_illuminator,0.736825,0.03475,0.03475,100.0
+period_estimation,Period Estimation (P_max=24),multifunction_phased_array,6.9795750000000005,65.957775,77.1822375,25.80125
+period_estimation,Period Estimation (P_max=24),shorad_search,5.310575,16.828925,19.0034375,54.2375
+period_estimation,Period Estimation (P_max=24),sinusoidal,7.646649999999999,363.20889999999997,403.98704166666664,4.4525
+period_estimation,Period Estimation (P_max=24),target_tracking,4.433808333333333,25.353608333333334,31.0107375,52.53916666666667
+period_estimation,Period Estimation (P_max=24),three_d_air_surveillance,6.922162500000001,151.31186250000002,168.3038625,23.0475
+period_estimation,Period Estimation (P_max=24),track_while_scan,2.3991249999999997,17.8851875,22.1715125,60.42875
+period_estimation,Period Estimation (P_max=24),triangular_sliding,0.008533333333333334,0.3167833333333333,0.6414583333333334,99.84333333333333
+pri_transform,PRI Transform + TOA Grid,active_missile_seeker,7.480074999999999,3.3726000000000003,3.7962124999999998,90.78125
+pri_transform,PRI Transform + TOA Grid,airborne_fire_control,12.131725,131.80595,146.37995,9.415000000000001
+pri_transform,PRI Transform + TOA Grid,early_warning,2.9348625,171.614625,198.38880625000002,63.594375
+pri_transform,PRI Transform + TOA Grid,gun_fire_control,2.5384125,4.9452,6.1559375,81.415625
+pri_transform,PRI Transform + TOA Grid,height_finder,0.9209625,27.561912500000002,31.81235,87.695
+pri_transform,PRI Transform + TOA Grid,iff_interrogator,0.0,7.500000000000001e-05,7.500000000000001e-05,100.0
+pri_transform,PRI Transform + TOA Grid,markov_agile,10.389225,543.6284,650.6779083333333,21.055833333333332
+pri_transform,PRI Transform + TOA Grid,missile_illuminator,1.415375,0.0688,0.0688,100.0
+pri_transform,PRI Transform + TOA Grid,multifunction_phased_array,9.020225,86.897875,101.079925,20.54625
+pri_transform,PRI Transform + TOA Grid,shorad_search,8.9347,24.514187500000002,27.6439875,32.2275
+pri_transform,PRI Transform + TOA Grid,sinusoidal,9.615358333333333,459.07208333333335,510.39523333333335,3.2808333333333333
+pri_transform,PRI Transform + TOA Grid,target_tracking,5.96785,33.66447083333333,38.57331666666667,45.879583333333336
+pri_transform,PRI Transform + TOA Grid,three_d_air_surveillance,9.5911125,197.0978,221.2735375,14.492500000000001
+pri_transform,PRI Transform + TOA Grid,track_while_scan,2.4321625,18.19875,22.4658,60.05875
+pri_transform,PRI Transform + TOA Grid,triangular_sliding,2.0263166666666663,100.84139166666667,117.68959166666666,73.62
+rolling_median,Rolling Median (W=32),active_missile_seeker,8.9889875,4.0478250000000005,4.7881375,84.59
+rolling_median,Rolling Median (W=32),airborne_fire_control,13.508524999999999,144.67540000000002,162.034725,12.7325
+rolling_median,Rolling Median (W=32),early_warning,3.9362812500000004,236.2443125,273.33785,50.42875
+rolling_median,Rolling Median (W=32),gun_fire_control,2.60639375,5.05290625,6.29946875,80.9475
+rolling_median,Rolling Median (W=32),height_finder,4.0156625,140.0103125,161.90766250000001,51.738749999999996
+rolling_median,Rolling Median (W=32),iff_interrogator,0.0011749999999999998,0.062775,0.062775,100.0
+rolling_median,Rolling Median (W=32),markov_agile,10.337433333333333,540.7892833333333,645.5727333333333,18.984166666666667
+rolling_median,Rolling Median (W=32),missile_illuminator,1.7131500000000002,0.0882,0.0882,100.0
+rolling_median,Rolling Median (W=32),multifunction_phased_array,9.360512499999999,92.5036875,106.22534999999999,22.89
+rolling_median,Rolling Median (W=32),shorad_search,10.897549999999999,30.9518,35.290912500000005,21.56125
+rolling_median,Rolling Median (W=32),sinusoidal,9.671516666666667,462.23220000000003,515.938975,3.5008333333333335
+rolling_median,Rolling Median (W=32),target_tracking,6.009816666666667,34.219008333333335,40.77536666666667,50.09125
+rolling_median,Rolling Median (W=32),three_d_air_surveillance,9.974825,205.02325,238.5509375,12.26625
+rolling_median,Rolling Median (W=32),track_while_scan,2.4981999999999998,18.629075,22.98805,59.57
+rolling_median,Rolling Median (W=32),triangular_sliding,7.750183333333334,362.0710583333333,424.5588666666667,7.825833333333334
+sdif,SDIF Histogram + TOA Grid,active_missile_seeker,7.5498125,3.37675,3.8004625,90.78125
+sdif,SDIF Histogram + TOA Grid,airborne_fire_control,12.131725,131.80595,146.37995,9.415000000000001
+sdif,SDIF Histogram + TOA Grid,early_warning,0.00126875,0.0600125,0.07369375,100.0
+sdif,SDIF Histogram + TOA Grid,gun_fire_control,2.5381125,4.944925,6.1556625,81.415625
+sdif,SDIF Histogram + TOA Grid,height_finder,0.0015,0.05083750000000001,0.06129999999999999,100.0
+sdif,SDIF Histogram + TOA Grid,iff_interrogator,0.0,7.500000000000001e-05,7.500000000000001e-05,100.0
+sdif,SDIF Histogram + TOA Grid,markov_agile,10.389225,543.6284,650.6779083333333,21.055833333333332
+sdif,SDIF Histogram + TOA Grid,missile_illuminator,1.262275,0.054825,0.054825,100.0
+sdif,SDIF Histogram + TOA Grid,multifunction_phased_array,9.020225,86.897875,101.079925,20.54625
+sdif,SDIF Histogram + TOA Grid,shorad_search,6.07775,17.031512499999998,19.0116625,58.2025
+sdif,SDIF Histogram + TOA Grid,sinusoidal,9.615358333333333,459.07208333333335,510.39523333333335,3.2808333333333333
+sdif,SDIF Histogram + TOA Grid,target_tracking,5.9678708333333335,33.66464583333333,38.573566666666665,45.879583333333336
+sdif,SDIF Histogram + TOA Grid,three_d_air_surveillance,6.3361125,123.2561125,135.8989125,52.79375
+sdif,SDIF Histogram + TOA Grid,track_while_scan,2.4321625,18.19875,22.4658,60.05875
+sdif,SDIF Histogram + TOA Grid,triangular_sliding,0.00515,0.11270833333333333,0.1377,100.0
+toa_grid_fit,TOA Grid Fit (RANSAC),active_missile_seeker,7.5436250000000005,3.37285,3.7964624999999996,90.78125
+toa_grid_fit,TOA Grid Fit (RANSAC),airborne_fire_control,12.131725,131.80595,146.37995,9.415000000000001
+toa_grid_fit,TOA Grid Fit (RANSAC),early_warning,0.0010125,0.047843750000000004,0.059506250000000004,100.0
+toa_grid_fit,TOA Grid Fit (RANSAC),gun_fire_control,2.5371562500000002,4.944,6.1547375,81.415625
+toa_grid_fit,TOA Grid Fit (RANSAC),height_finder,0.0013,0.044050000000000006,0.0523125,100.0
+toa_grid_fit,TOA Grid Fit (RANSAC),iff_interrogator,0.0,9.999999999999999e-05,9.999999999999999e-05,100.0
+toa_grid_fit,TOA Grid Fit (RANSAC),markov_agile,10.389225,543.6284,650.6779083333333,21.055833333333332
+toa_grid_fit,TOA Grid Fit (RANSAC),missile_illuminator,1.271725,0.055325,0.055325,100.0
+toa_grid_fit,TOA Grid Fit (RANSAC),multifunction_phased_array,9.020225,86.897875,101.079925,20.54625
+toa_grid_fit,TOA Grid Fit (RANSAC),shorad_search,6.0745875,17.022575,19.0020625,58.2025
+toa_grid_fit,TOA Grid Fit (RANSAC),sinusoidal,9.615358333333333,459.07208333333335,510.39523333333335,3.2808333333333333
+toa_grid_fit,TOA Grid Fit (RANSAC),target_tracking,5.967770833333334,33.6638125,38.57265833333334,45.879583333333336
+toa_grid_fit,TOA Grid Fit (RANSAC),three_d_air_surveillance,6.3355875,123.2458375,135.8860875,52.79375
+toa_grid_fit,TOA Grid Fit (RANSAC),track_while_scan,2.43215,18.1987125,22.4657625,60.05875
+toa_grid_fit,TOA Grid Fit (RANSAC),triangular_sliding,0.004266666666666667,0.09174166666666667,0.11261666666666667,100.0
