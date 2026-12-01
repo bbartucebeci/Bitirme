@@ -1,0 +1,50 @@
+# ==============================================================================
+# PULSAR: Air-defense benchmark noise levels
+# ==============================================================================
+# Used only by dataset_generator/generate_air_defense.py. Names start with "ad_"
+# so they cannot be confused with the old error_lv* levels in error_levels.yaml.
+#
+# Missing pulses (1 - poi) apply to the 512-interval context only; the 64-pulse
+# horizon is always the next consecutive source pulses. Measurement noise applies
+# to every pulse. Global drop, false pulses and multipath are disabled.
+# Measured PW is clipped at >= 0.01 us.
+
+clean:
+  description: "No measurement noise and no missing pulses."
+  poi: 1.0                 # probability a context pulse is intercepted
+  toa_noise_std: 0.0       # us
+  pw_noise_std: 0.0        # us
+  freq_noise_std: 0.0      # MHz
+  amp_noise_std: 0.0       # dB
+  aoa_noise_std: 0.0       # degrees
+  aoa_drift_rate: 0.0      # degrees / second
+
+ad_lv1:
+  description: "Mild: 100 ns TOA, 30 ns PW, 0.5% missing context pulses."
+  poi: 0.995
+  toa_noise_std: 0.1
+  pw_noise_std: 0.03
+  freq_noise_std: 0.1
+  amp_noise_std: 0.2
+  aoa_noise_std: 0.05
+  aoa_drift_rate: 0.0
+
+ad_lv2:
+  description: "Moderate: 300 ns TOA, 100 ns PW, 1% missing context pulses."
+  poi: 0.99
+  toa_noise_std: 0.3
+  pw_noise_std: 0.1
+  freq_noise_std: 0.5
+  amp_noise_std: 0.5
+  aoa_noise_std: 0.2
+  aoa_drift_rate: 0.2
+
+ad_lv3:
+  description: "Strong: 1 us TOA, 300 ns PW, 2% missing context pulses."
+  poi: 0.98
+  toa_noise_std: 1.0
+  pw_noise_std: 0.3
+  freq_noise_std: 1.0
+  amp_noise_std: 1.0
+  aoa_noise_std: 0.5
+  aoa_drift_rate: 0.5

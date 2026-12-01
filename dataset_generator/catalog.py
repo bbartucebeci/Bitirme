@@ -32,7 +32,29 @@ AIR_DEFENSE_RADAR_TYPES = (
     "iff_interrogator",
     "experimental",
 )
-ERROR_LEVELS = ("clean", *(f"error_lv{i}" for i in range(1, 4)))
+# Old complex-PRI benchmarks (old_complex_pri / new_complex_pri) use all eight levels.
+ERROR_LEVELS = ("clean", *(f"error_lv{i}" for i in range(1, 8)))
+
+# Air-defense benchmark (configs/air_defense_*.yaml, AIR_DEFENSE_BENCHMARK.md).
+AIR_DEFENSE = "air_defense"
+AIR_DEFENSE_DATASETS_ROOT = PROJECT_ROOT / "datasets" / AIR_DEFENSE
+AD_ERROR_LEVELS = ("clean", "ad_lv1", "ad_lv2", "ad_lv3")
+AIR_DEFENSE_BENCHMARKS = (
+    "early_warning",
+    "three_d_air_surveillance",
+    "height_finder",
+    "shorad_search",
+    "track_while_scan",
+    "target_tracking",
+    "multifunction_phased_array",
+    "missile_illuminator",
+    "gun_fire_control",
+    "airborne_fire_control",
+    "active_missile_seeker",
+    "iff_interrogator",
+    "experimental_sinusoidal",
+    "experimental_triangular",
+)
 STAGGER_ORDER = (
     0, 17, 5, 26, 11, 30, 3, 21, 14, 8, 28, 1, 19, 10, 24, 6,
     31, 15, 4, 23, 12, 27, 2, 18, 9, 29, 16, 7, 25, 13, 22, 20,
