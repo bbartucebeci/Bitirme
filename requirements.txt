@@ -37,3 +37,6 @@ toto-models>=1.0.0
 # --- Classic Baselines (classic_methods/) ---
 hmmlearn>=0.3.0
 statsmodels>=0.14.0
+
+# --- Unit tests (tests/) ---
+pytest>=7.0

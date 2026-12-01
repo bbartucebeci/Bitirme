@@ -2,13 +2,14 @@
 # PULSAR: Error Levels Configuration (ESM Receiver & Channel Impairments)
 # ==============================================================================
 
-# Error levels represent realistic non-ideal channel and receiver effects.
-# Missing pulses, platform motion and measurement noise; false pulses and multipath are disabled.
+# Error levels represent realistic non-ideal channel and receiver effects:
+# missing pulses, false alarms, multipath echoes, platform motion, and measurement noise.
 
 clean:
   description: "Ideal baseline without observation or channel errors. Intrinsic PRI modulation remains intact."
   poi: 1.0                 # Probability of Intercept (1.0 = 0% missing pulses)
-  multipath_prob: 0.0      # Probability of ground/sea surface multipath echoes
+  multipath_prob: 0.0      # Per-pulse probability of delayed multipath echo
+  false_pulse_prob: 0.0    # Per-pulse rate of uncorrelated NOISE false alarms in context
   aoa_drift_rate: 0.0      # Platform relative angular velocity in degrees/second
   toa_noise_std: 0.0       # Gaussian TOA measurement noise standard deviation (microseconds)
   freq_noise_std: 0.0      # Gaussian Frequency measurement noise std (MHz)
@@ -16,13 +17,14 @@ clean:
   amp_noise_std: 0.0       # Gaussian Amplitude measurement noise std (dBm)
   aoa_noise_std: 0.0       # Gaussian AOA measurement noise std (degrees)
   global_drop_rate: 0.0    # Post-interception receiver pipeline drop rate
-  noise_rate: 0.0          # Thermal noise false alarms (pulses per second)
+  noise_rate: 0.0          # Thermal noise false alarms (pulses per second, interleaved mode)
   quantize: false          # Digital hardware quantization toggle
 
 error_lv1:
-  description: "Mild, high-grade ESM intercept conditions. Very close to ideal."
+  description: "Mild, high-grade ESM intercept conditions with sparse false alarms."
   poi: 0.995               # Missing Pulse Rate (MPR) = 0.5%
   multipath_prob: 0.0
+  false_pulse_prob: 0.005  # 0.5% per-pulse false alarm rate in context
   aoa_drift_rate: 0.0
   toa_noise_std: 0.1       # 100 ns timing jitter
   freq_noise_std: 0.1      # 100 kHz frequency uncertainty
@@ -30,13 +32,14 @@ error_lv1:
   amp_noise_std: 0.2       # 0.2 dB amplitude ripple
   aoa_noise_std: 0.05      # 0.05 degree AOA bearing error
   global_drop_rate: 0.0
-  noise_rate: 0.0          # False pulses disabled in the complex PRI benchmark
+  noise_rate: 1.0
   quantize: false
 
 error_lv2:
-  description: "Moderate measurement noise and motion; no false pulses or multipath."
+  description: "Moderate measurement noise, motion, false alarms, and multipath echoes."
   poi: 0.99                # Missing Pulse Rate (MPR) = 1.0%
-  multipath_prob: 0.0      # Multipath disabled
+  multipath_prob: 0.01     # 1% multipath echoes
+  false_pulse_prob: 0.01   # 1.0% per-pulse false alarm rate in context
   aoa_drift_rate: 0.2      # 0.2 deg/s platform azimuth drift
   toa_noise_std: 0.5       # 500 ns timing jitter
   freq_noise_std: 0.5      # 500 kHz frequency uncertainty
@@ -44,13 +47,14 @@ error_lv2:
   amp_noise_std: 0.5       # 0.5 dB amplitude variation
   aoa_noise_std: 0.2       # 0.2 degree AOA bearing error
   global_drop_rate: 0.005  # 0.5% receiver FIFO drop rate
-  noise_rate: 0.0
+  noise_rate: 5.0
   quantize: false
 
 error_lv3:
-  description: "Higher measurement noise and angular drift; no false pulses or multipath."
+  description: "Higher measurement noise, angular drift, false alarms, and multipath echoes."
   poi: 0.98                # Missing Pulse Rate (MPR) = 2.0%
-  multipath_prob: 0.0      # Multipath disabled
+  multipath_prob: 0.03     # 3% multipath echoes
+  false_pulse_prob: 0.02   # 2.0% per-pulse false alarm rate in context
   aoa_drift_rate: 0.5      # 0.5 deg/s platform azimuth drift
   toa_noise_std: 1.0       # 1.0 microsecond timing jitter
   freq_noise_std: 1.0      # 1.0 MHz frequency uncertainty
@@ -58,59 +62,6 @@ error_lv3:
   amp_noise_std: 1.0       # 1.0 dB amplitude variation
   aoa_noise_std: 0.5       # 0.5 degree AOA bearing error
   global_drop_rate: 0.01   # 1% receiver FIFO drop rate
-  noise_rate: 0.0
-  quantize: false
-
-# Levels 4–7 retain Level 2 measurement noise and drift; only POI changes.
-error_lv4:
-  poi: 1.0
-  multipath_prob: 0.0
-  aoa_drift_rate: 0.2
-  toa_noise_std: 0.5
-  freq_noise_std: 0.5
-  pw_noise_std: 0.03
-  amp_noise_std: 0.5
-  aoa_noise_std: 0.2
-  global_drop_rate: 0.005
-  noise_rate: 0.0
-  quantize: false
-
-error_lv5:
-  poi: 0.95
-  multipath_prob: 0.0
-  aoa_drift_rate: 0.2
-  toa_noise_std: 0.5
-  freq_noise_std: 0.5
-  pw_noise_std: 0.03
-  amp_noise_std: 0.5
-  aoa_noise_std: 0.2
-  global_drop_rate: 0.005
-  noise_rate: 0.0
-  quantize: false
-
-error_lv6:
-  poi: 0.85
-  multipath_prob: 0.0
-  aoa_drift_rate: 0.2
-  toa_noise_std: 0.5
-  freq_noise_std: 0.5
-  pw_noise_std: 0.03
-  amp_noise_std: 0.5
-  aoa_noise_std: 0.2
-  global_drop_rate: 0.005
-  noise_rate: 0.0
-  quantize: false
-
-error_lv7:
-  poi: 0.75
-  multipath_prob: 0.0
-  aoa_drift_rate: 0.2
-  toa_noise_std: 0.5
-  freq_noise_std: 0.5
-  pw_noise_std: 0.03
-  amp_noise_std: 0.5
-  aoa_noise_std: 0.2
-  global_drop_rate: 0.005
-  noise_rate: 0.0
+  noise_rate: 10.0
   quantize: false
 

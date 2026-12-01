@@ -22,8 +22,9 @@ import numpy as np
 import pandas as pd
 import yaml
 
-from dataset_generator.catalog import AD_ERROR_LEVELS, AIR_DEFENSE
+from classic_methods.common import extract_emitter_mask
 from dataset_generator.sequence_io import boundary_start, read_sequence_frame
+from synthetic_data_generation.air_defense import AD_ERROR_LEVELS, FAMILY as AIR_DEFENSE
 
 PROFILE = "varying"
 CHANNELS = ("PRI", "Frequency", "PW", "AOA", "Amplitude")
@@ -133,7 +134,7 @@ def window_from_frame(frame: pd.DataFrame, metadata: dict, sequence_id: str, tas
     inputs = ["Measured_Delta_TOA" if name == "PRI" else name for name in names]
     context = frame.loc[:length - 1, inputs].to_numpy(dtype=np.float32).T.copy()
     target = frame.loc[length:length + horizon - 1, list(names)].to_numpy(dtype=np.float32).T.copy()
-    mask = frame.Radar_ID.eq("R_SINGLE").to_numpy(dtype=bool)[length:]
+    mask = extract_emitter_mask(frame)[length:]
     if context.shape[1] != length or target.shape[1] != horizon:
         raise ValueError(f"{sequence_id}: short window")
     return Window(sequence_id, context, target, mask)

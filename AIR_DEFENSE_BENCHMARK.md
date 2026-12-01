@@ -6,27 +6,30 @@ data and real Chronos runs not done yet** (see the [checklist](#13-implementatio
 This document records every decision taken so far, so that dataset generation,
 evaluation and fine-tuning all follow the same rules.
 
-The code is on the `air-defense-benchmark` branch, which starts from `long-seq-1024`
-and is not merged into it yet. Four existing files were changed (all other files are
-new): `synthetic_data_generation/radar_generator.py`, `dataset_generator/catalog.py`,
-`dataset_generator/test_air_defense_radars.py` and `configs/error_levels.yaml`
-([section 2.2](#22-compared-with-the-air-defense-generator-on-long-seq-1024-commit-c4b49a96e)).
+The code is on the `air-defense-benchmark` branch, which includes `main` up to
+`6bc851ea1` (Bartu's restructuring of 1 Dec 2026) and is not merged into `main` yet.
+It is self-contained: it has its own radar engine, configs and dataset folder, and it
+does not change Bartu's CSV-driven generator (`dataset_generator/generate_datasets.py`,
+`radar_parameters.csv`, `configs/error_levels.yaml`) or `radar_generator.py`. Only two
+existing files change: `foundation_models/common/dataset.py` (emitter mask, see
+section 10) and `AGENTS.md` (map entries for the new files). How this benchmark
+differs from the generator on `main` is in [section 2.3](#23-compared-with-the-csv-driven-generator-on-main).
 
 Quick start (from the repository root). `$root` is the generated collection:
 
 ```powershell
-$root = "datasets/air_defense/production/C512_H64"
-# 1. Data (use --smoke-test and datasets/air_defense/smoke/C512_H64 for a 20-second trial)
+$root = "datasets/air_defense_benchmark/production/C512_H64"
+# 1. Data (use --smoke-test and datasets/air_defense_benchmark/smoke/C512_H64 for a 20-second trial)
 python -B -m dataset_generator.generate_air_defense --workers 4
 python -B -m dataset_generator.validate_air_defense $root --report results/air_defense_validation.json
 # 2. Baselines
-python -B -m classic_methods.run_air_defense --method kalman_filter --datasets-root $root
+python -B -m classic_methods.scripts.run_air_defense --method kalman_filter --datasets-root $root   # any of the 14 models in classic_methods/models
 python -B -m foundation_models.chronos2.run_air_defense zero-shot --datasets-root $root
 # 3. Fine-tuning: 1 shared + 14 specialist adapters per task and window (section 12)
 python -B -m foundation_models.chronos2.run_air_defense sft --datasets-root $root --dry-run
 python -B -m foundation_models.chronos2.run_air_defense sft --datasets-root $root
 # Tests (the Chronos runner test needs torch; real Chronos weights are not needed)
-python -B -m pytest dataset_generator/test_air_defense_radars.py dataset_generator/test_air_defense_pipeline.py foundation_models/chronos2/test_air_defense.py -q
+python -B -m pytest dataset_generator/test_air_defense_benchmark.py dataset_generator/test_air_defense_pipeline.py foundation_models/chronos2/test_air_defense.py -q
 ```
 
 | File | Role |
@@ -38,9 +41,9 @@ python -B -m pytest dataset_generator/test_air_defense_radars.py dataset_generat
 | [`dataset_generator/validate_air_defense.py`](dataset_generator/validate_air_defense.py) | validates a collection: regenerates sequences from their seeds and compares |
 | [`dataset_generator/air_defense_io.py`](dataset_generator/air_defense_io.py) | finds datasets (per-benchmark sizes), cuts boundary windows, aggregates combination → benchmark → overall |
 | [`foundation_models/chronos2/run_air_defense.py`](foundation_models/chronos2/run_air_defense.py) | Chronos-2 zero-shot, shared + specialist LoRA SFT, comparison, context selection |
-| [`classic_methods/run_air_defense.py`](classic_methods/run_air_defense.py) | any classic method (Kalman, ARIMA, HMM, …) on the benchmark |
+| [`classic_methods/scripts/run_air_defense.py`](classic_methods/scripts/run_air_defense.py) | any of the 14 classic models (`classic_methods.models.get_model_registry()`) on the benchmark |
 | `dataset_generator/test_air_defense_*.py`, `foundation_models/chronos2/test_air_defense.py` | tests |
-| `synthetic_data_generation/radar_generator.py` | the 13 `...Radar` classes, now thin wrappers over `air_defense.py` |
+| `foundation_models/common/dataset.py` (changed) | emitter mask now `classic_methods.common.extract_emitter_mask` instead of `Radar_ID == "R_SINGLE"` |
 
 ## Contents
 
@@ -100,8 +103,7 @@ python -B -m pytest dataset_generator/test_air_defense_radars.py dataset_generat
 | Sequences | 1000 per pattern | 1000 per combination |
 | Size | 128,000 × 1057 rows | 140,000 × 577 rows (about 60% of the previous size) |
 
-The previous datasets and results stay valid. `configs/error_levels.yaml` keeps
-`error_lv1`–`error_lv7` so they can still be reproduced.
+The previous datasets and results are archived on `main` under `results/old_results/`.
 
 ### 2.2 Compared with the air-defense generator on `long-seq-1024` (commit `c4b49a96e`)
 
@@ -121,18 +123,31 @@ Changed:
 | Level spacing | not checked | neighbouring levels ≥ 5.66 µs apart (section 8.2) |
 | IFF carrier | U(1030, 1090) MHz | fixed at 1030 MHz (1090 MHz is the reply frequency) |
 | Random numbers | frequency agility and noise used numpy's global generator, so the same seed gave a different frequency sequence | every draw uses the seeded generator |
-| Error levels | `error_lv4`–`lv7` deleted from `error_levels.yaml` | old file restored; air-defense levels go in their own file |
-| Dataset generation | only a helper function; the `generate_datasets` command could not build these classes | new `dataset_generator/generate_air_defense.py`, which reuses the consecutive-future assembly (`assemble_source_stream`), so files have the same format as `new_complex_pri` |
+| Error levels | shared `configs/error_levels.yaml` | own file `configs/air_defense_error_levels.yaml` (section 4); the shared file is untouched |
+| Dataset generation | only a helper function; the `generate_datasets` command could not build these classes | new `dataset_generator/generate_air_defense.py` with its own engine (`synthetic_data_generation/air_defense.py`); files use the repository's consecutive-future CSV format, read by `dataset_generator/sequence_io.py` |
 | Recorded metadata | none | PRI pattern, frequency mode and every drawn value, per sequence |
 
-Changes to existing files:
+### 2.3 Compared with the CSV-driven generator on `main`
 
-| File | Change |
-|---|---|
-| `synthetic_data_generation/radar_generator.py` | The 13 `...Radar` classes keep their names and attributes (`PRI_REGIMES`, `FREQ_MODES`, `base_pri`, `pri_regime`, …) but take every range and rule from `configs/air_defense_radar_profiles.yaml` via `synthetic_data_generation/air_defense.py`. The hard-coded PRI rules were removed. |
-| `dataset_generator/catalog.py` | `ERROR_LEVELS` back to the 8 old levels; new `AD_ERROR_LEVELS`, `AIR_DEFENSE_BENCHMARKS`, `AIR_DEFENSE_DATASETS_ROOT`. |
-| `configs/error_levels.yaml` | `error_lv4`–`error_lv7` restored (see section 4). |
-| `dataset_generator/test_air_defense_radars.py` | The two original tests kept; new tests added. |
+On 1 Dec 2026 `main` gained a second air-defense generator
+(`dataset_generator/generate_datasets.py` with `dataset_generator/radar_parameters.csv`,
+writing to `datasets/single_radar/`). It starts from the same 13 classes but makes
+different choices. The two do not share code or files and can coexist; which one becomes
+the team's benchmark is still to be agreed.
+
+| Topic | This benchmark (`generate_air_defense.py`) | CSV-driven generator on `main` |
+|---|---|---|
+| PRI pattern rules | Varying sheet (16–32 stagger levels, 32/48/64-pulse dwells, …), level-spacing rule | the original ±15% rules (2–8 stagger levels, 8–32-pulse dwells) |
+| Pattern / mode per sequence | balanced: 1000 sequences per combination | drawn at random: 1000 sequences per class |
+| Experimental | sinusoidal, triangular | sinusoidal, triangular, markov |
+| Context / horizon | 512 + 64 (5 evaluation windows) | 1024 + 32 |
+| Noise levels | `clean`, `ad_lv1`–`ad_lv3` (TOA 0.1 / 0.3 / 1 µs, PW 0.03 / 0.1 / 0.3 µs) | `clean`, `error_lv1`–`error_lv3` (TOA 0.1 / 0.5 / 1 µs, PW 0.01 / 0.03 / 0.05 µs) |
+| False pulses, multipath, global drop | none | false pulses 0.5–2 %, multipath up to 3 %, global drop in lv2–lv3 |
+| PW | capped by the PDF duty cycle | class range |
+| IFF carrier | 1030 MHz | 1030–1090 MHz |
+| Same radar across noise levels | yes | — |
+| Seed / emitter label | 42 / `R_<BENCHMARK>` | 42 / `R_<CLASS>` |
+| Dataset folder | `datasets/air_defense_benchmark/` | `datasets/single_radar/` |
 
 ---
 
@@ -177,7 +192,7 @@ sweep is meant to measure.
 ## 4. Noise levels
 
 File: [`configs/air_defense_error_levels.yaml`](configs/air_defense_error_levels.yaml). The names start with
-`ad_` so they cannot be confused with the old `error_lv*` levels.
+`ad_` so they cannot be confused with the `error_lv*` levels of `configs/error_levels.yaml`.
 
 | Parameter | clean | ad_lv1 | ad_lv2 | ad_lv3 |
 |---|---|---|---|---|
@@ -194,15 +209,11 @@ File: [`configs/air_defense_error_levels.yaml`](configs/air_defense_error_levels
 Measured pulse width is clipped at a minimum of 0.01 µs, so it is never zero or
 negative.
 
-**Why the old levels are still in `configs/error_levels.yaml`.** That file belongs to
-the previous `new_complex_pri` benchmark: the datasets already generated and every
-result so far use `clean` and `error_lv1`–`error_lv7`. The air-defense benchmark does
-not read it. Commit `c4b49a96e` had deleted `error_lv4`–`error_lv7` there, which made the
-old generator refuse its own config, made old scripts silently skip half the
-conditions, and broke most old tests; they are restored so the old benchmark stays
-reproducible. The new levels have their own names because their values differ (for
-example `ad_lv2` has 300 ns TOA noise, the old `error_lv2` 500 ns). Removing the old
-levels is fine once the team decides the old benchmark is finished.
+**Relation to `configs/error_levels.yaml`.** That shared file holds the levels of the
+CSV-driven generator on `main` (`clean`, `error_lv1`–`error_lv3`, with false pulses and
+multipath). This benchmark does not read it and does not change it. The `ad_` levels
+have their own names because their values differ (for example `ad_lv2` has 300 ns TOA
+noise, `error_lv2` 500 ns).
 
 ---
 
@@ -424,7 +435,7 @@ Sequence counts per noise level:
 For benchmark B, combination c, split s and index k:
 
 1. **Combination.** Each combination gets its own 700 / 100 / 200 sequences, interleaved by sequence number inside each split, so every split is exactly balanced.
-2. **Radar seed** = crc32(seed | B | c | s | k). The noise level is **not** part of it, so `clean/seq_k`, `ad_lv1/seq_k`, `ad_lv2/seq_k` and `ad_lv3/seq_k` are the same radar. This seed draws:
+2. **Radar seed** = crc32(seed | B | c | s | k), with seed = 42 by default (the repository's `SEED`). The noise level is **not** part of it, so `clean/seq_k`, `ad_lv1/seq_k`, `ad_lv2/seq_k` and `ad_lv3/seq_k` are the same radar. This seed draws:
    - μ, f0, PW (section 8.1), amplitude and AOA;
    - the PRI shape parameters (section 6) and the starting phase;
    - the level-spacing rule (section 8.2), redrawing if needed;
@@ -432,14 +443,14 @@ For benchmark B, combination c, split s and index k:
 3. **Source pulses.** 860 noise-free source pulses (enough for 513 kept context pulses at 2% loss plus 64 horizon pulses, with margin). The count is the same at every noise level, so the source stream is identical. TOA[0] = 0 and PRI[n] = TOA[n] − TOA[n−1]. Transmitter clock error is zero for these classes (as for the other source-law radars).
 4. **Noise seed** = crc32(radar seed | noise level). Apply measurement noise to every pulse (TOA, frequency, PW clipped at 0.01 µs, amplitude, AOA with drift).
 5. **Loss seed** = crc32(noise seed | `loss_v2`). Draw the missing-pulse mask (same draw layout as `new_complex_pri`; the global-drop column keeps every pulse). The anchor plus the first 512 kept intervals form the context; the next 64 consecutive source pulses form the horizon, whatever their mask.
-6. **Save** one CSV per sequence (same columns as `new_complex_pri`; every pulse has `Radar_ID = R_SINGLE`, the emitter label the loaders use for their target mask). `generation.csv` records the split, combination, PRI pattern, frequency mode, the three seeds, every drawn value (μ, s, r, K, number of levels, d, R, N, φ, f0, start channel, PW, duty, amplitude, AOA, smallest level gap), the full radar spec as JSON, the number of missed context pulses and the number of reversed TOAs. `metadata.yaml` per dataset and `collection.json` per run record the sizes, C = 512, H = 64, the seed, the combinations and the config and code hashes.
+6. **Save** one CSV per sequence (consecutive-future columns; every pulse has `Radar_ID = R_<BENCHMARK>`, e.g. `R_SHORAD_SEARCH`, like the other air-defense data on `main`). Loaders find the emitter pulses with `classic_methods.common.extract_emitter_mask`, which keeps every pulse except NOISE / *_ECHO / clutter labels; `foundation_models/common/dataset.py` was switched from `Radar_ID == "R_SINGLE"` to that same rule, so it also reads `R_<CLASS>` data. `generation.csv` records the split, combination, PRI pattern, frequency mode, the three seeds, every drawn value (μ, s, r, K, number of levels, d, R, N, φ, f0, start channel, PW, duty, amplitude, AOA, smallest level gap), the full radar spec as JSON, the number of missed context pulses and the number of reversed TOAs. `metadata.yaml` per dataset and `collection.json` per run record the sizes, C = 512, H = 64, the seed, the combinations and the config and code hashes.
 
-**Reversed TOAs.** Pulse order is the source order and is never re-sorted. When the PRI is only a few µs and the TOA noise is 1 µs (ad_lv3), a measured TOA can occasionally come before the previous one, giving a negative Measured_Delta_TOA. In the smoke run this happened twice in one `missile_illuminator` sequence at ad_lv3 and nowhere else. The count per sequence is in `generation.csv` (`toa_reversals`).
+**Reversed TOAs.** Pulse order is the source order and is never re-sorted. When the PRI is only a few µs and the TOA noise is 1 µs (ad_lv3), a measured TOA can occasionally come before the previous one, giving a negative Measured_Delta_TOA. In the smoke run (seed 42) this happened 11 times in total, all at ad_lv3 and all in short-PRI radars. The count per sequence is in `generation.csv` (`toa_reversals`).
 
 Folder layout, mirroring the current one so the existing loaders work:
 
 ```
-datasets/air_defense/production/C512_H64/single_radar/varying/<benchmark>/<N>x576_<noise_level>/{train,val,test}/seq_NNNN.csv
+datasets/air_defense_benchmark/production/C512_H64/single_radar/varying/<benchmark>/<N>x576_<noise_level>/{train,val,test}/seq_NNNN.csv
 ```
 
 `<N>` is the benchmark's sequence count (1000 to 6000), so loaders must read it
@@ -484,7 +495,7 @@ plus a `summary_*.csv` with the overall row of every model, task, window, split 
 - Frequency hit rate uses the existing ±2 MHz gate. Channels are at least 5 MHz apart, so a hit means the right channel.
 - Windows come from `load_split(..., window_mode="boundary")`, the same loader as the earlier Chronos experiments; `air_defense_io.load_windows` gives identical arrays without torch (tested).
 - `--max-test-per-combination N` caps a run to N test sequences per combination. Splits are interleaved by combination, so a capped run stays balanced.
-- Classic methods are univariate (PRI and Frequency tasks only).
+- Classic methods are univariate (PRI and Frequency tasks only). `--method` takes any slug of `classic_methods.models.get_model_registry()` (14 models); the registry imports all of them, so `hmmlearn` (in `requirements.txt`) must be installed.
 
 ---
 
@@ -588,25 +599,26 @@ rebuilds the comparison from an existing run.
 |---|---|---|
 | 1 | `configs/air_defense_radar_profiles.yaml` | done |
 | 2 | `configs/air_defense_error_levels.yaml` (section 4) | done |
-| 3 | Restore `error_lv4`–`lv7` in `configs/error_levels.yaml`; restore `ERROR_LEVELS` in `catalog.py`; add `AD_ERROR_LEVELS` and the 14 benchmarks | done |
+| 3 | Constants (family, dataset root, `AD_ERROR_LEVELS`, seed 42, emitter label) in `synthetic_data_generation/air_defense.py`; shared `catalog.py` and `error_levels.yaml` untouched | done |
 | 4 | `synthetic_data_generation/air_defense.py`: Varying-sheet rules, random phase, duty-cycle cap, level spacing, seeded generators only, PW clipping; the 13 `...Radar` classes wrap it | done |
 | 5 | `dataset_generator/generate_air_defense.py`: balanced combination plan, radar/noise/loss seeds, C512 / H64, context-only missing pulses, metadata | done |
-| 6 | Tests (`dataset_generator/test_air_defense_radars.py`): config, class rules for all 35 combinations, same seed → same output, prefix-stable streams, Varying-sheet shapes at μ = 1000, spacing rule, cycle means, frequency modes, balanced splits, same radar across levels, complete horizon, PW minimum, end-to-end generation | done, all pass |
+| 6 | Tests (`dataset_generator/test_air_defense_benchmark.py`): config, class rules for all 35 combinations, same seed → same output, prefix-stable streams, Varying-sheet shapes at μ = 1000, spacing rule, cycle means, frequency modes, balanced splits, same radar across levels, complete horizon, PW minimum, end-to-end generation | done, all pass |
 | 7 | Smoke run: 10 per combination × 4 levels = 1,400 sequences (~20 s, ~177 MB) | done: missed context pulses 0 / 0.5 / 1 / 2%, same radar across levels, patterns checked in plots |
 | 8 | `dataset_generator/validate_air_defense.py`: collection, metadata, balanced splits, seed formulas, specs reproducible and identical across noise levels, every (or a sample of) sequence regenerated and compared | done; `--full` passes on the smoke collection (1,400 files, ~45 s) |
 | 9 | `dataset_generator/air_defense_io.py`: per-benchmark sizes from `collection.json`, boundary windows, combination → benchmark → overall aggregation | done |
 | 10 | `foundation_models/chronos2/run_air_defense.py`: zero-shot and LoRA SFT over the 5 windows; shared (benchmark-balanced) and specialist adapters; val + test scoring; comparison; val-based context selection; resume | done; tested with a stand-in model (no Chronos weights here) |
-| 11 | `classic_methods/run_air_defense.py`: any classic method on the benchmark | done; rolling median and Kalman run on the smoke data |
+| 11 | `classic_methods/scripts/run_air_defense.py`: any classic method on the benchmark | done; rolling median and Kalman run on the smoke data |
 | 12 | Tests: `test_air_defense_pipeline.py` (I/O, aggregation, validator incl. tampering, classic runner) and `foundation_models/chronos2/test_air_defense.py` (loader agreement, balancing, zero-shot, SFT, resume, dry run) | done, all pass |
 | 13 | Production run: 140,000 sequences (~30 min on 1 worker, ~18 GB), then the validator | to do |
 | 14 | First real Chronos-2 run (needs the Chronos environment; start with `sft --smoke-test`) | to do |
 | 15 | Zero-shot and classic-method baselines | to do |
 | 16 | Fine-tuning: 5 shared + 70 specialist adapters per task, comparison | to do |
+| 17 | Merge with `main` (Bartu's restructuring): own engine and constants, boundary assembly moved into `generate_air_defense.py` (`consecutive_future.py` no longer exists), classic runner on the model registry, scoring helpers in the Chronos runner (`run_zero_shot.py` on `main` does not import), emitter mask in `foundation_models/common/dataset.py` | done; our 59 tests and `main`'s generator, classic and window tests pass |
 
 The generator, validator and classic runner need only numpy, pandas, PyYAML and
 tabulate. The Chronos runner and its test need `torch`; real runs also need
 `chronos-forecasting` and `peft` (`foundation_models/chronos2/requirements.txt`).
-The existing old-benchmark tests that need `chronos-forecasting` were not run here.
+Tests were run with Anaconda's Python (torch, hmmlearn); `chronos-forecasting` is not installed on this machine, so no real Chronos run has been made.
 
 ---
 
@@ -614,4 +626,4 @@ The existing old-benchmark tests that need `chronos-forecasting` were not run he
 
 - `air_defense_radar_parameters.pdf`: typical parameters per radar class (frequency, PRI, PW, duty cycle, PRI and frequency types). The PDF cites the NAWCWD *EW & Radar Systems Engineering Handbook*, Skolnik's *Radar Handbook*, Wiley's *ELINT* and Stimson's *Introduction to Airborne Radar*, and describes its values as typical open-literature values per class, not parameters of any specific system.
 - `pulsar_radar_profiles_final.xlsx`, sheet "Varying profile": PRI shape rules (section 6).
-- Class definitions: commit `c4b49a96e` on `long-seq-1024` (`synthetic_data_generation/radar_generator.py`, `configs/radar_profiles.yaml`).
+- Class definitions: commit `c4b49a96e` on `long-seq-1024` (13 classes); the same class names are in `dataset_generator/radar_parameters.csv` on `main`.

@@ -87,7 +87,7 @@ def test_validator_accepts_then_catches_tampering(collection, tmp_path):
 
 
 def test_classic_runner_reports(collection, tmp_path):
-    from classic_methods import run_air_defense as crun
+    from classic_methods.scripts import run_air_defense as crun
     out = tmp_path / "rm"
     crun.main(["--method", "rolling_median", "--datasets-root", str(collection), "--windows", "128x32", "512x64",
                "--output-dir", str(out)])

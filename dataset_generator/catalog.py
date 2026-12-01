@@ -1,78 +1,77 @@
-"""Names and paths for the complex, single-radar PRI benchmark (no model dependencies)."""
+"""Radar catalog, paths, and error-level constants backed by `radar_parameters.csv`."""
 
+from __future__ import annotations
+
+import csv
+from dataclasses import dataclass
 from pathlib import Path
+from typing import Dict, List, Tuple
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-OLD_COMPLEX_PRI = "old_complex_pri"
-NEW_COMPLEX_PRI = "new_complex_pri"
-SCHEMA_V2 = "consecutive_future_v2"
-COMPLEX_DATASETS_ROOT = PROJECT_ROOT / "datasets" / OLD_COMPLEX_PRI
-NEW_COMPLEX_DATASETS_ROOT = PROJECT_ROOT / "datasets" / NEW_COMPLEX_PRI
+GENERATOR_DIR = Path(__file__).resolve().parent
+RADAR_PARAMS_CSV = GENERATOR_DIR / "radar_parameters.csv"
+CONFIGS_DIR = PROJECT_ROOT / "configs"
+
+SEED = 42
+
+SINGLE_RADAR_ROOT = PROJECT_ROOT / "datasets" / "single_radar"
+SCHEMA_NAME = "consecutive_future"
+
+ERROR_LEVELS: Tuple[str, ...] = ("clean", "error_lv1", "error_lv2", "error_lv3")
 
 
-def family_for_schema(schema: str) -> str:
-    """Public artifact label; the stored schema identifier remains versioned."""
-    return NEW_COMPLEX_PRI if schema == SCHEMA_V2 else OLD_COMPLEX_PRI
-RADAR_TYPES = (
-    "stable", "jitter", "stagger", "dwell_and_switch", "sliding",
-    "sinusoidal", "triangular_sliding", "markov_agile",
+@dataclass(frozen=True)
+class RadarSpec:
+    group: str
+    radar_type: str
+    freq_bounds_mhz: Tuple[float, float]
+    pri_bounds_us: Tuple[float, float]
+    pw_bounds_us: Tuple[float, float]
+    amp_bounds_dbm: Tuple[float, float]
+    aoa_bounds_deg: Tuple[float, float]
+    pri_regimes: Tuple[str, ...]
+    freq_modes: Tuple[str, ...]
+
+
+def load_radar_catalog(csv_path: Path = RADAR_PARAMS_CSV) -> Dict[str, RadarSpec]:
+    """Loads realistic air-defense classes and experimental complex-PRI definitions from CSV."""
+    specs: Dict[str, RadarSpec] = {}
+    with csv_path.open("r", encoding="utf-8", newline="") as f:
+        for row in csv.DictReader(f):
+            rtype = row["radar_type"].strip()
+            specs[rtype] = RadarSpec(
+                group=row["group"].strip(),
+                radar_type=rtype,
+                freq_bounds_mhz=(float(row["freq_min_mhz"]), float(row["freq_max_mhz"])),
+                pri_bounds_us=(float(row["pri_min_us"]), float(row["pri_max_us"])),
+                pw_bounds_us=(float(row["pw_min_us"]), float(row["pw_max_us"])),
+                amp_bounds_dbm=(float(row["amp_min_dbm"]), float(row["amp_max_dbm"])),
+                aoa_bounds_deg=(float(row["aoa_min_deg"]), float(row["aoa_max_deg"])),
+                pri_regimes=tuple(x.strip() for x in row["pri_regimes"].split("|") if x.strip()),
+                freq_modes=tuple(x.strip() for x in row["freq_modes"].split("|") if x.strip()),
+            )
+    return specs
+
+
+RADAR_SPECS: Dict[str, RadarSpec] = load_radar_catalog()
+AIR_DEFENSE_RADAR_TYPES: Tuple[str, ...] = tuple(
+    k for k, v in RADAR_SPECS.items() if v.group == "air_defense"
 )
-AIR_DEFENSE_RADAR_TYPES = (
-    "early_warning",
-    "three_d_air_surveillance",
-    "height_finder",
-    "shorad_search",
-    "track_while_scan",
-    "target_tracking",
-    "multifunction_phased_array",
-    "missile_illuminator",
-    "gun_fire_control",
-    "airborne_fire_control",
-    "active_missile_seeker",
-    "iff_interrogator",
-    "experimental",
+EXPERIMENTAL_RADAR_TYPES: Tuple[str, ...] = tuple(
+    k for k, v in RADAR_SPECS.items() if v.group == "experimental"
 )
-# Old complex-PRI benchmarks (old_complex_pri / new_complex_pri) use all eight levels.
-ERROR_LEVELS = ("clean", *(f"error_lv{i}" for i in range(1, 8)))
+ALL_SINGLE_RADAR_TYPES: Tuple[str, ...] = AIR_DEFENSE_RADAR_TYPES + EXPERIMENTAL_RADAR_TYPES
 
-# Air-defense benchmark (configs/air_defense_*.yaml, AIR_DEFENSE_BENCHMARK.md).
-AIR_DEFENSE = "air_defense"
-AIR_DEFENSE_DATASETS_ROOT = PROJECT_ROOT / "datasets" / AIR_DEFENSE
-AD_ERROR_LEVELS = ("clean", "ad_lv1", "ad_lv2", "ad_lv3")
-AIR_DEFENSE_BENCHMARKS = (
-    "early_warning",
-    "three_d_air_surveillance",
-    "height_finder",
-    "shorad_search",
-    "track_while_scan",
-    "target_tracking",
-    "multifunction_phased_array",
-    "missile_illuminator",
-    "gun_fire_control",
-    "airborne_fire_control",
-    "active_missile_seeker",
-    "iff_interrogator",
-    "experimental_sinusoidal",
-    "experimental_triangular",
-)
-STAGGER_ORDER = (
-    0, 17, 5, 26, 11, 30, 3, 21, 14, 8, 28, 1, 19, 10, 24, 6,
-    31, 15, 4, 23, 12, 27, 2, 18, 9, 29, 16, 7, 25, 13, 22, 20,
-)
+# Minimal compatibility names referenced by downstream model packages
+RADAR_TYPES = ALL_SINGLE_RADAR_TYPES
+NEW_COMPLEX_DATASETS_ROOT = SINGLE_RADAR_ROOT
 
 
-def sinusoidal_repeat_period(period: float) -> int:
-    """Discrete period of the decimal N=p/q: p source samples in reduced form."""
-    from fractions import Fraction
-
-    return Fraction(str(float(period))).numerator
-
-
-def check_dataset_selection(root: Path, profile: str, size: str,
-                            radar_types=RADAR_TYPES, error_levels=ERROR_LEVELS) -> None:
-    """Fail before model loading if a selected condition is missing; never generate data."""
-    missing = [str(root / profile / kind / f"{size}_{level}")
-               for kind in radar_types for level in error_levels
-               if not (root / profile / kind / f"{size}_{level}" / "metadata.yaml").is_file()]
-    if missing:
-        raise FileNotFoundError("Missing selected datasets:\n" + "\n".join(missing))
+def list_radars_by_group(group: str) -> List[str]:
+    if group == "air_defense":
+        return list(AIR_DEFENSE_RADAR_TYPES)
+    if group == "experimental":
+        return list(EXPERIMENTAL_RADAR_TYPES)
+    if group == "all":
+        return list(ALL_SINGLE_RADAR_TYPES)
+    raise ValueError(f"Unknown radar group: {group}")

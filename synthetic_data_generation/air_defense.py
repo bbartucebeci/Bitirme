@@ -25,6 +25,19 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 PROFILES_PATH = PROJECT_ROOT / "configs" / "air_defense_radar_profiles.yaml"
 NOISE_LEVELS_PATH = PROJECT_ROOT / "configs" / "air_defense_error_levels.yaml"
 
+# Dataset family of this benchmark. It is separate from the CSV-driven
+# datasets/single_radar/ collection of dataset_generator/generate_datasets.py.
+FAMILY = "air_defense_benchmark"
+DATASETS_ROOT = PROJECT_ROOT / "datasets" / FAMILY
+SCHEMA_VERSION = "consecutive_future"      # same CSV schema as dataset_generator/sequence_io.py
+DEFAULT_SEED = 42                          # repository convention (dataset_generator.catalog.SEED, AGENTS.md)
+AD_ERROR_LEVELS = ("clean", "ad_lv1", "ad_lv2", "ad_lv3")
+
+
+def emitter_label(benchmark: str) -> str:
+    """Radar_ID of the emitter pulses, R_<BENCHMARK> as for the other air-defense data."""
+    return f"R_{benchmark.upper()}"
+
 PRI_PATTERNS = ("stable", "jitter", "stagger", "dwell_and_switch", "sliding",
                 "sinusoidal", "triangular_sliding")
 FREQ_MODES = ("constant", "hopping", "agility")

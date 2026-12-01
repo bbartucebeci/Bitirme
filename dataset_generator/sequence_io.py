@@ -1,66 +1,93 @@
-"""Single-copy sequence storage and explicit forecast-boundary contracts; no torch."""
-from pathlib import Path
+"""Single-copy sequence CSV reader and forecast-boundary window helpers."""
 
+from __future__ import annotations
+
+from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from dataset_generator.catalog import SCHEMA_V2
-SOURCE_COLUMNS = ["source_pulse_id", "poi_keep", "global_keep", "observed_keep", "sequence_index", "segment"]
+SOURCE_COLUMNS = [
+    "source_pulse_id",
+    "poi_keep",
+    "global_keep",
+    "observed_keep",
+    "sequence_index",
+    "segment",
+]
 
 
 def read_sequence_frame(path: Path) -> pd.DataFrame:
-    """Project the stored source stream into anchor + observed context + full future.
-
-    Ordinary v1 sequence CSVs pass through. Audit-only rows/masks never become
-    forecast features. All channels are selected using one shared row index.
-    """
+    """Reads a single sequence CSV, projecting observed context + consecutive future when trace columns exist."""
     frame = pd.read_csv(path)
     if "sequence_index" not in frame:
         return frame
-    if set(SOURCE_COLUMNS) - set(frame):
-        raise ValueError(f"{path}: incomplete source-stream schema")
-    if not np.array_equal(frame.source_pulse_id.to_numpy(), np.arange(len(frame))):
-        raise ValueError(f"{path}: stored source IDs are not consecutive")
-    if any(frame[field].dtype!=bool for field in ("poi_keep","global_keep","observed_keep")):
+
+    missing = set(SOURCE_COLUMNS) - set(frame.columns)
+    if missing:
+        raise ValueError(f"{path}: incomplete source-stream schema (missing {sorted(missing)})")
+    if any(frame[field].dtype != bool for field in ("poi_keep", "global_keep", "observed_keep")):
         raise ValueError(f"{path}: loss masks must be boolean")
-    if not np.array_equal(frame.observed_keep,frame.poi_keep & frame.global_keep):
-        raise ValueError(f"{path}: inconsistent loss masks")
+
+    emitter_rows = frame.loc[frame.source_pulse_id >= 0]
+    if not np.array_equal(emitter_rows.source_pulse_id.to_numpy(), np.arange(len(emitter_rows))):
+        raise ValueError(f"{path}: stored emitter source IDs are not consecutive")
+    if not np.array_equal(emitter_rows.observed_keep, emitter_rows.poi_keep & emitter_rows.global_keep):
+        raise ValueError(f"{path}: inconsistent emitter loss masks")
+    clutter_rows = frame.loc[frame.source_pulse_id < 0]
+    if len(clutter_rows) > 0 and (
+        bool((clutter_rows.source_pulse_id != -1).any())
+        or bool(clutter_rows.poi_keep.any())
+        or bool(clutter_rows.global_keep.any())
+        or not bool(clutter_rows.observed_keep.all())
+    ):
+        raise ValueError(f"{path}: invalid clutter row source masks")
+
     frame = frame.loc[frame.sequence_index >= 0].sort_values("sequence_index").reset_index(drop=True)
     if not np.array_equal(frame.sequence_index.to_numpy(), np.arange(len(frame))):
         raise ValueError(f"{path}: selected sequence indices are not contiguous")
     if not np.array_equal(frame.pulse_index.to_numpy(), frame.sequence_index.to_numpy()):
         raise ValueError(f"{path}: pulse_index differs from sequence_index")
-    contexts=frame.loc[frame.segment.eq("context")]
-    future=frame.loc[frame.segment.eq("horizon")]
-    if len(contexts)==0 or len(future)==0 or frame.segment.iloc[0]!="anchor":
+
+    contexts = frame.loc[frame.segment.eq("context")]
+    future = frame.loc[frame.segment.eq("horizon")]
+    if len(contexts) == 0 or len(future) == 0 or frame.segment.iloc[0] != "anchor":
         raise ValueError(f"{path}: incomplete context/horizon segments")
-    expected_segments=["anchor"]+["context"]*len(contexts)+["horizon"]*len(future)
-    if frame.segment.tolist()!=expected_segments or not contexts.observed_keep.all():
+
+    expected_segments = ["anchor"] + ["context"] * len(contexts) + ["horizon"] * len(future)
+    if frame.segment.tolist() != expected_segments or not contexts.observed_keep.all():
         raise ValueError(f"{path}: invalid observed context segments")
-    ids=contexts.source_pulse_id.iloc[-1]+np.arange(1,len(future)+1)
-    if not np.array_equal(future.source_pulse_id,ids):
+
+    ctx_emitter_ids = contexts.loc[contexts.source_pulse_id >= 0, "source_pulse_id"]
+    if len(ctx_emitter_ids) == 0 or bool((future.source_pulse_id < 0).any()):
+        raise ValueError(f"{path}: horizon must contain genuine emitter pulses")
+    expected_future_ids = int(ctx_emitter_ids.iloc[-1]) + np.arange(1, len(future) + 1)
+    if not np.array_equal(future.source_pulse_id, expected_future_ids):
         raise ValueError(f"{path}: future does not continue the source stream")
     return frame
 
 
 def is_boundary_dataset(metadata: dict) -> bool:
-    return metadata.get("schema_version") == SCHEMA_V2
+    return bool(metadata.get("target_policy") == "consecutive_source_pulses" or "context_intervals" in metadata)
 
 
-def boundary_start(metadata: dict, length: int, horizon: int, mode: str) -> int:
+def boundary_start(metadata: dict, length: int, horizon: int, mode: str = "boundary") -> int:
     if not is_boundary_dataset(metadata):
-        raise ValueError("Explicit boundary mode requires a consecutive_future_v2 dataset")
+        raise ValueError("Boundary windowing requires context_intervals metadata")
     if mode != "boundary":
-        raise ValueError("consecutive_future_v2 requires --window-mode boundary; first/random/tail can move the target")
+        raise ValueError("Boundary dataset requires --window-mode boundary")
     context = int(metadata["context_intervals"])
-    if not 0 < length <= context or not 0 < horizon <= int(metadata["max_horizon"]):
-        raise ValueError(f"Requested L={length}, H={horizon} exceeds stored context/horizon budgets")
+    max_horizon = int(metadata["max_horizon"])
+    if not 0 < length <= context or not 0 < horizon <= max_horizon:
+        raise ValueError(f"Requested L={length}, H={horizon} exceeds stored limits ({context}, {max_horizon})")
     return context - length
 
 
 def reject_legacy_window_loader(dataset_dir: Path) -> None:
-    """Do not let old first-window evaluators silently score the context as future."""
+    """Guards against scoring context pulses as horizon on consecutive-future datasets."""
     import yaml
-    metadata_path = Path(dataset_dir)/"metadata.yaml"
-    if metadata_path.is_file() and is_boundary_dataset(yaml.safe_load(metadata_path.read_text(encoding="utf-8"))):
-        raise ValueError("This legacy first-window loader does not support consecutive_future_v2; use load_split(window_mode='boundary')")
+
+    meta_path = Path(dataset_dir) / "metadata.yaml"
+    if meta_path.is_file():
+        meta = yaml.safe_load(meta_path.read_text(encoding="utf-8")) or {}
+        if is_boundary_dataset(meta):
+            raise ValueError("Use boundary windowing for consecutive-future datasets")

@@ -14,7 +14,7 @@ Checks (AIR_DEFENSE_BENCHMARK.md, sections 3-10):
   segments, consecutive horizon, PRI > 0, PW >= minimum, recorded TOA reversals).
 
 Example:
-    python -B -m dataset_generator.validate_air_defense datasets/air_defense/smoke/C512_H64
+    python -B -m dataset_generator.validate_air_defense datasets/air_defense_benchmark/smoke/C512_H64
 """
 from __future__ import annotations
 
@@ -63,7 +63,7 @@ def check_structure(raw: pd.DataFrame, record, metadata: dict, min_pw: float, pa
     future = frame.iloc[context + 1:]
     require((future.segment == "horizon").all() and (np.diff(future.source_pulse_id) == 1).all(),
             f"{path}: horizon is not the next consecutive source pulses")
-    require((raw.Radar_ID == "R_SINGLE").all(), f"{path}: unexpected Radar_ID")
+    require((raw.Radar_ID == ad.emitter_label(metadata["radar_type"])).all(), f"{path}: unexpected Radar_ID")
     numeric = raw[["TOA", "PRI", "Frequency", "PW", "Amplitude", "AOA", "Measured_Delta_TOA"]].to_numpy()
     require(np.isfinite(numeric).all(), f"{path}: non-finite values")
     require((raw.PRI > 0).all() and (raw.PW >= min_pw - 1e-12).all(), f"{path}: PRI/PW out of range")

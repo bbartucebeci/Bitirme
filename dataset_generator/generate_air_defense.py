@@ -3,8 +3,8 @@
 
 14 benchmarks x their (PRI pattern, frequency mode) combinations x 4 noise levels.
 Each sequence stores 1 anchor + 512 observed context intervals + 64 consecutive
-horizon pulses, in the same consecutive_future_v2 CSV format as new_complex_pri,
-so the existing readers (sequence_io.read_sequence_frame, boundary windows) apply.
+horizon pulses, in the repository's consecutive-future CSV format (dataset_generator/sequence_io.py),
+so read_sequence_frame and boundary windows apply unchanged.
 
 Reproducibility:
 - radar seed = crc32(seed | benchmark | combination | split | index). It excludes
@@ -35,23 +35,67 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from dataset_generator.catalog import AIR_DEFENSE, AIR_DEFENSE_DATASETS_ROOT, SCHEMA_V2
-from dataset_generator.consecutive_future import assemble_source_stream
 from dataset_generator.sequence_io import SOURCE_COLUMNS
 from synthetic_data_generation import air_defense as ad
 
+AIR_DEFENSE = ad.FAMILY
+AIR_DEFENSE_DATASETS_ROOT = ad.DATASETS_ROOT
+SCHEMA_V2 = ad.SCHEMA_VERSION
 OUTPUT_COLUMNS = [
     "Radar_ID", "TOA", "PRI", "Frequency", "PW", "Amplitude", "AOA",
     "Measured_Delta_TOA", "sequence_id", "pulse_index", "radar_type", "error_level",
 ]
 SPLITS = ("train", "val", "test")
-DEFAULT_SEED = 20261201
+DEFAULT_SEED = ad.DEFAULT_SEED
 UNITS = {"TOA": "microseconds", "PRI": "microseconds", "Frequency": "MHz",
          "PW": "microseconds", "Amplitude": "dBm", "AOA": "degrees"}
 
 
 def crc(text: str) -> int:
     return zlib.crc32(text.encode("utf-8"))
+
+
+def assemble_source_stream(source: pd.DataFrame, poi_keep, global_keep,
+                           context_intervals: int, max_horizon: int) -> pd.DataFrame:
+    """Keep each PDW once; sequence_index marks the model-facing rows.
+
+    Anchor + the first `context_intervals` kept pulses form the context. The horizon
+    is the next `max_horizon` consecutive source pulses whatever their masks. Missed
+    context pulses stay in the file as audit rows (sequence_index = -1). This is the
+    consecutive-future layout read by dataset_generator.sequence_io.read_sequence_frame.
+    """
+    if min(context_intervals, max_horizon) <= 0:
+        raise ValueError("Context and horizon must be positive")
+    source = source.reset_index(drop=True)
+    if not np.array_equal(source.source_pulse_id, np.arange(len(source))):
+        raise ValueError("Complete source IDs must be consecutive before assembly")
+    poi_keep, global_keep = np.asarray(poi_keep, dtype=bool), np.asarray(global_keep, dtype=bool)
+    if poi_keep.shape != (len(source),) or global_keep.shape != (len(source),):
+        raise ValueError("Loss masks must select whole source rows")
+    observed = poi_keep & global_keep
+    retained = np.flatnonzero(observed)[:context_intervals + 1]
+    if len(retained) != context_intervals + 1:
+        raise ValueError("Insufficient observed context pulses")
+    boundary = int(retained[-1])
+    if boundary + max_horizon >= len(source):
+        raise ValueError("Insufficient consecutive source future")
+    end = boundary + max_horizon + 1
+    output = source.iloc[:end].copy()
+    selected = np.r_[retained, np.arange(boundary + 1, end)]
+    output["poi_keep"] = poi_keep[:end]
+    output["global_keep"] = global_keep[:end]
+    output["observed_keep"] = observed[:end]
+    output["sequence_index"] = -1
+    output["segment"] = "missed_context"
+    output.loc[selected, "sequence_index"] = np.arange(len(selected))
+    output.loc[retained, "segment"] = "context"
+    output.loc[retained[0], "segment"] = "anchor"
+    output.loc[boundary + 1:, "segment"] = "horizon"
+    output["pulse_index"] = output.sequence_index
+    # Selected rows hold observed intervals; audit rows keep their source deltas.
+    output["Measured_Delta_TOA"] = output.TOA.diff().fillna(0.)
+    output.loc[selected, "Measured_Delta_TOA"] = np.r_[0., np.diff(output.loc[selected, "TOA"])]
+    return output
 
 
 def split_counts(per_combination: int, fractions: Dict[str, float]) -> Dict[str, int]:
@@ -98,8 +142,7 @@ def build_sequence(record: Dict[str, Any], benchmark: str, level_name: str, nois
                    context: int, horizon: int, budget: int, min_pw: float):
     noise_seed = crc(f"{record['radar_seed']}|{level_name}")
     loss_seed = crc(f"{noise_seed}|loss_v2")
-    # "R_SINGLE" is the emitter label every loader uses to build its target mask.
-    source = ad.source_stream(record["spec"], budget, radar_id="R_SINGLE")
+    source = ad.source_stream(record["spec"], budget, radar_id=ad.emitter_label(benchmark))
     measured = ad.measure_stream(source, noise, np.random.default_rng(noise_seed), min_pw=min_pw)
     measured["source_pulse_id"] = np.arange(budget, dtype=int)
     # Same draw layout as new_complex_pri: column 0 = POI, column 1 = global drop (disabled).
@@ -211,7 +254,7 @@ def sha256(path: Path) -> str:
 def main(argv: Optional[List[str]] = None) -> None:
     parser = argparse.ArgumentParser(description="Generate the air-defense radar benchmark.")
     parser.add_argument("--output-dir", type=Path, default=None,
-                        help="Fresh root (default: datasets/air_defense/<smoke|production>/C<context>_H<horizon>)")
+                        help="Fresh root (default: datasets/air_defense_benchmark/<smoke|production>/C<context>_H<horizon>)")
     parser.add_argument("--smoke-test", action="store_true", help="10 sequences per combination")
     parser.add_argument("--sequences-per-combination", type=int, default=None)
     parser.add_argument("--benchmarks", nargs="+", default=None, help="Default: all 14")
@@ -251,7 +294,7 @@ def main(argv: Optional[List[str]] = None) -> None:
         "profiles": ["varying"], "radar_types": benchmarks, "error_levels": levels,
         "expected_conditions": len(benchmarks) * len(levels), "completed_conditions": [],
         "code_sha256": {rel: sha256(PROJECT_ROOT / rel) for rel in (
-            "dataset_generator/generate_air_defense.py", "dataset_generator/consecutive_future.py",
+            "dataset_generator/generate_air_defense.py",
             "dataset_generator/sequence_io.py", "synthetic_data_generation/air_defense.py")},
         "config_sha256": {"profiles": sha256(args.profiles), "noise_levels": sha256(args.noise_config)},
     }

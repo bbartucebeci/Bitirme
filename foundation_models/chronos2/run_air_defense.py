@@ -18,8 +18,8 @@ size of the largest one, so each benchmark gets the same share of training sampl
 (and of the validation loss).
 
 Examples
-  python -B -m foundation_models.chronos2.run_air_defense zero-shot --datasets-root datasets/air_defense/production/C512_H64
-  python -B -m foundation_models.chronos2.run_air_defense sft --datasets-root datasets/air_defense/production/C512_H64 --dry-run
+  python -B -m foundation_models.chronos2.run_air_defense zero-shot --datasets-root datasets/air_defense_benchmark/production/C512_H64
+  python -B -m foundation_models.chronos2.run_air_defense sft --datasets-root datasets/air_defense_benchmark/production/C512_H64 --dry-run
 """
 from __future__ import annotations
 
@@ -38,7 +38,8 @@ import numpy as np
 import pandas as pd
 
 from dataset_generator import air_defense_io as adio
-from dataset_generator.catalog import AIR_DEFENSE, PROJECT_ROOT
+from dataset_generator.catalog import PROJECT_ROOT, SEED
+from synthetic_data_generation.air_defense import FAMILY as AIR_DEFENSE
 
 TASKS = ("PRI", "Frequency", "multivariate")
 MODEL_ID = "amazon/chronos-2"
@@ -63,6 +64,33 @@ def window_tag(length: int, horizon: int) -> str:
     return f"L{length}_H{horizon}"
 
 
+def score_prediction(task: str, prediction, window) -> dict | None:
+    """Per-sequence scores; same definitions as the earlier Chronos runner (run_zero_shot.py)."""
+    from foundation_models.common.metrics import score_single, score_window
+    if task != "multivariate":
+        return score_single(prediction[0], window.target[0], window.emitter_mask, task, unrounded=True)
+    result = score_window(prediction, window.target, window.emitter_mask)
+    if result is None:
+        return None
+    wanted = {"valid_pulses_evaluated", "mae_pri", "rmse_pri", "hit_rate_pri",
+              "mae_frequency", "rmse_frequency", "hit_rate_frequency"}
+    return {key: value for key, value in result.items() if key in wanted}
+
+
+def plot_forecast(path: Path, example: dict, task: str, title: str) -> None:
+    from foundation_models.common.dataset import CHANNELS
+    from foundation_models.common.plotting import save_forecast_plot, save_multivariate_forecast_plot
+    context, target, prediction = (np.asarray(example[key]) for key in ("context", "target", "prediction"))
+    if task == "multivariate":
+        indices = [CHANNELS.index("PRI"), CHANNELS.index("Frequency")]
+        save_multivariate_forecast_plot(path, title, context[indices], target[indices], prediction[indices],
+                                        tolerances=[10., 2.], param_names=["PRI", "Frequency"], units=["µs", "MHz"])
+    else:
+        save_forecast_plot(path, title, context[0], target[0], prediction[0],
+                           tolerance=10. if task == "PRI" else 2., param_label=task,
+                           unit="µs" if task == "PRI" else "MHz")
+
+
 def input_fingerprint(conds: Sequence[adio.Condition], root: Path) -> dict:
     """Hashes that must not change between a run and its resume."""
     return {"collection": sha256(root / "collection.json"),
@@ -77,7 +105,6 @@ def score_split(pipeline, cond: adio.Condition, split: str, task: str, length: i
                 limit_per_combination: Optional[int], batch_size: int, plot_path: Optional[Path]) -> pd.DataFrame:
     """Per-sequence scores of one condition and split, with combination columns attached."""
     from foundation_models.chronos2.adapter import predict_median
-    from foundation_models.chronos2.run_zero_shot import plot_forecast, score_prediction
     from foundation_models.common.dataset import load_split
 
     combos = len(adio.read_metadata(cond.folder)["combinations"])
@@ -322,7 +349,7 @@ def build_parser() -> argparse.ArgumentParser:
     sft.add_argument("--lr", type=float, default=1e-5)
     sft.add_argument("--lora-r", type=int, default=16)
     sft.add_argument("--lora-alpha", type=int, default=32)
-    sft.add_argument("--seed", type=int, default=20261020)
+    sft.add_argument("--seed", type=int, default=SEED)
     sft.add_argument("--smoke-test", action="store_true",
                      help="2/1/2 train/val/test sequences per combination and 2 steps per adapter")
     cmp_ = sub.add_parser("compare", help="Rebuild comparison tables of an SFT run")
