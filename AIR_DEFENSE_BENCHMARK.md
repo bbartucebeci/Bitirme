@@ -6,6 +6,12 @@ data and real Chronos runs not done yet** (see the [checklist](#13-implementatio
 This document records every decision taken so far, so that dataset generation,
 evaluation and fine-tuning all follow the same rules.
 
+The code is on the `air-defense-benchmark` branch, which starts from `long-seq-1024`
+and is not merged into it yet. Four existing files were changed (all other files are
+new): `synthetic_data_generation/radar_generator.py`, `dataset_generator/catalog.py`,
+`dataset_generator/test_air_defense_radars.py` and `configs/error_levels.yaml`
+([section 2.2](#22-compared-with-the-air-defense-generator-on-long-seq-1024-commit-c4b49a96e)).
+
 Quick start (from the repository root). `$root` is the generated collection:
 
 ```powershell
@@ -119,6 +125,15 @@ Changed:
 | Dataset generation | only a helper function; the `generate_datasets` command could not build these classes | new `dataset_generator/generate_air_defense.py`, which reuses the consecutive-future assembly (`assemble_source_stream`), so files have the same format as `new_complex_pri` |
 | Recorded metadata | none | PRI pattern, frequency mode and every drawn value, per sequence |
 
+Changes to existing files:
+
+| File | Change |
+|---|---|
+| `synthetic_data_generation/radar_generator.py` | The 13 `...Radar` classes keep their names and attributes (`PRI_REGIMES`, `FREQ_MODES`, `base_pri`, `pri_regime`, …) but take every range and rule from `configs/air_defense_radar_profiles.yaml` via `synthetic_data_generation/air_defense.py`. The hard-coded PRI rules were removed. |
+| `dataset_generator/catalog.py` | `ERROR_LEVELS` back to the 8 old levels; new `AD_ERROR_LEVELS`, `AIR_DEFENSE_BENCHMARKS`, `AIR_DEFENSE_DATASETS_ROOT`. |
+| `configs/error_levels.yaml` | `error_lv4`–`error_lv7` restored (see section 4). |
+| `dataset_generator/test_air_defense_radars.py` | The two original tests kept; new tests added. |
+
 ---
 
 ## 3. Sequence format and evaluation windows
@@ -178,6 +193,16 @@ File: [`configs/air_defense_error_levels.yaml`](configs/air_defense_error_levels
 
 Measured pulse width is clipped at a minimum of 0.01 µs, so it is never zero or
 negative.
+
+**Why the old levels are still in `configs/error_levels.yaml`.** That file belongs to
+the previous `new_complex_pri` benchmark: the datasets already generated and every
+result so far use `clean` and `error_lv1`–`error_lv7`. The air-defense benchmark does
+not read it. Commit `c4b49a96e` had deleted `error_lv4`–`error_lv7` there, which made the
+old generator refuse its own config, made old scripts silently skip half the
+conditions, and broke most old tests; they are restored so the old benchmark stays
+reproducible. The new levels have their own names because their values differ (for
+example `ad_lv2` has 300 ns TOA noise, the old `error_lv2` 500 ns). Removing the old
+levels is fine once the team decides the old benchmark is finished.
 
 ---
 
@@ -407,7 +432,7 @@ For benchmark B, combination c, split s and index k:
 3. **Source pulses.** 860 noise-free source pulses (enough for 513 kept context pulses at 2% loss plus 64 horizon pulses, with margin). The count is the same at every noise level, so the source stream is identical. TOA[0] = 0 and PRI[n] = TOA[n] − TOA[n−1]. Transmitter clock error is zero for these classes (as for the other source-law radars).
 4. **Noise seed** = crc32(radar seed | noise level). Apply measurement noise to every pulse (TOA, frequency, PW clipped at 0.01 µs, amplitude, AOA with drift).
 5. **Loss seed** = crc32(noise seed | `loss_v2`). Draw the missing-pulse mask (same draw layout as `new_complex_pri`; the global-drop column keeps every pulse). The anchor plus the first 512 kept intervals form the context; the next 64 consecutive source pulses form the horizon, whatever their mask.
-6. **Save** one CSV per sequence (same columns as `new_complex_pri`). `generation.csv` records the split, combination, PRI pattern, frequency mode, the three seeds, every drawn value (μ, s, r, K, number of levels, d, R, N, φ, f0, start channel, PW, duty, amplitude, AOA, smallest level gap), the full radar spec as JSON, the number of missed context pulses and the number of reversed TOAs. `metadata.yaml` per dataset and `collection.json` per run record the sizes, C = 512, H = 64, the seed, the combinations and the config and code hashes.
+6. **Save** one CSV per sequence (same columns as `new_complex_pri`; every pulse has `Radar_ID = R_SINGLE`, the emitter label the loaders use for their target mask). `generation.csv` records the split, combination, PRI pattern, frequency mode, the three seeds, every drawn value (μ, s, r, K, number of levels, d, R, N, φ, f0, start channel, PW, duty, amplitude, AOA, smallest level gap), the full radar spec as JSON, the number of missed context pulses and the number of reversed TOAs. `metadata.yaml` per dataset and `collection.json` per run record the sizes, C = 512, H = 64, the seed, the combinations and the config and code hashes.
 
 **Reversed TOAs.** Pulse order is the source order and is never re-sorted. When the PRI is only a few µs and the TOA noise is 1 µs (ad_lv3), a measured TOA can occasionally come before the previous one, giving a negative Measured_Delta_TOA. In the smoke run this happened twice in one `missile_illuminator` sequence at ad_lv3 and nowhere else. The count per sequence is in `generation.csv` (`toa_reversals`).
 
