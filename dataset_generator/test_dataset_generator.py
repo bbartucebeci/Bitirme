@@ -15,7 +15,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from classic_methods.common import evaluate_method_on_datasets
+from classic_methods.common import evaluate_method_on_datasets, extract_emitter_mask
 from classic_methods.models import get_model_registry
 from dataset_generator.catalog import (
     AIR_DEFENSE_RADAR_TYPES,
@@ -31,6 +31,7 @@ from dataset_generator.generate_datasets import (
 )
 from dataset_generator.sequence_io import read_sequence_frame
 from dataset_generator.validate_datasets import validate_tree
+from dataset_generator.visualize_datasets import visualize_tree
 
 
 def test_catalog_separation_and_error_levels():
@@ -55,7 +56,11 @@ def test_seed42_reproducibility_and_contiguous_horizon():
 
         horizon = df1[df1["segment"] == "horizon"]
         assert len(horizon) == 16
+        assert bool(extract_emitter_mask(horizon).all())
         assert np.array_equal(np.diff(horizon["source_pulse_id"].to_numpy()), np.ones(15, dtype=int))
+        if rtype == "missile_illuminator":
+            ctx_clutter = df1[df1["source_pulse_id"] < 0]
+            assert len(ctx_clutter) > 0 and bool((~extract_emitter_mask(ctx_clutter)).all())
 
 
 def test_end_to_end_build_validate_and_classic_ingest():
@@ -99,6 +104,20 @@ def test_end_to_end_build_validate_and_classic_ingest():
         )
         assert len(df_metrics) == 2
         assert set(df_metrics["radar_type"]) == {"early_warning", "sinusoidal"}
+
+        # Verify visualization gallery generator
+        gal_dir = Path(tmp) / "gallery"
+        gal_summary = visualize_tree(
+            datasets_root=root,
+            output_dir=gal_dir,
+            group="all",
+            error_level="error_lv2",
+            num_seqs=3,
+            tail_context=32,
+            seed=SEED,
+        )
+        assert gal_summary["figures_created"] >= 2
+        assert (gal_dir / "selection.json").is_file()
 
 
 def main():

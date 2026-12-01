@@ -29,7 +29,16 @@ def validate_sequence_file(path: Path, metadata: Dict[str, Any], record: pd.Seri
     expected_cols = OUTPUT_COLUMNS + SOURCE_COLUMNS
     require(list(raw.columns) == expected_cols, f"{path}: unexpected columns {list(raw.columns)}")
     require(len(raw) == int(record["source_rows"]), f"{path}: row count mismatch")
-    require(bool(extract_emitter_mask(frame).all()), f"{path}: non-emitter pulses leaked into projected stream")
+
+    emitter_raw = raw.loc[raw["source_pulse_id"] >= 0]
+    clutter_raw = raw.loc[raw["source_pulse_id"] < 0]
+    require(bool(extract_emitter_mask(emitter_raw).all()), f"{path}: emitter rows carry clutter Radar_ID")
+    if len(clutter_raw) > 0:
+        require(bool((~extract_emitter_mask(clutter_raw)).all()), f"{path}: clutter rows carry emitter Radar_ID")
+        require(bool((clutter_raw["PRI"] == 0.0).all()), f"{path}: clutter rows must have PRI == 0.0")
+
+    future = frame.loc[frame["segment"] == "horizon"]
+    require(bool(extract_emitter_mask(future).all()), f"{path}: non-emitter pulses leaked into horizon")
 
     context = int(metadata["context_intervals"])
     horizon = int(metadata["max_horizon"])
@@ -38,7 +47,7 @@ def validate_sequence_file(path: Path, metadata: Dict[str, Any], record: pd.Seri
     numeric = raw[["TOA", "PRI", "Frequency", "PW", "Amplitude", "AOA", "Measured_Delta_TOA"]]
     require(bool(np.isfinite(numeric.to_numpy()).all()), f"{path}: non-finite PDW values")
     require(bool((np.diff(raw["TOA"]) > 0).all()), f"{path}: TOA is not strictly increasing")
-    require(bool((raw["PRI"] > 0).all() and (raw["PW"] > 0).all()), f"{path}: PRI/PW must be positive")
+    require(bool((emitter_raw["PRI"] > 0).all() and (raw["PW"] > 0).all()), f"{path}: emitter PRI and all PW must be positive")
     require(bool(raw["AOA"].between(0.0, 360.0, inclusive="left").all()), f"{path}: AOA out of [0, 360)")
 
 

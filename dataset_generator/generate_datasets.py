@@ -18,8 +18,10 @@ Usage:
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ProcessPoolExecutor, as_completed
 from datetime import datetime, timezone
 import json
+import os
 from pathlib import Path
 import sys
 import zlib
@@ -136,14 +138,89 @@ def _build_radar_from_spec(spec: RadarSpec, rng: np.random.Generator) -> Tuple[A
     return radar, info
 
 
+def _build_clutter_rows(
+    obs_context: pd.DataFrame,
+    anchor_toa: float,
+    max_ctx_toa: float,
+    radar: AirDefenseRadar,
+    spec: RadarSpec,
+    error_config: Dict[str, Any],
+    clutter_rng: np.random.Generator,
+) -> pd.DataFrame:
+    """Generates multipath echoes and uncorrelated NOISE false alarms strictly inside the context span."""
+    rows: List[pd.DataFrame] = []
+    multipath_prob = float(error_config.get("multipath_prob", 0.0))
+    false_prob = float(error_config.get("false_pulse_prob", 0.0))
+    freq_noise_std = float(error_config.get("freq_noise_std", 0.0))
+    lo_toa, hi_toa = anchor_toa + 1e-2, max_ctx_toa - 1e-2
+
+    if hi_toa > lo_toa and multipath_prob > 0 and len(obs_context) > 0:
+        echo_mask = clutter_rng.random(len(obs_context)) < multipath_prob
+        n_echoes = int(np.sum(echo_mask))
+        if n_echoes > 0:
+            base = obs_context.loc[echo_mask]
+            delay_mean = min(2.0, 0.4 * radar.base_pri)
+            delay_std = min(0.5, 0.15 * radar.base_pri)
+            delays = np.abs(clutter_rng.normal(delay_mean, max(1e-3, delay_std), n_echoes)) + 0.05
+            echo_toas = np.clip(base["TOA"].to_numpy() + delays, lo_toa, hi_toa)
+            rows.append(
+                pd.DataFrame(
+                    {
+                        "Radar_ID": f"{radar.radar_id}_ECHO",
+                        "TOA": echo_toas,
+                        "PRI": 0.0,
+                        "Frequency": base["Frequency"].to_numpy() + clutter_rng.normal(0.0, freq_noise_std, n_echoes),
+                        "PW": np.maximum(0.01, base["PW"].to_numpy() + clutter_rng.normal(0.0, 0.05, n_echoes)),
+                        "Amplitude": base["Amplitude"].to_numpy() - clutter_rng.uniform(5.0, 15.0, n_echoes),
+                        "AOA": clutter_rng.uniform(0.0, 360.0, n_echoes),
+                        "source_pulse_id": -1,
+                        "poi_keep": False,
+                        "global_keep": False,
+                        "observed_keep": True,
+                        "segment": "context",
+                    }
+                )
+            )
+
+    if hi_toa > lo_toa and false_prob > 0 and len(obs_context) > 0:
+        n_false = int(clutter_rng.binomial(len(obs_context), min(0.5, false_prob)))
+        if n_false > 0:
+            pw_lo = max(0.05, float(spec.pw_bounds_us[0]))
+            pw_hi = max(pw_lo + 0.05, min(10.0, 0.45 * radar.base_pri))
+            rows.append(
+                pd.DataFrame(
+                    {
+                        "Radar_ID": "NOISE",
+                        "TOA": clutter_rng.uniform(lo_toa, hi_toa, n_false),
+                        "PRI": 0.0,
+                        "Frequency": clutter_rng.uniform(*spec.freq_bounds_mhz, n_false),
+                        "PW": clutter_rng.uniform(pw_lo, pw_hi, n_false),
+                        "Amplitude": clutter_rng.uniform(-90.0, -50.0, n_false),
+                        "AOA": clutter_rng.uniform(0.0, 360.0, n_false),
+                        "source_pulse_id": -1,
+                        "poi_keep": False,
+                        "global_keep": False,
+                        "observed_keep": True,
+                        "segment": "context",
+                    }
+                )
+            )
+
+    return pd.concat(rows, ignore_index=True) if rows else pd.DataFrame()
+
+
 def assemble_source_stream(
     source: pd.DataFrame,
     poi_keep: np.ndarray,
     global_keep: np.ndarray,
     context_intervals: int,
     max_horizon: int,
+    radar: Optional[AirDefenseRadar] = None,
+    spec: Optional[RadarSpec] = None,
+    error_config: Optional[Dict[str, Any]] = None,
+    clutter_rng: Optional[np.random.Generator] = None,
 ) -> pd.DataFrame:
-    """Packs observed context intervals + contiguous future source pulses into one CSV frame."""
+    """Packs observed context intervals (including clutter) + contiguous future source pulses into one CSV frame."""
     if min(context_intervals, max_horizon) <= 0:
         raise ValueError("Context and horizon must be positive")
     source = source.reset_index(drop=True)
@@ -157,26 +234,84 @@ def assemble_source_stream(
     if len(retained) != context_intervals + 1:
         raise ValueError("Insufficient observed context pulses")
 
-    boundary = int(retained[-1])
-    if boundary + max_horizon >= len(source):
+    max_boundary = int(retained[-1])
+    if max_boundary + max_horizon >= len(source):
         raise ValueError("Insufficient consecutive future source pulses")
 
-    end = boundary + max_horizon + 1
-    output = source.iloc[:end].copy()
-    selected = np.r_[retained, np.arange(boundary + 1, end)]
+    emitter_sub = source.iloc[: max_boundary + 1].copy()
+    emitter_sub["poi_keep"] = poi_keep[: max_boundary + 1]
+    emitter_sub["global_keep"] = global_keep[: max_boundary + 1]
+    emitter_sub["observed_keep"] = observed[: max_boundary + 1]
+    emitter_sub["segment"] = np.where(emitter_sub["observed_keep"], "context", "missed_context")
+    emitter_sub.loc[int(retained[0]), "segment"] = "anchor"
 
-    output["poi_keep"] = poi_keep[:end]
-    output["global_keep"] = global_keep[:end]
-    output["observed_keep"] = observed[:end]
+    clutter_df = pd.DataFrame()
+    if radar is not None and spec is not None and error_config and clutter_rng is not None:
+        interior_obs = emitter_sub.loc[
+            emitter_sub["observed_keep"] & (emitter_sub.index > int(retained[0])) & (emitter_sub.index < max_boundary)
+        ]
+        clutter_df = _build_clutter_rows(
+            obs_context=interior_obs,
+            anchor_toa=float(emitter_sub.loc[int(retained[0]), "TOA"]),
+            max_ctx_toa=float(emitter_sub.loc[max_boundary, "TOA"]),
+            radar=radar,
+            spec=spec,
+            error_config=error_config,
+            clutter_rng=clutter_rng,
+        )
+
+    if len(clutter_df) > 0:
+        combined = pd.concat([emitter_sub, clutter_df], ignore_index=True).sort_values("TOA", kind="mergesort").reset_index(drop=True)
+        obs_pos = np.flatnonzero(combined["observed_keep"].to_numpy())
+        ctx_end_row = int(obs_pos[context_intervals])
+        if int(combined.at[ctx_end_row, "source_pulse_id"]) < 0:
+            # Ensure the final observed context row before horizon is always a genuine emitter pulse.
+            later_emitter_pos = [int(p) for p in obs_pos[context_intervals:] if int(combined.at[int(p), "source_pulse_id"]) >= 0]
+            target_row = later_emitter_pos[0]
+            pos_idx = int(np.searchsorted(obs_pos, target_row))
+            drop_needed = pos_idx - context_intervals
+            drop_candidates = [
+                idx for idx in range(ctx_end_row, target_row)
+                if int(combined.at[idx, "source_pulse_id"]) < 0
+            ]
+            # Fall back to preceding clutter rows if needed.
+            if len(drop_candidates) < drop_needed:
+                extra = [
+                    idx for idx in range(ctx_end_row - 1, -1, -1)
+                    if int(combined.at[idx, "source_pulse_id"]) < 0
+                ]
+                drop_candidates.extend(extra[: drop_needed - len(drop_candidates)])
+            drop_set = set(drop_candidates[:drop_needed])
+            combined = combined.drop(index=list(drop_set)).reset_index(drop=True)
+            obs_pos = np.flatnonzero(combined["observed_keep"].to_numpy())
+            ctx_end_row = int(obs_pos[context_intervals])
+        boundary_src_id = int(combined.at[ctx_end_row, "source_pulse_id"])
+        context_part = combined.iloc[: ctx_end_row + 1].copy()
+    else:
+        boundary_src_id = max_boundary
+        context_part = emitter_sub.copy()
+
+    end_src = boundary_src_id + max_horizon + 1
+    horizon_part = source.iloc[boundary_src_id + 1 : end_src].copy()
+    horizon_part["poi_keep"] = poi_keep[boundary_src_id + 1 : end_src]
+    horizon_part["global_keep"] = global_keep[boundary_src_id + 1 : end_src]
+    horizon_part["observed_keep"] = observed[boundary_src_id + 1 : end_src]
+    horizon_part["segment"] = "horizon"
+
+    output = pd.concat([context_part, horizon_part], ignore_index=True)
+    # Enforce strict TOA monotonicity after any clutter timestamp clipping.
+    toas = output["TOA"].to_numpy(dtype=np.float64).copy()
+    for k in range(1, len(toas)):
+        if toas[k] <= toas[k - 1]:
+            toas[k] = toas[k - 1] + 1e-3
+    output["TOA"] = toas
+
+    selected = np.flatnonzero(output["segment"].isin(["anchor", "context", "horizon"]).to_numpy())
     output["sequence_index"] = -1
-    output["segment"] = "missed_context"
     output.loc[selected, "sequence_index"] = np.arange(len(selected))
-    output.loc[retained, "segment"] = "context"
-    output.loc[retained[0], "segment"] = "anchor"
-    output.loc[boundary + 1 :, "segment"] = "horizon"
-    output["pulse_index"] = output.sequence_index
+    output["pulse_index"] = output["sequence_index"]
 
-    output["Measured_Delta_TOA"] = output.TOA.diff().fillna(0.0)
+    output["Measured_Delta_TOA"] = output["TOA"].diff().fillna(0.0)
     output.loc[selected, "Measured_Delta_TOA"] = np.r_[0.0, np.diff(output.loc[selected, "TOA"])]
     return output
 
@@ -198,6 +333,7 @@ def generate_single_sequence(
 
     seq_seed = _seq_seed(seed, f"{spec.group}|{spec.radar_type}|{error_level}|{sequence_id}")
     loss_seed = _seq_seed(seq_seed, "loss")
+    clutter_rng = np.random.default_rng(_seq_seed(seq_seed, "clutter"))
 
     np.random.seed(seq_seed)
     rng = np.random.default_rng(seq_seed)
@@ -236,7 +372,17 @@ def generate_single_sequence(
         global_keep = draws[:, 1] >= global_drop
         observed = np.flatnonzero(poi_keep & global_keep)
         if len(observed) >= context_intervals + 1 and observed[context_intervals] + max_horizon < len(source):
-            result = assemble_source_stream(source, poi_keep, global_keep, context_intervals, max_horizon)
+            result = assemble_source_stream(
+                source,
+                poi_keep,
+                global_keep,
+                context_intervals,
+                max_horizon,
+                radar=radar,
+                spec=spec,
+                error_config=error_config,
+                clutter_rng=clutter_rng,
+            )
             break
         budget *= 2
 
@@ -445,6 +591,21 @@ def build_interleaved_dataset(
     return dest_dir
 
 
+def _build_single_task(args_tuple: Tuple[Path, RadarSpec, str, Dict[str, Any], int, int, int, int]) -> str:
+    out_root, spec, elvl, error_cfg, seq_count, context_intervals, max_horizon, seed = args_tuple
+    build_single_dataset(
+        output_root=out_root,
+        spec=spec,
+        error_level=elvl,
+        error_config=error_cfg,
+        sequence_count=seq_count,
+        context_intervals=context_intervals,
+        max_horizon=max_horizon,
+        seed=seed,
+    )
+    return f"{spec.group}/{spec.radar_type}/{elvl}"
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="PULSAR Dataset Generator (Air-Defense + Experimental + Interleaved)")
     parser.add_argument("--group", choices=["air_defense", "experimental", "all", "interleaved"], default="all")
@@ -454,6 +615,7 @@ def main() -> None:
     parser.add_argument("--max-horizon", type=int, default=32)
     parser.add_argument("--sequence-count", type=int, default=None, help="Overrides default 1000 (or 10 with --smoke-test)")
     parser.add_argument("--smoke-test", action="store_true", help="Generate 10 sequences per condition instead of 1000")
+    parser.add_argument("--workers", type=int, default=1, help="Parallel worker processes (0 = auto CPU count)")
     parser.add_argument("--seed", type=int, default=SEED)
     parser.add_argument("--output-dir", type=Path, default=None, help="Override datasets/single_radar or datasets/interleaved")
     args = parser.parse_args()
@@ -494,21 +656,25 @@ def main() -> None:
     col_path = out_root / "collection.json"
     col_path.write_text(json.dumps(collection, indent=2) + "\n", encoding="utf-8")
 
-    for rtype in selected_types:
-        spec = specs[rtype]
-        for elvl in error_levels:
-            build_single_dataset(
-                output_root=out_root,
-                spec=spec,
-                error_level=elvl,
-                error_config=errors_cfg[elvl],
-                sequence_count=seq_count,
-                context_intervals=args.context_intervals,
-                max_horizon=args.max_horizon,
-                seed=args.seed,
-            )
-            collection["completed"].append(f"{spec.group}/{rtype}/{elvl}")
+    tasks = [
+        (out_root, specs[rtype], elvl, errors_cfg[elvl], seq_count, args.context_intervals, args.max_horizon, args.seed)
+        for rtype in selected_types
+        for elvl in error_levels
+    ]
+    n_workers = (min(8, os.cpu_count() or 1) if args.workers == 0 else max(1, int(args.workers)))
+
+    if n_workers == 1 or len(tasks) <= 1:
+        for task in tasks:
+            collection["completed"].append(_build_single_task(task))
             col_path.write_text(json.dumps(collection, indent=2) + "\n", encoding="utf-8")
+    else:
+        with ProcessPoolExecutor(max_workers=n_workers) as pool:
+            futures = {pool.submit(_build_single_task, task): task for task in tasks}
+            for fut in as_completed(futures):
+                collection["completed"].append(fut.result())
+                col_path.write_text(json.dumps(collection, indent=2) + "\n", encoding="utf-8")
+        order_map = {f"{t[1].group}/{t[1].radar_type}/{t[2]}": idx for idx, t in enumerate(tasks)}
+        collection["completed"].sort(key=order_map.__getitem__)
 
     collection["status"] = "complete"
     collection["completed_utc"] = datetime.now(timezone.utc).isoformat()

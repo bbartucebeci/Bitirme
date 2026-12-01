@@ -25,12 +25,22 @@ def read_sequence_frame(path: Path) -> pd.DataFrame:
     missing = set(SOURCE_COLUMNS) - set(frame.columns)
     if missing:
         raise ValueError(f"{path}: incomplete source-stream schema (missing {sorted(missing)})")
-    if not np.array_equal(frame.source_pulse_id.to_numpy(), np.arange(len(frame))):
-        raise ValueError(f"{path}: stored source IDs are not consecutive")
     if any(frame[field].dtype != bool for field in ("poi_keep", "global_keep", "observed_keep")):
         raise ValueError(f"{path}: loss masks must be boolean")
-    if not np.array_equal(frame.observed_keep, frame.poi_keep & frame.global_keep):
-        raise ValueError(f"{path}: inconsistent loss masks")
+
+    emitter_rows = frame.loc[frame.source_pulse_id >= 0]
+    if not np.array_equal(emitter_rows.source_pulse_id.to_numpy(), np.arange(len(emitter_rows))):
+        raise ValueError(f"{path}: stored emitter source IDs are not consecutive")
+    if not np.array_equal(emitter_rows.observed_keep, emitter_rows.poi_keep & emitter_rows.global_keep):
+        raise ValueError(f"{path}: inconsistent emitter loss masks")
+    clutter_rows = frame.loc[frame.source_pulse_id < 0]
+    if len(clutter_rows) > 0 and (
+        bool((clutter_rows.source_pulse_id != -1).any())
+        or bool(clutter_rows.poi_keep.any())
+        or bool(clutter_rows.global_keep.any())
+        or not bool(clutter_rows.observed_keep.all())
+    ):
+        raise ValueError(f"{path}: invalid clutter row source masks")
 
     frame = frame.loc[frame.sequence_index >= 0].sort_values("sequence_index").reset_index(drop=True)
     if not np.array_equal(frame.sequence_index.to_numpy(), np.arange(len(frame))):
@@ -47,7 +57,10 @@ def read_sequence_frame(path: Path) -> pd.DataFrame:
     if frame.segment.tolist() != expected_segments or not contexts.observed_keep.all():
         raise ValueError(f"{path}: invalid observed context segments")
 
-    expected_future_ids = contexts.source_pulse_id.iloc[-1] + np.arange(1, len(future) + 1)
+    ctx_emitter_ids = contexts.loc[contexts.source_pulse_id >= 0, "source_pulse_id"]
+    if len(ctx_emitter_ids) == 0 or bool((future.source_pulse_id < 0).any()):
+        raise ValueError(f"{path}: horizon must contain genuine emitter pulses")
+    expected_future_ids = int(ctx_emitter_ids.iloc[-1]) + np.arange(1, len(future) + 1)
     if not np.array_equal(future.source_pulse_id, expected_future_ids):
         raise ValueError(f"{path}: future does not continue the source stream")
     return frame

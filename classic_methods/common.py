@@ -81,7 +81,8 @@ def extract_emitter_mask(df: pd.DataFrame) -> np.ndarray:
     if "Radar_ID" not in df.columns:
         return np.ones(len(df), dtype=bool)
     ids = df["Radar_ID"].astype(str).str.strip().str.upper()
-    return (~ids.isin(NON_EMITTER_IDS)).to_numpy(dtype=bool)
+    is_clutter = ids.isin(NON_EMITTER_IDS) | ids.str.endswith("_ECHO") | ids.str.startswith("NOISE")
+    return (~is_clutter).to_numpy(dtype=bool)
 
 
 def extract_window(
