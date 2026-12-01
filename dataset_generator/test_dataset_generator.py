@@ -46,10 +46,11 @@ def test_catalog_separation_and_error_levels():
 
 def test_seed42_reproducibility_and_contiguous_horizon():
     errors_cfg, _, specs = load_configs()
-    for rtype in ("early_warning", "shorad_search", "sinusoidal", "markov_agile"):
+    for rtype in ("early_warning", "missile_illuminator", "shorad_search", "sinusoidal", "markov_agile"):
         spec = specs[rtype]
-        df1, rec1 = generate_single_sequence(spec, errors_cfg["error_lv3"], "error_lv3", "seq_0000", context_intervals=64, max_horizon=16, seed=SEED)
-        df2, rec2 = generate_single_sequence(spec, errors_cfg["error_lv3"], "error_lv3", "seq_0000", context_intervals=64, max_horizon=16, seed=SEED)
+        ctx = 256 if rtype == "missile_illuminator" else 64
+        df1, rec1 = generate_single_sequence(spec, errors_cfg["error_lv3"], "error_lv3", "seq_0000", context_intervals=ctx, max_horizon=16, seed=SEED)
+        df2, rec2 = generate_single_sequence(spec, errors_cfg["error_lv3"], "error_lv3", "seq_0000", context_intervals=ctx, max_horizon=16, seed=SEED)
         assert df1.equals(df2) and rec1 == rec2
 
         horizon = df1[df1["segment"] == "horizon"]

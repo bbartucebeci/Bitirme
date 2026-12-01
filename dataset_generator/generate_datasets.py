@@ -220,7 +220,9 @@ def generate_single_sequence(
             amp_noise_std=float(error_config.get("amp_noise_std", 0.2)),
             aoa_noise_std=float(error_config.get("aoa_noise_std", 0.05)),
         )
-        # Preserve strictly increasing observed TOA even on very short HPRF PRIs under timing noise.
+        # generate_pdws sorts by noisy TOA, which can swap adjacent HPRF pulses when toa_noise_std ~ PRI.
+        # Restore emission order first, then enforce strictly increasing TOA.
+        source = source.sort_values("source_pulse_id").reset_index(drop=True)
         toas = source["TOA"].to_numpy(dtype=np.float64).copy()
         for k in range(1, len(toas)):
             if toas[k] <= toas[k - 1]:
