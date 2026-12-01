@@ -5,15 +5,18 @@ __pycache__/
 /results/chronos2/**/10x1024_*/
 /results/chronos2/**/1000x1024_*/
 *.docx
+*.xlsm
+*.pptx
+*.pdf
 datasets/
 /outputs/*
+!/outputs/AGENTS.md
 !/outputs/new_complex_pri/
 !/outputs/new_complex_pri/**/*.csv
 /results/chronos2/zero_shot/old_complex_pri/
 /results/dataset_gallery/old_complex_pri/selection.json
 /models/lora_sft/chronos2/
 interleaved datasets/
-Screenshot*.png
 models/distillation/*.pt
 
 # Development checks and publication previews remain local.
