@@ -10,7 +10,6 @@ __pycache__/
 *.pdf
 datasets/
 /outputs/*
-!/outputs/AGENTS.md
 !/outputs/new_complex_pri/
 !/outputs/new_complex_pri/**/*.csv
 /results/chronos2/zero_shot/old_complex_pri/
