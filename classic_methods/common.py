@@ -24,7 +24,7 @@ import yaml
 
 CURRENT_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = CURRENT_DIR.parent
-DEFAULT_DATASETS_ROOT = PROJECT_ROOT / "datasets" / "new_complex_pri" / "production" / "C1024_H32" / "single_radar"
+DEFAULT_DATASETS_ROOT = PROJECT_ROOT / "datasets" / "single_radar"
 DEFAULT_TUNED_PARAMS_PATH = PROJECT_ROOT / "configs" / "classic_tuned_params.json"
 DEFAULT_RESULTS_ROOT = PROJECT_ROOT / "results" / "classic"
 

@@ -1,6 +1,7 @@
 __pycache__/
 .vscode/
 *.csv
+!/dataset_generator/radar_parameters.csv
 !results/**
 /results/chronos2/**/10x1024_*/
 /results/chronos2/**/1000x1024_*/
