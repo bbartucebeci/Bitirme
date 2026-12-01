@@ -29,6 +29,10 @@ from dataset_generator.generate_datasets import (
     generate_single_sequence,
     load_configs,
 )
+from dataset_generator.generate_datasets_extra import (
+    build_extra_dataset,
+    load_extra_configs,
+)
 from dataset_generator.sequence_io import read_sequence_frame
 from dataset_generator.validate_datasets import validate_tree
 from dataset_generator.visualize_datasets import visualize_tree
@@ -120,11 +124,46 @@ def test_end_to_end_build_validate_and_classic_ingest():
         assert (gal_dir / "selection.json").is_file()
 
 
+def test_extra_physics_generator_compatibility():
+    errors_cfg, clock_cfg, specs = load_extra_configs()
+    with tempfile.TemporaryDirectory() as tmp:
+        extra_root = Path(tmp) / "single_radar_extra"
+        build_extra_dataset(
+            output_root=extra_root,
+            spec=specs["early_warning"],
+            error_level="error_lv3",
+            error_config=errors_cfg["error_lv3"],
+            clock_cfg=clock_cfg,
+            sequence_count=10,
+            context_intervals=64,
+            max_horizon=16,
+            seed=SEED,
+        )
+        summary = validate_tree(extra_root, group="air_defense")
+        assert summary["datasets_checked"] == 1
+        assert summary["sequences_checked"] == 10
+
+        df_metrics = evaluate_method_on_datasets(
+            method_name="Kalman Filter Bank",
+            method_slug="kalman_filter",
+            predict_fn=get_model_registry()["kalman_filter"][1],
+            datasets_root=extra_root,
+            split="test",
+            context_len=64,
+            horizon_len=16,
+            seed=SEED,
+            results_dir=Path(tmp) / "extra_classic_out",
+            save_plots=False,
+        )
+        assert len(df_metrics) == 1
+
+
 def main():
     for fn in (
         test_catalog_separation_and_error_levels,
         test_seed42_reproducibility_and_contiguous_horizon,
         test_end_to_end_build_validate_and_classic_ingest,
+        test_extra_physics_generator_compatibility,
     ):
         fn()
         print(f"  PASS: {fn.__name__}")

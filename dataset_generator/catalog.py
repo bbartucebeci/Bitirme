@@ -15,7 +15,6 @@ CONFIGS_DIR = PROJECT_ROOT / "configs"
 SEED = 42
 
 SINGLE_RADAR_ROOT = PROJECT_ROOT / "datasets" / "single_radar"
-INTERLEAVED_ROOT = PROJECT_ROOT / "datasets" / "interleaved"
 SCHEMA_NAME = "consecutive_future"
 
 ERROR_LEVELS: Tuple[str, ...] = ("clean", "error_lv1", "error_lv2", "error_lv3")

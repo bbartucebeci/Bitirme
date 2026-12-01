@@ -3,28 +3,24 @@ __pycache__/
 *.csv
 !/dataset_generator/radar_parameters.csv
 !results/**
-/results/chronos2/**/10x1024_*/
-/results/chronos2/**/1000x1024_*/
+/results/old_results/chronos2/**/10x1024_*/
+/results/old_results/chronos2/**/1000x1024_*/
 *.docx
 *.xlsm
 *.pptx
 *.pdf
 datasets/
-/outputs/*
-!/outputs/new_complex_pri/
-!/outputs/new_complex_pri/**/*.csv
-/results/chronos2/zero_shot/old_complex_pri/
-/results/dataset_gallery/old_complex_pri/selection.json
-/models/lora_sft/chronos2/
+/results/old_results/chronos2/zero_shot/old_complex_pri/
+/results/old_results/dataset_gallery/old_complex_pri/selection.json
+/models/old_models/lora_sft/chronos2/
 interleaved datasets/
-models/distillation/*.pt
 
 # Development checks and publication previews remain local.
-/outputs/new_complex_pri/**/validation.json
-/outputs/new_complex_pri/**/preview.png
-/results/chronos2/zero_shot/new_complex_pri/**/coverage.csv
-/results/chronos2/zero_shot/new_complex_pri/**/name_migration.json
-/results/chronos2/lora_sft/new_complex_pri/**/coverage.csv
-/results/chronos2/lora_sft/new_complex_pri/**/training/
-/results/chronos2/lora_sft/new_complex_pri/**/examples/
-/results/chronos2/lora_sft/new_complex_pri/**/completed/
+/results/old_results/new_complex_pri/**/validation.json
+/results/old_results/new_complex_pri/**/preview.png
+/results/old_results/chronos2/zero_shot/new_complex_pri/**/coverage.csv
+/results/old_results/chronos2/zero_shot/new_complex_pri/**/name_migration.json
+/results/old_results/chronos2/lora_sft/new_complex_pri/**/coverage.csv
+/results/old_results/chronos2/lora_sft/new_complex_pri/**/training/
+/results/old_results/chronos2/lora_sft/new_complex_pri/**/examples/
+/results/old_results/chronos2/lora_sft/new_complex_pri/**/completed/

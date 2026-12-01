@@ -2,14 +2,7 @@
 
 from .radar_generator import (
     Radar,
-    StableRadar,
-    JitterRadar,
-    StaggerRadar,
-    DwellAndSwitchRadar,
-    SlidingRadar,
-    SinusoidalRadar,
-    TriangularSlidingRadar,
-    MarkovAgileRadar,
+    SourceLawRadar,
     AirDefenseRadar,
     EarlyWarningRadar,
     ThreeDAirSurveillanceRadar,
@@ -24,21 +17,14 @@ from .radar_generator import (
     ActiveMissileSeekerRadar,
     IffInterrogatorRadar,
     ExperimentalRadar,
-    Environment,
+    AIR_DEFENSE_RADAR_CLASSES,
     apply_transmitter_clock_noise,
     apply_environmental_impacts,
 )
 
 __all__ = [
     "Radar",
-    "StableRadar",
-    "JitterRadar",
-    "StaggerRadar",
-    "DwellAndSwitchRadar",
-    "SlidingRadar",
-    "SinusoidalRadar",
-    "TriangularSlidingRadar",
-    "MarkovAgileRadar",
+    "SourceLawRadar",
     "AirDefenseRadar",
     "EarlyWarningRadar",
     "ThreeDAirSurveillanceRadar",
@@ -53,7 +39,7 @@ __all__ = [
     "ActiveMissileSeekerRadar",
     "IffInterrogatorRadar",
     "ExperimentalRadar",
-    "Environment",
+    "AIR_DEFENSE_RADAR_CLASSES",
     "apply_transmitter_clock_noise",
     "apply_environmental_impacts",
 ]

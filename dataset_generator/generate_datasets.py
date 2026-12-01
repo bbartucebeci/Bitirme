@@ -39,21 +39,12 @@ if str(PROJECT_ROOT) not in sys.path:
 if str(SIM_DIR) not in sys.path:
     sys.path.insert(0, str(SIM_DIR))
 
-from radar_generator import (
-    AirDefenseRadar,
-    DwellAndSwitchRadar,
-    Environment,
-    JitterRadar,
-    SlidingRadar,
-    StableRadar,
-    StaggerRadar,
-)
+from radar_generator import AirDefenseRadar
 from dataset_generator.catalog import (
     AIR_DEFENSE_RADAR_TYPES,
     CONFIGS_DIR,
     ERROR_LEVELS,
     EXPERIMENTAL_RADAR_TYPES,
-    INTERLEAVED_ROOT,
     RADAR_PARAMS_CSV,
     RADAR_SPECS,
     SCHEMA_NAME,
@@ -64,14 +55,6 @@ from dataset_generator.catalog import (
     load_radar_catalog,
 )
 from dataset_generator.sequence_io import SOURCE_COLUMNS
-
-INTERLEAVED_CLASSES = {
-    "stable": StableRadar,
-    "jitter": JitterRadar,
-    "stagger": StaggerRadar,
-    "dwell_and_switch": DwellAndSwitchRadar,
-    "sliding": SlidingRadar,
-}
 
 OUTPUT_COLUMNS = [
     "Radar_ID",
@@ -476,121 +459,6 @@ def build_single_dataset(
     return dest_dir
 
 
-def generate_interleaved_sequence(
-    sequence_id: str,
-    error_config: Dict[str, Any],
-    error_level: str,
-    interleaved_cfg: Dict[str, Any],
-    pulses_per_sequence: int = 128,
-    seed: int = SEED,
-) -> pd.DataFrame:
-    seq_seed = _seq_seed(seed, f"interleaved|{error_level}|{sequence_id}")
-    np.random.seed(seq_seed)
-
-    env_cfg = interleaved_cfg["environment"]
-    sampling_res = float(env_cfg.get("sampling_resolution", 1.0))
-    env = Environment(N=env_cfg.get("N", 150.0), rain=env_cfg.get("rain", 0.0), fog=env_cfg.get("fog", 0.0))
-
-    for r_entry in interleaved_cfg["radars"]:
-        r_cls = INTERLEAVED_CLASSES[r_entry["type"]]
-        r_args = {k: v for k, v in r_entry.items() if k not in ["type", "radar_id"]}
-        env.add_radar(
-            r_cls(
-                radar_id=r_entry["radar_id"],
-                poi=error_config["poi"],
-                multipath_prob=error_config["multipath_prob"],
-                **r_args,
-            )
-        )
-
-    df = env.generate(
-        duration=pulses_per_sequence * 1000.0,
-        start_time=0.0,
-        toa_noise_std=error_config["toa_noise_std"],
-        freq_noise_std=error_config["freq_noise_std"],
-        pw_noise_std=error_config["pw_noise_std"],
-        amp_noise_std=error_config["amp_noise_std"],
-        aoa_noise_std=error_config["aoa_noise_std"],
-        global_drop_rate=error_config["global_drop_rate"],
-        noise_rate=error_config["noise_rate"],
-        quantize=error_config["quantize"],
-    ).sort_values("TOA").reset_index(drop=True)
-
-    # Collapse pulse collisions within the receiver sampling window
-    if len(df) > 1:
-        keep_mask = np.ones(len(df), dtype=bool)
-        toas = df["TOA"].to_numpy()
-        amps = df["Amplitude"].to_numpy()
-        i = 0
-        while i < len(df):
-            j = i + 1
-            while j < len(df) and (toas[j] - toas[i]) <= sampling_res:
-                j += 1
-            if j - i > 1:
-                winner = i + int(np.argmax(amps[i:j]))
-                for k in range(i, j):
-                    if k != winner:
-                        keep_mask[k] = False
-            i = j
-        df = df.loc[keep_mask].reset_index(drop=True)
-
-    df["Measured_Delta_TOA"] = df["TOA"].diff().fillna(0.0)
-    df["sequence_id"] = sequence_id
-    df["pulse_index"] = np.arange(len(df), dtype=int)
-    df["group"] = "interleaved"
-    df["radar_type"] = "interleaved"
-    df["error_level"] = error_level
-    return df[[c for c in OUTPUT_COLUMNS if c in df.columns]]
-
-
-def build_interleaved_dataset(
-    output_root: Path,
-    error_level: str,
-    sequence_count: int,
-    pulses_per_sequence: int,
-    error_config: Dict[str, Any],
-    interleaved_cfg: Dict[str, Any],
-    seed: int = SEED,
-) -> Path:
-    dest_dir = output_root / f"5radars_{sequence_count}x{pulses_per_sequence}_{error_level}"
-    if dest_dir.exists() and any(dest_dir.iterdir()):
-        raise FileExistsError(f"Destination already contains data: {dest_dir}")
-    dest_dir.mkdir(parents=True, exist_ok=True)
-
-    train_n = int(0.7 * sequence_count)
-    val_n = int(0.1 * sequence_count)
-    splits = {
-        "train": [f"seq_{i:04d}" for i in range(0, train_n)],
-        "val": [f"seq_{i:04d}" for i in range(train_n, train_n + val_n)],
-        "test": [f"seq_{i:04d}" for i in range(train_n + val_n, sequence_count)],
-    }
-
-    split_meta = {}
-    for split_name, seq_ids in splits.items():
-        split_dir = dest_dir / split_name
-        split_dir.mkdir(parents=True, exist_ok=True)
-        rows = 0
-        for sid in seq_ids:
-            df_seq = generate_interleaved_sequence(sid, error_config, error_level, interleaved_cfg, pulses_per_sequence, seed)
-            df_seq.to_csv(split_dir / f"{sid}.csv", index=False)
-            rows += len(df_seq)
-        split_meta[split_name] = {"sequence_count": len(seq_ids), "row_count": rows}
-
-    meta = {
-        "schema": "interleaved",
-        "radar_type": "interleaved",
-        "radars": [r["radar_id"] for r in interleaved_cfg["radars"]],
-        "seed": int(seed),
-        "sequence_count": int(sequence_count),
-        "error_level": error_level,
-        "error_parameters": error_config,
-        "split": split_meta,
-    }
-    (dest_dir / "metadata.yaml").write_text(yaml.safe_dump(meta, sort_keys=False), encoding="utf-8")
-    print(f"[SUCCESS] interleaved/{dest_dir.name} ({sequence_count} sequences)")
-    return dest_dir
-
-
 def _build_single_task(args_tuple: Tuple[Path, RadarSpec, str, Dict[str, Any], int, int, int, int]) -> str:
     out_root, spec, elvl, error_cfg, seq_count, context_intervals, max_horizon, seed = args_tuple
     build_single_dataset(
@@ -607,8 +475,8 @@ def _build_single_task(args_tuple: Tuple[Path, RadarSpec, str, Dict[str, Any], i
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="PULSAR Dataset Generator (Air-Defense + Experimental + Interleaved)")
-    parser.add_argument("--group", choices=["air_defense", "experimental", "all", "interleaved"], default="all")
+    parser = argparse.ArgumentParser(description="PULSAR Dataset Generator (Air-Defense + Experimental)")
+    parser.add_argument("--group", choices=["air_defense", "experimental", "all"], default="all")
     parser.add_argument("--radar-type", default="all", help="Specific class/regime name or 'all'")
     parser.add_argument("--error-level", choices=[*ERROR_LEVELS, "all"], default="all")
     parser.add_argument("--context-intervals", type=int, default=1024)
@@ -617,18 +485,12 @@ def main() -> None:
     parser.add_argument("--smoke-test", action="store_true", help="Generate 10 sequences per condition instead of 1000")
     parser.add_argument("--workers", type=int, default=1, help="Parallel worker processes (0 = auto CPU count)")
     parser.add_argument("--seed", type=int, default=SEED)
-    parser.add_argument("--output-dir", type=Path, default=None, help="Override datasets/single_radar or datasets/interleaved")
+    parser.add_argument("--output-dir", type=Path, default=None, help="Override datasets/single_radar")
     args = parser.parse_args()
 
-    errors_cfg, profiles_cfg, specs = load_configs()
+    errors_cfg, _, specs = load_configs()
     error_levels = list(ERROR_LEVELS) if args.error_level == "all" else [args.error_level]
     seq_count = args.sequence_count if args.sequence_count is not None else (10 if args.smoke_test else 1000)
-
-    if args.group == "interleaved":
-        out_root = args.output_dir or INTERLEAVED_ROOT
-        for elvl in error_levels:
-            build_interleaved_dataset(out_root, elvl, seq_count, 128, errors_cfg[elvl], profiles_cfg["interleaved_scenario"], seed=args.seed)
-        return
 
     out_root = args.output_dir or SINGLE_RADAR_ROOT
     allowed = list_radars_by_group(args.group)
