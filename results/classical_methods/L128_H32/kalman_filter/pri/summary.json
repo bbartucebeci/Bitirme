@@ -1,0 +1,16 @@
+{
+  "method_slug": "kalman_filter",
+  "method": "Kalman Filter Bank",
+  "target_param": "PRI",
+  "seed": 42,
+  "context_len": 128,
+  "horizon_len": 32,
+  "window_mode": "boundary",
+  "sample_mode": "random",
+  "datasets_root": "C:\\Users\\Bu Bilgisayar\\Desktop\\Lessons\\Bitirme Projesi\\Bitirme\\datasets\\single_radar",
+  "conditions": 152,
+  "mean_mae": 83.5581,
+  "mean_rel_mae_pct": 4.139,
+  "mean_rmse": 101.0027,
+  "mean_hit_rate_pct": 60.13
+}

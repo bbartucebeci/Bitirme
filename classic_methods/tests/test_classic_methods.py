@@ -329,6 +329,14 @@ def test_arima_stability_and_compare_breakdowns():
             assert (out_dir / f"{stem}.md").is_file()
             assert (out_dir / f"{stem}.png").is_file()
 
+        # Verify Frequency ranking prefers higher gate_hit_rate_pct
+        df_freq = pd.DataFrame([
+            {"method_slug": "m_low", "method": "LowHit", "profile": "air_defense", "radar_type": "r_a", "combo": "c1", "error_level": "clean", "mae_MHz": 1.0, "rmse_MHz": 1.0, "rel_mae_pct": 0.1, "gate_hit_rate_pct": 40.0, "latency_us_per_seq": 10.0},
+            {"method_slug": "m_high", "method": "HighHit", "profile": "air_defense", "radar_type": "r_a", "combo": "c1", "error_level": "clean", "mae_MHz": 3.0, "rmse_MHz": 3.0, "rel_mae_pct": 0.3, "gate_hit_rate_pct": 92.0, "latency_us_per_seq": 10.0},
+        ])
+        lb_f = _build_leaderboard([df_freq], PARAM_SPECS["Frequency"], out_dir, title_suffix="Freq", target_param="Frequency")
+        assert lb_f["method_slug"].tolist() == ["m_high", "m_low"]
+
 
 def main():
     tests = [

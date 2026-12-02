@@ -3,18 +3,22 @@
 
 Reads standardized `metrics.csv` files written by `classic_methods/scripts/run_model.py`,
 aggregates hierarchically (`combo -> radar_type -> overall`), and produces overall,
-per-`radar_type`, and per-`error_level` comparisons without mixing Foundation Models.
+per-window, per-`radar_type`, and per-`error_level` comparisons for `PRI` (ranked by
+Mean Rel MAE %) and `Frequency` (ranked by +/-2 MHz channel hit rate %).
 
 Usage:
     python -m classic_methods.scripts.compare_classic
+    python -m classic_methods.scripts.compare_classic --target-param Frequency
+    python -m classic_methods.scripts.compare_classic --target-param all
 """
 
 from __future__ import annotations
 
 import argparse
 from pathlib import Path
+import re
 import sys
-from typing import Dict, List
+from typing import List
 
 import matplotlib
 matplotlib.use("Agg")
@@ -30,6 +34,14 @@ if str(PROJECT_ROOT) not in sys.path:
 from classic_methods.common import DEFAULT_RESULTS_ROOT, PARAM_SPECS
 
 ERROR_ORDER = ("clean", "error_lv1", "error_lv2", "error_lv3")
+WINDOW_DIR_RE = re.compile(r"^L(\d+)(?:_H(\d+))?$")
+
+
+def _parse_window_sort_key(path: Path) -> tuple[int, int]:
+    m = WINDOW_DIR_RE.match(path.name)
+    if not m:
+        return (0, 0)
+    return (int(m.group(1)), int(m.group(2) or 0))
 
 
 def _normalize_frame(all_df: pd.DataFrame, unit: str) -> pd.DataFrame:
@@ -39,10 +51,14 @@ def _normalize_frame(all_df: pd.DataFrame, unit: str) -> pd.DataFrame:
     if "rel_mae_pct" not in df.columns:
         df["rel_mae_pct"] = df["mape_pct"] if "mape_pct" in df.columns else np.nan
     mae_col, rmse_col = f"mae_{unit}", f"rmse_{unit}"
-    # Average across context lengths first if combined across L folders.
-    if "context_len" in df.columns and df["context_len"].nunique() > 1:
+
+    # Collapse across windows if multiple (context_len, horizon_len) exist.
+    group_cols = ["method_slug", "method", "radar_type", "combo", "error_level"]
+    has_multi_ctx = "context_len" in df.columns and df["context_len"].nunique() > 1
+    has_multi_hor = "horizon_len" in df.columns and df["horizon_len"].nunique() > 1
+    if has_multi_ctx or has_multi_hor:
         df = (
-            df.groupby(["method_slug", "method", "radar_type", "combo", "error_level"], as_index=False)
+            df.groupby(group_cols, as_index=False)
             .agg(
                 mae=(mae_col, "mean"),
                 rmse=(rmse_col, "mean"),
@@ -67,18 +83,24 @@ def _save_heatmap(
     out_png: Path,
     title: str,
     xlabel: str,
+    cbar_label: str,
+    cmap_name: str = "YlOrRd",
+    higher_is_better: bool = False,
 ) -> None:
     if pivot_df.empty:
         return
     vals = pivot_df.to_numpy(dtype=np.float64)
     finite_vals = vals[np.isfinite(vals)]
-    vmax = float(np.percentile(finite_vals, 90)) if len(finite_vals) else 100.0
-    vmax = max(vmax, 1.0)
+    if higher_is_better:
+        vmin, vmax = 0.0, 100.0
+    else:
+        vmin = 0.0
+        vmax = max(float(np.percentile(finite_vals, 90)) if len(finite_vals) else 100.0, 1.0)
 
     n_rows, n_cols = vals.shape
     fig, ax = plt.subplots(figsize=(max(8.5, 0.9 * n_cols + 3.2), max(4.8, 0.48 * n_rows + 1.8)))
-    cmap = plt.get_cmap("YlOrRd")
-    im = ax.imshow(np.clip(vals, 0.0, vmax), aspect="auto", cmap=cmap, vmin=0.0, vmax=vmax)
+    cmap = plt.get_cmap(cmap_name)
+    im = ax.imshow(np.clip(vals, vmin, vmax), aspect="auto", cmap=cmap, vmin=vmin, vmax=vmax)
 
     ax.set_xticks(range(n_cols))
     ax.set_xticklabels(list(pivot_df.columns), rotation=32, ha="right", fontsize=8.5)
@@ -94,11 +116,11 @@ def _save_heatmap(
                 txt, color = "-", "#555555"
             else:
                 txt = f"{v:.1f}%" if v < 100.0 else f"{v:.0f}%"
-                color = "white" if v > vmax * 0.58 else "#111111"
+                color = "white" if v > (vmin + 0.58 * (vmax - vmin)) else "#111111"
             ax.text(j, i, txt, ha="center", va="center", color=color, fontsize=7.5)
 
     cbar = fig.colorbar(im, ax=ax, fraction=0.025, pad=0.02)
-    cbar.set_label(f"Mean Rel MAE (%) [clipped @ {vmax:.1f}%]", fontsize=8.5)
+    cbar.set_label(cbar_label if higher_is_better else f"{cbar_label} [clipped @ {vmax:.1f}%]", fontsize=8.5)
     fig.tight_layout()
     fig.savefig(out_png, dpi=180)
     plt.close(fig)
@@ -106,18 +128,22 @@ def _save_heatmap(
 
 def _write_breakdown_outputs(
     df_norm: pd.DataFrame,
-    raw_df: pd.DataFrame,
     leaderboard: pd.DataFrame,
     spec: dict,
     out_dir: Path,
     suffix: str,
+    target_param: str,
 ) -> None:
     slug = spec["slug"]
     unit = spec["unit"]
     mae_col, rmse_col = f"mae_{unit}", f"rmse_{unit}"
     method_order = list(leaderboard["method"])
 
-    # Collapse combos equally within each (method, radar_type, error_level) first.
+    is_freq = target_param.upper() == "FREQUENCY"
+    val_col = "mean_hit_rate_pct" if is_freq else "mean_rel_mae_pct"
+    val_label = "Hit Rate (%)" if is_freq else "Rel MAE (%)"
+    cmap = "YlGn" if is_freq else "YlOrRd"
+
     radar_err = (
         df_norm.groupby(["method_slug", "method", "radar_type", "error_level"], as_index=False)
         .agg(
@@ -128,7 +154,6 @@ def _write_breakdown_outputs(
         )
     )
 
-    # 1. Per-radar_type table
     by_radar = (
         radar_err.groupby(["method_slug", "method", "radar_type"], as_index=False)
         .agg(
@@ -140,13 +165,13 @@ def _write_breakdown_outputs(
     )
     by_radar.to_csv(out_dir / f"classic_by_radar_type_{slug}.csv", index=False)
 
-    radar_pivot = by_radar.pivot(index="method", columns="radar_type", values="mean_rel_mae_pct")
+    radar_pivot = by_radar.pivot(index="method", columns="radar_type", values=val_col)
     radar_pivot = radar_pivot.reindex([m for m in method_order if m in radar_pivot.index])
     radar_cols = sorted(radar_pivot.columns)
     radar_pivot = radar_pivot[radar_cols]
 
     md_lines = [
-        f"# Classical Models by Radar Type — Rel MAE % ({spec['name']}){suffix}",
+        f"# Classical Models by Radar Type — {val_label} ({spec['name']}){suffix}",
         "",
         "| Model | " + " | ".join(radar_cols) + " |",
         "|---|" + "|".join(["---:"] * len(radar_cols)) + "|",
@@ -158,11 +183,13 @@ def _write_breakdown_outputs(
     _save_heatmap(
         radar_pivot,
         out_dir / f"classic_by_radar_type_{slug}.png",
-        title=f"Mean Rel MAE (%) by Radar Type ({spec['name']}){suffix}",
+        title=f"Mean {val_label} by Radar Type ({spec['name']}){suffix}",
         xlabel="Radar Type",
+        cbar_label=f"Mean {val_label}",
+        cmap_name=cmap,
+        higher_is_better=is_freq,
     )
 
-    # 2. Per-error_level table
     by_err = (
         radar_err.groupby(["method_slug", "method", "error_level"], as_index=False)
         .agg(
@@ -174,13 +201,13 @@ def _write_breakdown_outputs(
     )
     by_err.to_csv(out_dir / f"classic_by_error_level_{slug}.csv", index=False)
 
-    err_pivot = by_err.pivot(index="method", columns="error_level", values="mean_rel_mae_pct")
+    err_pivot = by_err.pivot(index="method", columns="error_level", values=val_col)
     err_pivot = err_pivot.reindex([m for m in method_order if m in err_pivot.index])
     present_errs = [e for e in ERROR_ORDER if e in err_pivot.columns] + sorted(c for c in err_pivot.columns if c not in ERROR_ORDER)
     err_pivot = err_pivot[present_errs]
 
     err_lines = [
-        f"# Classical Models by Error Level — Rel MAE % ({spec['name']}){suffix}",
+        f"# Classical Models by Error Level — {val_label} ({spec['name']}){suffix}",
         "",
         "| Model | " + " | ".join(present_errs) + " |",
         "|---|" + "|".join(["---:"] * len(present_errs)) + "|",
@@ -192,21 +219,80 @@ def _write_breakdown_outputs(
     _save_heatmap(
         err_pivot,
         out_dir / f"classic_by_error_level_{slug}.png",
-        title=f"Mean Rel MAE (%) by Error Level ({spec['name']}){suffix}",
+        title=f"Mean {val_label} by Error Level ({spec['name']}){suffix}",
         xlabel="Error Level",
+        cbar_label=f"Mean {val_label}",
+        cmap_name=cmap,
+        higher_is_better=is_freq,
     )
 
 
-def _build_leaderboard(frames: list[pd.DataFrame], spec: dict, out_dir: Path, title_suffix: str = "") -> pd.DataFrame:
+def _write_window_sweep_outputs(
+    window_boards: List[tuple[str, pd.DataFrame]],
+    leaderboard: pd.DataFrame,
+    spec: dict,
+    out_dir: Path,
+    target_param: str,
+) -> None:
+    if len(window_boards) <= 1:
+        return
+    slug = spec["slug"]
+    is_freq = target_param.upper() == "FREQUENCY"
+    val_col = "mean_hit_rate_pct" if is_freq else "mean_rel_mae_pct"
+    val_label = "Hit Rate (%)" if is_freq else "Rel MAE (%)"
+    cmap = "YlGn" if is_freq else "YlOrRd"
+
+    rows = []
+    for win_name, wb in window_boards:
+        sub = wb.copy()
+        sub.insert(0, "window", win_name)
+        rows.append(sub)
+    combined = pd.concat(rows, ignore_index=True)
+    combined.to_csv(out_dir / f"classic_by_window_{slug}.csv", index=False)
+
+    method_order = list(leaderboard["method"])
+    win_names = [w for w, _ in window_boards]
+    pivot = combined.pivot(index="method", columns="window", values=val_col)
+    pivot = pivot.reindex([m for m in method_order if m in pivot.index])
+    pivot = pivot[[w for w in win_names if w in pivot.columns]]
+
+    lines = [
+        f"# Classical Models by Window — {val_label} ({spec['name']})",
+        "",
+        "| Model | " + " | ".join(pivot.columns) + " |",
+        "|---|" + "|".join(["---:"] * len(pivot.columns)) + "|",
+    ]
+    for method_name, row in pivot.iterrows():
+        cells = [f"{row[c]:.2f}%" if pd.notna(row[c]) else "-" for c in pivot.columns]
+        lines.append(f"| {method_name} | " + " | ".join(cells) + " |")
+    (out_dir / f"classic_by_window_{slug}.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    _save_heatmap(
+        pivot,
+        out_dir / f"classic_by_window_{slug}.png",
+        title=f"Mean {val_label} Across Context/Horizon Windows ({spec['name']})",
+        xlabel="Window (L_H)",
+        cbar_label=f"Mean {val_label}",
+        cmap_name=cmap,
+        higher_is_better=is_freq,
+    )
+
+
+def _build_leaderboard(
+    frames: list[pd.DataFrame],
+    spec: dict,
+    out_dir: Path,
+    title_suffix: str = "",
+    target_param: str = "PRI",
+) -> pd.DataFrame:
     slug = spec["slug"]
     unit = spec["unit"]
     out_dir.mkdir(parents=True, exist_ok=True)
+    is_freq = target_param.upper() == "FREQUENCY"
 
     raw_df = pd.concat(frames, ignore_index=True)
     df_norm = _normalize_frame(raw_df, unit)
     mae_col, rmse_col = f"mae_{unit}", f"rmse_{unit}"
 
-    # Hierarchical aggregation: combo -> (radar_type, error_level) -> radar_type -> overall
     per_radar_err = (
         df_norm.groupby(["method_slug", "method", "radar_type", "error_level"], as_index=False)
         .agg(
@@ -243,8 +329,14 @@ def _build_leaderboard(frames: list[pd.DataFrame], spec: dict, out_dir: Path, ti
         )
         .merge(cond_counts, on=["method_slug", "method"], how="left")
     )
-    sort_col = "mean_rel_mae_pct" if leaderboard["mean_rel_mae_pct"].notna().all() else "mean_mae"
-    leaderboard = leaderboard.sort_values([sort_col, "mean_mae"], ascending=True).reset_index(drop=True)
+
+    if is_freq:
+        leaderboard = leaderboard.sort_values(
+            ["mean_hit_rate_pct", "mean_mae"], ascending=[False, True]
+        ).reset_index(drop=True)
+    else:
+        sort_col = "mean_rel_mae_pct" if leaderboard["mean_rel_mae_pct"].notna().all() else "mean_mae"
+        leaderboard = leaderboard.sort_values([sort_col, "mean_mae"], ascending=True).reset_index(drop=True)
 
     csv_out = out_dir / f"classic_leaderboard_{slug}.csv"
     md_out = out_dir / f"classic_leaderboard_{slug}.md"
@@ -298,7 +390,7 @@ def _build_leaderboard(frames: list[pd.DataFrame], spec: dict, out_dir: Path, ti
     plt.savefig(png_out, dpi=200)
     plt.close()
 
-    _write_breakdown_outputs(df_norm, raw_df, leaderboard, spec, out_dir, suffix)
+    _write_breakdown_outputs(df_norm, leaderboard, spec, out_dir, suffix, target_param)
 
     print(md_out.read_text(encoding="utf-8"))
     print(f"[SAVED] {csv_out}, {md_out}, {png_out} + radar/error breakdowns")
@@ -318,39 +410,51 @@ def _collect_frames(folder: Path, slug: str) -> list[pd.DataFrame]:
     return frames
 
 
+def _compare_target(results_root: Path, out_dir: Path, target_param: str) -> None:
+    spec = PARAM_SPECS[target_param]
+    slug = spec["slug"]
+
+    win_dirs = sorted(
+        (d for d in results_root.iterdir() if d.is_dir() and WINDOW_DIR_RE.match(d.name)),
+        key=_parse_window_sort_key,
+    ) if results_root.exists() else []
+
+    if win_dirs:
+        all_frames = []
+        window_boards = []
+        for w_dir in win_dirs:
+            frames = _collect_frames(w_dir, slug)
+            if frames:
+                wb = _build_leaderboard(frames, spec, w_dir, title_suffix=w_dir.name, target_param=target_param)
+                window_boards.append((w_dir.name, wb))
+                all_frames.extend(frames)
+        if not all_frames:
+            raise FileNotFoundError(f"No classical model metrics found under {results_root}/L*/*/{slug}/metrics.csv")
+        overall_lb = _build_leaderboard(all_frames, spec, out_dir, title_suffix="Combined Across Windows", target_param=target_param)
+        _write_window_sweep_outputs(window_boards, overall_lb, spec, out_dir, target_param)
+        return
+
+    frames = _collect_frames(results_root, slug)
+    if not frames:
+        raise FileNotFoundError(f"No classical model metrics found under {results_root}/*/{slug}/metrics.csv")
+    _build_leaderboard(frames, spec, out_dir, target_param=target_param)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Compare classical forecasting models only")
     parser.add_argument("--results-root", type=Path, default=DEFAULT_RESULTS_ROOT)
-    parser.add_argument("--target-param", choices=list(PARAM_SPECS.keys()), default="PRI")
+    parser.add_argument("--target-param", choices=list(PARAM_SPECS.keys()) + ["all"], default="PRI")
     parser.add_argument("--out-dir", type=Path, default=None)
     args = parser.parse_args()
 
-    spec = PARAM_SPECS[args.target_param]
-    slug = spec["slug"]
     out_dir = args.out_dir or args.results_root
-
-    # If L* subdirectories exist (L128, L256, L512), keep per-L leaderboards separate AND emit combined summary.
-    l_dirs = sorted(
-        (d for d in args.results_root.iterdir() if d.is_dir() and d.name.startswith("L") and d.name[1:].isdigit()),
-        key=lambda p: int(p.name[1:]),
-    ) if args.results_root.exists() else []
-
-    if l_dirs:
-        all_frames = []
-        for l_dir in l_dirs:
-            frames = _collect_frames(l_dir, slug)
-            if frames:
-                _build_leaderboard(frames, spec, l_dir, title_suffix=l_dir.name)
-                all_frames.extend(frames)
-        if not all_frames:
-            raise FileNotFoundError(f"No classical model metrics found under {args.results_root}/L*/*/{slug}/metrics.csv")
-        _build_leaderboard(all_frames, spec, out_dir, title_suffix="Combined Across L")
-        return
-
-    frames = _collect_frames(args.results_root, slug)
-    if not frames:
-        raise FileNotFoundError(f"No classical model metrics found under {args.results_root}/*/{slug}/metrics.csv")
-    _build_leaderboard(frames, spec, out_dir)
+    if args.target_param == "all":
+        for param_name, spec in PARAM_SPECS.items():
+            slug = spec["slug"]
+            if any(args.results_root.rglob(f"{slug}/metrics.csv")):
+                _compare_target(args.results_root, out_dir, param_name)
+    else:
+        _compare_target(args.results_root, out_dir, args.target_param)
 
 
 if __name__ == "__main__":

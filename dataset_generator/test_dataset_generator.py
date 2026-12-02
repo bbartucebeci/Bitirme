@@ -47,7 +47,7 @@ def test_catalog_separation_and_error_levels():
     assert ERROR_LEVELS == ("clean", "error_lv1", "error_lv2", "error_lv3")
     assert DEFAULT_CONTEXT_INTERVALS == 512
     assert DEFAULT_MAX_HORIZON == 64
-    assert DEFAULT_SEQUENCE_COUNT == 100
+    assert DEFAULT_SEQUENCE_COUNT == 300
     assert len(AIR_DEFENSE_RADAR_TYPES) == 12
     assert set(EXPERIMENTAL_RADAR_TYPES) == {"sinusoidal", "triangular_sliding", "markov_agile"}
     assert "experimental" not in AIR_DEFENSE_RADAR_TYPES

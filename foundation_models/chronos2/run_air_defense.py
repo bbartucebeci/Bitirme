@@ -48,7 +48,7 @@ from dataset_generator.catalog import (
 TASKS = ("PRI", "Frequency", "multivariate")
 MODEL_ID = "amazon/chronos-2"
 SHARED = "shared"
-DEFAULT_WINDOWS: Tuple[Tuple[int, int], ...] = ((128, 64), (256, 64), (512, 64))
+DEFAULT_WINDOWS: Tuple[Tuple[int, int], ...] = ((128, 32), (256, 32), (512, 32), (512, 16), (512, 64))
 SELECTION_METRIC = {
     "PRI": ("rel_mae_pri", "min"),
     "multivariate": ("rel_mae_pri", "min"),
@@ -474,7 +474,7 @@ def compare(output: Path) -> None:
         for window_dir in sorted(task_dir.glob("L*_H*")):
             shared_test = window_dir / "report_test" / "per_benchmark.csv"
             shared_val = window_dir / "report_val" / "overall.csv"
-            if shared_val.is_file():
+            if shared_val.is_file() and window_dir.name.endswith("_H32"):
                 val = pd.read_csv(shared_val)
                 if metric in val.columns:
                     candidates[window_dir.name] = float(val[metric].mean())

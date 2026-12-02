@@ -1,49 +1,49 @@
 {
   "context_len": 256,
-  "max_seqs": 3,
+  "max_seqs": 2,
   "seed": 42,
   "summary": [
     {
       "method": "sdif",
-      "initial_val_rel_mae_pct": 4.7007,
-      "tuned_val_rel_mae_pct": 4.7007,
-      "initial_val_mae_us": 94.0472,
-      "tuned_val_mae_us": 94.0472
+      "initial_val_rel_mae_pct": 5.2169,
+      "tuned_val_rel_mae_pct": 5.2169,
+      "initial_val_mae_us": 89.3896,
+      "tuned_val_mae_us": 89.3896
     },
     {
       "method": "cdif",
-      "initial_val_rel_mae_pct": 4.7007,
-      "tuned_val_rel_mae_pct": 4.7007,
-      "initial_val_mae_us": 94.0472,
-      "tuned_val_mae_us": 94.0472
+      "initial_val_rel_mae_pct": 5.2169,
+      "tuned_val_rel_mae_pct": 5.2169,
+      "initial_val_mae_us": 89.3896,
+      "tuned_val_mae_us": 89.3896
     },
     {
       "method": "pri_transform",
-      "initial_val_rel_mae_pct": 5.7743,
-      "tuned_val_rel_mae_pct": 5.438,
-      "initial_val_mae_us": 124.7595,
-      "tuned_val_mae_us": 113.249
+      "initial_val_rel_mae_pct": 5.7759,
+      "tuned_val_rel_mae_pct": 5.7759,
+      "initial_val_mae_us": 111.4063,
+      "tuned_val_mae_us": 111.4063
     },
     {
       "method": "lomb_scargle",
-      "initial_val_rel_mae_pct": 5.1116,
-      "tuned_val_rel_mae_pct": 5.1116,
-      "initial_val_mae_us": 107.2349,
-      "tuned_val_mae_us": 107.2349
+      "initial_val_rel_mae_pct": 5.5741,
+      "tuned_val_rel_mae_pct": 5.5741,
+      "initial_val_mae_us": 104.8963,
+      "tuned_val_mae_us": 104.8963
     },
     {
       "method": "toa_grid_fit",
-      "initial_val_rel_mae_pct": 4.699,
-      "tuned_val_rel_mae_pct": 4.699,
-      "initial_val_mae_us": 94.0412,
-      "tuned_val_mae_us": 94.0412
+      "initial_val_rel_mae_pct": 5.2161,
+      "tuned_val_rel_mae_pct": 4.8818,
+      "initial_val_mae_us": 89.3858,
+      "tuned_val_mae_us": 88.7609
     },
     {
       "method": "imm_filter",
-      "initial_val_rel_mae_pct": 5.2211,
-      "tuned_val_rel_mae_pct": 5.2211,
-      "initial_val_mae_us": 98.3114,
-      "tuned_val_mae_us": 98.3114
+      "initial_val_rel_mae_pct": 4.3384,
+      "tuned_val_rel_mae_pct": 4.3384,
+      "initial_val_mae_us": 82.5553,
+      "tuned_val_mae_us": 82.5553
     }
   ],
   "best_params": {
@@ -55,10 +55,10 @@
     "lomb_scargle.MIN_POWER": 0.15,
     "pri_transform.ALPHA": 0.6,
     "pri_transform.BETA": 0.02,
-    "pri_transform.MIN_PERIODS": 4.0,
+    "pri_transform.MIN_PERIODS": 3.0,
     "toa.MIN_COVERAGE": 0.7,
-    "toa.MIN_INLIER_FRACTION": 0.8,
-    "toa.PHASE_TOL_US": 4.0,
-    "toa_grid_fit.RANSAC_ITERS": 4
+    "toa.MIN_INLIER_FRACTION": 0.9,
+    "toa.PHASE_TOL_US": 8.0,
+    "toa_grid_fit.RANSAC_ITERS": 24
   }
 }
