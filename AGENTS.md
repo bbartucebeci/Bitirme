@@ -11,9 +11,9 @@
 ## 1. End-to-End Pipeline Architecture
 
 1. `configs/` → YAML impairment & reference specs (`radar_profiles.yaml`, `error_levels.yaml`, `clock_noise.yaml`) + calibrated JSON thresholds (`classic_tuned_params.json`).
-2. `dataset_generator/` → Physics engine (`radar_generator.py`: `Radar`, `SourceLawRadar`, `AirDefenseRadar`, `AIR_DEFENSE_RADAR_CLASSES`), CSV-driven (`radar_parameters.csv`) balanced combination dataset generation (`datasets/single_radar/<air_defense|experimental>/<radar_type>/<pri_regime>__<freq_mode>/<error_level>/`, `38` combos × `4` error levels × `300` seqs = `45,600` sequences at `512` context + `64` horizon; see root [AIR_DEFENSE_BENCHMARK.md](AIR_DEFENSE_BENCHMARK.md)), extended physics generator (`generate_datasets_extra.py`), `consecutive_future` schema contracts, parallel validators, and gallery plotting.
+2. `dataset_generator/` → Physics engine (`radar_generator.py`: `Radar`, `SourceLawRadar`, `AirDefenseRadar`, `AIR_DEFENSE_RADAR_CLASSES`), CSV-driven (`radar_parameters.csv`) balanced combination dataset generation (`datasets/single_radar/<air_defense|experimental>/<radar_type>/<pri_regime>__<freq_mode>/<error_level>/`, `38` combos × `4` error levels × `500` seqs = `76,000` sequences at `512` context + `64` horizon; see root [AIR_DEFENSE_BENCHMARK.md](AIR_DEFENSE_BENCHMARK.md)), extended physics generator (`generate_datasets_extra.py`), `consecutive_future` schema contracts, parallel validators, and gallery plotting.
 3. `classic_methods/` → Self-contained single-radar classical predictors (`models/`), schema-agnostic adapter (`common.py` with `rel_mae_pct`), 3 orchestration scripts (`scripts/`), and unified tests (`tests/`).
-4. `foundation_models/` → Pre-trained & LoRA-tuned Time-Series Foundation Models (`chronos2/` including unified balanced `run_air_defense.py`, `timesfm/`, `tirex2/`, `toto2/`, `t0_gamma/`) sharing `foundation_models/common/` (`extract_emitter_mask` emitter filtering).
+4. `foundation_models/` → Modular zero-shot & fine-tuned Time-Series Foundation Models (`chronos2/`, `timesfm/`, `toto2/`, `t0_gamma/` — each with `adapter.py`, `zero_shot.py`, `train.py`, `evaluate.py`), shared `foundation_models/common/` (`dataset.py`, `metrics.py`, `plotting.py`, `runner.py`, `torch_train.py`), central `compare_all.py`, and consolidated mocked tests (`tests/test_foundation_models.py`).
 5. `models/` → Legacy LoRA weights archived under `models/old_models/lora_sft/`.
 6. `results/` → Active gallery figures (`results/dataset_gallery/single_radar/`), classical tuning/test results (`results/classical_methods/`), and archived legacy outputs/comparisons (`results/old_results/`).
 7. Local workspace-only folders (gitignored or deliverable binaries): `datasets/`, `documents/`, `scratch/`.
@@ -31,11 +31,11 @@
 ### `dataset_generator/`
 - `radar_generator.py`: Physics simulation engine exporting `Radar`, `SourceLawRadar`, `AirDefenseRadar`, `AIR_DEFENSE_RADAR_CLASSES` (12 operational + `ExperimentalRadar` = 13 classes emitting complete streams with `poi = 1.0` and `Radar_ID = f"R_{radar_type.upper()}"`), Varying-sheet PRI modulation shapes with minimum level-spacing rule (`MIN_LEVEL_GAP_US >= 5.6569 us`), per-class `duty_max` PW caps, `iff_interrogator = 1030 MHz`, local seeded RNGs, `apply_transmitter_clock_noise`, and `apply_environmental_impacts`.
 - `radar_parameters.csv` *(tracked in git via `.gitignore` exception)*: Single source of truth for single-radar physics bounds, `duty_max`, and regimes — 12 realistic `air_defense` classes (`29` combinations) + 3 `experimental` complex-PRI regimes (`sinusoidal`, `triangular_sliding`, `markov_agile`; `9` combinations).
-- `catalog.py`: CSV-backed `RadarSpec` loader (`load_radar_catalog()`, `RADAR_SPECS`), `RadarCombination`, `list_radar_combinations()` (`38` combos total), `SEED = 42`, `DEFAULT_SEQUENCE_COUNT = 300`, `DEFAULT_CONTEXT_INTERVALS = 512`, `DEFAULT_MAX_HORIZON = 64`, `MIN_LEVEL_GAP_US`, `ERROR_LEVELS`, `SINGLE_RADAR_ROOT` (`datasets/single_radar`), `SCHEMA_NAME = "consecutive_future"`, `AIR_DEFENSE_RADAR_TYPES` (12), `EXPERIMENTAL_RADAR_TYPES` (3), and `list_radars_by_group()`.
+- `catalog.py`: CSV-backed `RadarSpec` loader (`load_radar_catalog()`, `RADAR_SPECS`), `RadarCombination`, `list_radar_combinations()` (`38` combos total), `SEED = 42`, `DEFAULT_SEQUENCE_COUNT = 500`, `DEFAULT_CONTEXT_INTERVALS = 512`, `DEFAULT_MAX_HORIZON = 64`, `MIN_LEVEL_GAP_US`, `ERROR_LEVELS`, `SINGLE_RADAR_ROOT` (`datasets/single_radar`), `SCHEMA_NAME = "consecutive_future"`, `AIR_DEFENSE_RADAR_TYPES` (12), `EXPERIMENTAL_RADAR_TYPES` (3), and `list_radars_by_group()`.
 - `sequence_io.py`: Single-copy CSV reader `read_sequence_frame(path)` and in-memory `validate_sequence_frame(frame, path)` (validates consecutive emitter `source_pulse_id`, clutter `source_pulse_id == -1`, boolean masks, filters `sequence_index >= 0`), `is_boundary_dataset()`, `boundary_start()`, `reject_legacy_window_loader()`.
-- `generate_datasets.py`: CLI generator (`--group {air_defense,experimental,all}`, `--radar-type`, `--error-level`, `--context-intervals 512`, `--max-horizon 64`, `--sequence-count 300`, `--workers`, `--seed 42`) producing paired source streams across `clean`/`error_lv1..3` under `<group>/<radar_type>/<pri_regime>__<freq_mode>/<error_level>/`, + `generate_single_sequence()` and `build_single_dataset()`.
+- `generate_datasets.py`: CLI generator (`--group {air_defense,experimental,all}`, `--radar-type`, `--error-level`, `--context-intervals 512`, `--max-horizon 64`, `--sequence-count 500`, `--workers`, `--seed 42`) producing paired source streams across `clean`/`error_lv1..3` under `<group>/<radar_type>/<pri_regime>__<freq_mode>/<error_level>/`, + `generate_single_sequence()` and `build_single_dataset()`.
 - `generate_datasets_extra.py`: Extended physics generator adding antenna `scan_period` ($\text{sinc}^2$), IEEE 1139 `clock_noise.yaml`, `stretch_pw_on_multipath`, `apply_environmental_impacts`, and `error_lv2..3` digital PDW quantization (`datasets/single_radar_extra/` default; compatible with combo layout, `validate_datasets`, `visualize_datasets`, and `classic_methods`).
-- `validate_datasets.py`: Parallelizable CLI (`--workers`) & programmatic single-pass integrity checker `validate_tree(root=SINGLE_RADAR_ROOT, group="all", workers=1)` validating combo-depth datasets (`152` datasets / `45,600` seqs), clean horizons without clutter, monotonicity, and metadata.
+- `validate_datasets.py`: Parallelizable CLI (`--workers`) & programmatic single-pass integrity checker `validate_tree(root=SINGLE_RADAR_ROOT, group="all", workers=1)` validating combo-depth datasets (`152` datasets / `76,000` seqs), clean horizons without clutter, monotonicity, and metadata.
 - `visualize_datasets.py`: CLI & programmatic visualizer `visualize_tree()` sampling `3` random sequences per `pri_regime` (`SEED = 42`) per `(combo, error_level)` and plotting all 5 PDW tails into `results/dataset_gallery/single_radar/`.
 - `test_dataset_generator.py`: Consolidated test script (`SEED = 42`) verifying catalog (`38` combos, `IFF = 1030 MHz`, `duty_max`, `MIN_LEVEL_GAP_US`), paired reproducibility + contiguous future horizons + clutter masks, visualization, extra physics compatibility, and end-to-end build -> validate -> `classic_methods.common` ingestion.
 - **Contract**: Do not assume `Radar_ID == "R_SINGLE"` downstream; air-defense emitters use `R_<CLASS_NAME>`.
@@ -60,17 +60,25 @@ All single-radar classical forecasting lives here (`SEED = 42` everywhere). **De
   - `test_classic_methods.py`: Single consolidated test script (`SEED = 42`) testing all 14 models in `get_model_registry()`, TOA/robust-periodicity edge cases, random clutter windowing, Air-Defense emitter masking/discovery, ARIMA stability regression, and `compare_classic` breakdowns. Run via `python classic_methods/tests/test_classic_methods.py`.
 
 ### `foundation_models/`
-Pre-trained & LoRA SFT foundation models for teacher evaluation:
-- `common/`: `dataset.py` (`load_split`, `conditions`, `training_series` using `extract_emitter_mask`), `metrics.py`, `plotting.py`, `summary.py`, `windowing.py`.
-- Families:
-  - `chronos2/`: Unified balanced benchmark & LoRA SFT runner `run_air_defense.py` (`zero-shot`, `sft` shared + per-radar specialists, `compare`; tested offline by `test_air_defense.py`) alongside legacy `run_zero_shot.py`, `run_sft.py`, `train.py`, `compare_context_mae.py`, `test_*.py`.
-  - `timesfm/`, `tirex2/`, `toto2/`, `t0_gamma/` (`adapter.py`, `evaluate*.py`).
-- **External dependency**: `chronos2/test_windows.py` and `chronos2/run_air_defense.py` import helpers from `classic_methods.common`.
+Unified zero-shot, fine-tuning, and cross-paradigm comparison suite (`SEED = 42`; all dependencies merged into root `requirements.txt`, `tirex2/` removed):
+- `common/`:
+  - `dataset.py`: Dataset discovery (`datasets/single_radar/` via `classic_methods.common.discover_datasets`), 5-window boundary loader (`load_split`, `training_series` with `extract_emitter_mask`), `load_pool`, radar-balanced `balance()`, and `split_context_target()`.
+  - `metrics.py`: Unified `score_prediction()` (`rel_mae_pri`, `PRI`, `Frequency`, `multivariate`), `score_single()`, `score_window()`, `aggregate()`.
+  - `plotting.py`: Single/multivariate forecast plotting (`save_example_forecast_plot`) and training curves (`save_loss_curve`).
+  - `runner.py` & `torch_train.py`: Shared resumable orchestration (`run_zero_shot_main`, `run_train_main`, `run_evaluate_main`, `build_sft_comparison`, `fit_torch_adapter`) enforcing radar balancing, `val/` early stopping, `H=32` context selection, and zero test leakage.
+- Model Families — each self-contained with uniform `adapter.py`, `zero_shot.py`, `train.py`, and `evaluate.py`:
+  - `chronos2/`: Chronos-2 inference & native `peft` LoRA SFT.
+  - `timesfm/`: TimesFM 3.0 inference & `TimesFMLoRAEngine` (`peft` LoRA) SFT.
+  - `toto2/`: Datadog Toto 2.0 inference & PyTorch fine-tuning.
+  - `t0_gamma/`: `tfc-t0` (`t0-gamma`) inference & PyTorch fine-tuning.
+- `compare_all.py`: Central benchmark aggregator comparing ALL Classical (`results/classical_methods/`) and Foundation Models (`results/<family>/{zero_shot,sft}/`) into `results/comparison/` (`leaderboard_<task>.*`, `by_window_<task>.*`, `by_radar_type_<task>.*`, `by_error_level_<task>.*`).
+- `tests/test_foundation_models.py`: Consolidated mocked unit test suite verifying `balance()`, all 4 families (`zero_shot -> train -> evaluate`), PyTorch gradient updates, and `compare_all.py`. Run via `python foundation_models/tests/test_foundation_models.py`.
+- **External dependency**: `foundation_models/common/dataset.py` and `foundation_models/compare_all.py` import helpers from `classic_methods.common`. Keep `discover_datasets`, `extract_emitter_mask`, and `PARAM_SPECS` signatures intact.
 
 ### `models/`
-- `old_models/lora_sft/`: Archived legacy LoRA adapters (`chronos2/` gitignored, `timesfm/`). *(Distillation checkpoints/scripts removed.)*
+- `old_models/lora_sft/`: Archived legacy LoRA adapters (`chronos2/` gitignored, `timesfm/`). *(New checkpoints save under `models/<family>/`.)*
 
 ### `results/`
-- `results/dataset_gallery/single_radar/`: Active 5-PDW regime gallery plots (`152` figures + `selection.json`) for `datasets/single_radar/`.
-- `results/classical_methods/`: Active classical benchmark results (`L128_H32/`, `training/`, plus `compare_classic` tables/figures as remaining 5-window runs finish).
+- `results/dataset_gallery/single_radar/`: Active 5-PDW regime gallery plots (`152` figures + `selection.json`) for the `500`-seq `datasets/single_radar/` benchmark.
+- `results/classical_methods/`: Cleared pending `500`-seq tuning & 5-window classical benchmark runs (`classic_tuned_params.json` remains calibrated in `configs/` until re-tuned).
 - `results/old_results/`: Archived legacy outputs & tables (`chronos2/`, `timesfm/`, `tirex2/`, `toto2/`, `t0_gamma/`, `comparison/`, legacy `dataset_gallery/`, and merged `new_complex_pri/`).

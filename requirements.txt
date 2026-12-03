@@ -1,42 +1,38 @@
 # ==============================================================================
-# PULSAR: Pulse-Level Synthetic Radar Benchmark & ESM Forecasting
+# PULSAR: Air-Defense Radar Benchmark & PDW Forecasting Stack
 # ==============================================================================
 
-# --- Phase 1: Core Scientific & Simulation Stack ---
+# --- Core Scientific & Simulation Stack ---
 numpy>=1.24.0,<2.0.0
-pandas>=2.0.0
+pandas>=2.0.0,<3.0.0
 scipy>=1.10.0
 pyyaml>=6.0
 matplotlib>=3.7.0
 seaborn>=0.12.0
-jupyter>=1.0.0
-ipykernel>=6.20.0
-nbstripout>=0.6.0
-
-# --- Phase 2: Time-Series Foundation Models & Deep Learning Stack ---
-# PyTorch with CUDA support (for Windows 11 CUDA acceleration)
-torch>=2.2.0
-# Google TimesFM 3.0 with PyTorch backend
-timesfm[torch]>=1.3.0
-# Amazon Chronos-2
-chronos-forecasting>=2.2.0,<3.0
 tabulate>=0.9.0
+
+# --- Classical Baselines (classic_methods/) ---
+hmmlearn>=0.3.0
+statsmodels>=0.14.0
+
+# --- Foundation Models & Fine-Tuning Stack (foundation_models/) ---
+# Install a matching CUDA/CPU PyTorch build first on Windows/Linux.
+torch>=2.2.0
 huggingface-hub>=0.20.0
 einops>=0.7.0
 transformers>=4.38.0
 accelerate>=0.27.0
 peft>=0.9.0
 
-# --- Phase 3: Additional Zero-Shot Foundation Models ---
-# t0-gamma (The Forecasting Company) - supports univariate + covariate forecasting
+# Amazon Chronos-2 (Zero-Shot + LoRA SFT)
+chronos-forecasting>=2.2.0,<3.0
+# Google TimesFM 3.0 (Zero-Shot + LoRA SFT)
+timesfm[torch]>=1.3.0
+# Datadog Toto 2.0 (Zero-Shot + PyTorch Fine-Tuning)
+toto-models>=1.0.0
+# The Forecasting Company t0-gamma (Zero-Shot + PyTorch Fine-Tuning)
 tfc-t0[torch]>=0.6.0
 rotary-embedding-torch>=0.5.0
-# Toto 2.0 (Datadog) - zero-shot only; fine-tuning and covariates not yet available
-toto-models>=1.0.0
 
-# --- Classic Baselines (classic_methods/) ---
-hmmlearn>=0.3.0
-statsmodels>=0.14.0
-
-# --- Unit tests (tests/) ---
+# --- Unit Tests ---
 pytest>=7.0

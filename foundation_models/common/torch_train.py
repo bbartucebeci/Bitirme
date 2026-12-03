@@ -1,0 +1,148 @@
+"""Shared PyTorch supervised fine-tuning loop for TimesFM, Toto-2, and t0-gamma adapters."""
+
+from __future__ import annotations
+
+from datetime import datetime, timezone
+import json
+from pathlib import Path
+from typing import Any, Callable, List, Sequence
+
+import numpy as np
+
+from foundation_models.common.dataset import split_context_target
+from foundation_models.common.plotting import save_loss_curve
+from foundation_models.common.runner import sha256, write_json
+
+
+def fit_torch_adapter(
+    args: Any,
+    pipeline: Any,
+    trainable_module: Any,
+    forward_norm_fn: Callable[[Any, Any, int], Any],
+    save_fn: Callable[[Any, Path], None],
+    train_series: Sequence[np.ndarray],
+    val_series: Sequence[np.ndarray],
+    task: str,
+    length: int,
+    horizon: int,
+    job_dir: Path,
+) -> Path:
+    """Trains a PyTorch / PEFT model with emitter-masked L1 loss and val-best checkpointing."""
+    import torch
+    import torch.nn.functional as F
+    from torch.utils.data import DataLoader, TensorDataset
+
+    np.random.seed(args.seed)
+    torch.manual_seed(args.seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(args.seed)
+
+    tr_ctx, tr_tgt, tr_mask = split_context_target(train_series, length, horizon)
+    va_ctx, va_tgt, va_mask = split_context_target(val_series, length, horizon)
+
+    gen = torch.Generator().manual_seed(args.seed)
+    tr_loader = DataLoader(
+        TensorDataset(torch.from_numpy(tr_ctx), torch.from_numpy(tr_tgt), torch.from_numpy(tr_mask)),
+        batch_size=args.train_batch_size,
+        shuffle=True,
+        generator=gen,
+    )
+    va_loader = DataLoader(
+        TensorDataset(torch.from_numpy(va_ctx), torch.from_numpy(va_tgt), torch.from_numpy(va_mask)),
+        batch_size=args.train_batch_size,
+        shuffle=False,
+    )
+
+    device = getattr(pipeline, "device", torch.device("cpu"))
+    params = [p for p in trainable_module.parameters() if p.requires_grad]
+    optimizer = torch.optim.AdamW(params, lr=args.lr, weight_decay=1e-4)
+
+    attempt = job_dir / datetime.now(timezone.utc).strftime("attempt_%Y%m%d_%H%M%S_%f_UTC")
+    best_dir = attempt / "best_model"
+    best_dir.mkdir(parents=True, exist_ok=True)
+
+    train_losses: List[float] = []
+    val_losses: List[float] = []
+    best_val = float("inf")
+    global_step = 0
+    max_steps = getattr(args, "steps", None)
+
+    print(f"[TRAIN] {job_dir}: epochs={args.epochs}, steps_cap={max_steps}, train={len(tr_ctx)}, val={len(va_ctx)}", flush=True)
+
+    for _epoch in range(1, int(args.epochs) + 1):
+        trainable_module.train()
+        ep_loss, ep_batches = 0.0, 0
+        for bx, by, bm in tr_loader:
+            if max_steps is not None and global_step >= max_steps:
+                break
+            bx = bx.to(device)
+            by = by.to(device)
+            bm = bm.to(device)
+
+            # Per-sequence, per-channel causal scale prevents 3 us vs 10 ms explosion
+            scale = bx.abs().mean(dim=-1, keepdim=True).clamp(min=1e-3)
+            norm_x = bx / scale
+            norm_y = by / scale
+
+            optimizer.zero_grad()
+            norm_pred = forward_norm_fn(pipeline, norm_x, horizon)
+            loss_elem = F.smooth_l1_loss(norm_pred, norm_y, reduction="none")
+            mask_exp = bm.unsqueeze(1).expand_as(loss_elem)
+            denom = mask_exp.sum().clamp(min=1)
+            loss = (loss_elem * mask_exp).sum() / denom
+            loss.backward()
+            torch.nn.utils.clip_grad_norm_(params, 1.0)
+            optimizer.step()
+
+            ep_loss += float(loss.detach().cpu().item())
+            ep_batches += 1
+            global_step += 1
+
+        trainable_module.eval()
+        va_loss, va_batches = 0.0, 0
+        with torch.no_grad():
+            for bx, by, bm in va_loader:
+                bx, by, bm = bx.to(device), by.to(device), bm.to(device)
+                scale = bx.abs().mean(dim=-1, keepdim=True).clamp(min=1e-3)
+                norm_pred = forward_norm_fn(pipeline, bx / scale, horizon)
+                loss_elem = F.smooth_l1_loss(norm_pred, by / scale, reduction="none")
+                mask_exp = bm.unsqueeze(1).expand_as(loss_elem)
+                va_loss += float(((loss_elem * mask_exp).sum() / mask_exp.sum().clamp(min=1)).cpu().item())
+                va_batches += 1
+
+        tr_mean = ep_loss / max(ep_batches, 1)
+        va_mean = va_loss / max(va_batches, 1)
+        train_losses.append(tr_mean)
+        val_losses.append(va_mean)
+        if va_mean < best_val:
+            best_val = va_mean
+            save_fn(pipeline, best_dir)
+        if max_steps is not None and global_step >= max_steps:
+            break
+
+    if not any(best_dir.iterdir()):
+        save_fn(pipeline, best_dir)
+
+    save_loss_curve(job_dir / "loss_curve.png", train_losses, val_losses, f"{task} L{length}_H{horizon} Training Loss")
+    write_json(
+        job_dir / "training_runtime.json",
+        {
+            "train_series": len(train_series),
+            "val_series": len(val_series),
+            "epochs": len(train_losses),
+            "optimization_steps": global_step,
+            "best_val_loss": best_val,
+            "train_losses": train_losses,
+            "val_losses": val_losses,
+            "lr": args.lr,
+            "seed": args.seed,
+        },
+    )
+    write_json(
+        job_dir / "training_complete.json",
+        {
+            "checkpoint": str(best_dir),
+            "sha256": {p.relative_to(best_dir).as_posix(): sha256(p) for p in best_dir.rglob("*") if p.is_file()},
+        },
+    )
+    return best_dir

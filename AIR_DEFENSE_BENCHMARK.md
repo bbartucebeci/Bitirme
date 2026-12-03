@@ -1,11 +1,11 @@
 # Air-Defense Radar Benchmark
 
-Status: **Unified benchmark specification implemented and verified on `main` (`dataset_generator/`, `classic_methods/`, and `foundation_models/chronos2/run_air_defense.py`).** Classical 5-window baselines (`PRI` & `Frequency`) are active; Foundation Model GPU/LoRA runs can execute directly on `datasets/single_radar/` using the same splits and hierarchy.
+Status: **Unified benchmark specification implemented and verified on `main` (`dataset_generator/`, `classic_methods/`, and `foundation_models/`).** Dataset, classical 5-window scripts, all 4 Foundation Model suites (`chronos2`, `timesfm`, `toto2`, `t0_gamma`), and central `compare_all.py` are wired to `datasets/single_radar/`.
 
 Quick start (from the repository root):
 
 ```powershell
-# 1. Generate balanced 300-seq/combination benchmark (38 combos x 4 error levels = 45,600 seqs)
+# 1. Generate balanced 500-seq/combination benchmark (38 combos x 4 error levels = 76,000 seqs)
 python -u -m dataset_generator.generate_datasets --group all --error-level all --workers 0
 python -u -m dataset_generator.validate_datasets --workers 0
 python -u -m dataset_generator.visualize_datasets --error-level all
@@ -15,14 +15,16 @@ python -u -m classic_methods.scripts.tune_models --context-len 256 --horizon 32 
 python -u -m classic_methods.scripts.run_model --model all --target-params PRI Frequency --windows 128x32 256x32 512x32 512x16 512x64 --max-seqs 10 --workers 0
 python -u -m classic_methods.scripts.compare_classic --target-param all
 
-# 3. Chronos-2 zero-shot and balanced LoRA SFT (dry-run or GPU execution)
-python -B -m foundation_models.chronos2.run_air_defense zero-shot --dry-run
-python -B -m foundation_models.chronos2.run_air_defense sft --dry-run
+# 3. Foundation Models (chronos2 | timesfm | toto2 | t0_gamma) zero-shot, train, evaluate & central comparison
+python -m foundation_models.chronos2.zero_shot --dry-run
+python -m foundation_models.chronos2.train --dry-run
+python -m foundation_models.chronos2.evaluate --dry-run
+python -m foundation_models.compare_all
 
 # 4. Unit tests
 python dataset_generator/test_dataset_generator.py
 python classic_methods/tests/test_classic_methods.py
-python foundation_models/chronos2/test_air_defense.py
+python foundation_models/tests/test_foundation_models.py
 ```
 
 | File | Role |
@@ -30,14 +32,14 @@ python foundation_models/chronos2/test_air_defense.py
 | [`dataset_generator/radar_parameters.csv`](dataset_generator/radar_parameters.csv) | 12 `air_defense` + 3 `experimental` radar bounds, `duty_max`, PRI regimes, frequency modes |
 | [`configs/error_levels.yaml`](configs/error_levels.yaml) | 4 receiver/channel impairment levels (`clean`, `error_lv1`–`error_lv3`) |
 | [`dataset_generator/radar_generator.py`](dataset_generator/radar_generator.py) | Physics simulation engine (`AirDefenseRadar`, `AIR_DEFENSE_RADAR_CLASSES`, Varying PRI shapes, `MIN_LEVEL_GAP_US`, seeded RNGs) |
-| [`dataset_generator/catalog.py`](dataset_generator/catalog.py) | `SEED = 42`, `DEFAULT_SEQUENCE_COUNT = 300`, `C = 512`, `H = 64`, `list_radar_combinations()` (`38` combos) |
+| [`dataset_generator/catalog.py`](dataset_generator/catalog.py) | `SEED = 42`, `DEFAULT_SEQUENCE_COUNT = 500`, `C = 512`, `H = 64`, `list_radar_combinations()` (`38` combos) |
 | [`dataset_generator/generate_datasets.py`](dataset_generator/generate_datasets.py) | Paired combination generator (`datasets/single_radar/<group>/<radar_type>/<combo>/<error_level>/`) |
 | [`dataset_generator/validate_datasets.py`](dataset_generator/validate_datasets.py) | Parallel integrity validator (`consecutive_future` schema, clean horizon, monotonicity) |
 | [`dataset_generator/visualize_datasets.py`](dataset_generator/visualize_datasets.py) | 5-PDW tail-window gallery plotter (`results/dataset_gallery/single_radar/`) |
 | [`classic_methods/common.py`](classic_methods/common.py) | Schema-agnostic loader, `extract_emitter_mask`, `rel_mae_pct`, `boundary` windowing |
 | [`classic_methods/scripts/`](classic_methods/scripts/) | `tune_models.py`, `run_model.py` (5 windows, `PRI`/`Frequency`), `compare_classic.py` |
-| [`foundation_models/common/dataset.py`](foundation_models/common/dataset.py) | Centralized loader using `extract_emitter_mask` (`R_<CLASS>` and clutter-safe scoring) |
-| [`foundation_models/chronos2/run_air_defense.py`](foundation_models/chronos2/run_air_defense.py) | Chronos-2 zero-shot, balanced shared + per-radar specialist LoRA SFT, `H=32` context selection |
+| [`foundation_models/common/`](foundation_models/common/) | `dataset.py`, `metrics.py`, `plotting.py`, `runner.py`, `torch_train.py` |
+| [`foundation_models/`](foundation_models/) | Uniform `adapter.py` + `zero_shot.py` + `train.py` + `evaluate.py` for `chronos2`, `timesfm`, `toto2`, `t0_gamma`, plus `compare_all.py` |
 
 ## Contents
 
@@ -67,10 +69,10 @@ python foundation_models/chronos2/test_air_defense.py
 | Seed (`SEED`) | `42` everywhere (`radar_seed` paired across error levels -> identical source stream) |
 | Emitter label | `R_<RADAR_TYPE>` (e.g., `R_SHORAD_SEARCH`); clutter uses `NOISE` / `*_ECHO` |
 | Combinations | `38` `(radar_type, pri_regime, freq_mode)` pairs (`29` air_defense + `9` experimental) |
-| Sequences per combination | `300` (`210` train / `30` val / `60` test) — `1,200` across 4 error levels |
-| Per error level | `11,400` sequences (`38 × 300`) |
+| Sequences per combination | `500` (`350` train / `50` val / `100` test) — `2,000` across 4 error levels |
+| Per error level | `19,000` sequences (`38 × 500`) |
 | Error levels | `4`: `clean`, `error_lv1`, `error_lv2`, `error_lv3` (`configs/error_levels.yaml`) |
-| Total generated sequences | `45,600` sequences (`31,920` train / `4,560` val / `9,120` test) |
+| Total generated sequences | `76,000` sequences (`53,200` train / `7,600` val / `15,200` test) |
 | Sequence length | `1` anchor + `512` context intervals + `64` horizon pulses = `577` projected rows |
 | Context vs. Horizon policy | Missing pulses (`poi` + `global_drop`) and clutter (`NOISE`, `*_ECHO`) occur in context only; the horizon is strictly consecutive emitter source pulses (`source_pulse_id >= 0`) |
 | Profile mode | Varying only (every parameter drawn uniformly per sequence, `SEED = 42`) |
@@ -101,8 +103,8 @@ Legacy datasets and outputs remain archived under `results/old_results/` and `mo
 
 During integration into `main`, the physics engine, dataset generator, classical runner, and Chronos runner were unified into a single codebase:
 
-- **Merged from `air-defense-benchmark`**: Varying-sheet PRI shape rules (`16–32` stagger levels, `32/48/64`-pulse dwells, `12/16/20` sliding ramps, `sinusoidal` `N ∈ [6.5, 9.5]` with reduced numerator `>= 1025`, `10+10` `triangular_sliding`, random start phases), `MIN_LEVEL_GAP_US >= 5.66 µs` level-spacing guard, PDF `duty_max` PW cap, `iff_interrogator = 1030 MHz`, local seeded RNGs, paired `radar_seed` across error levels, `C=512 / H=64` with the 5 evaluation windows, normalized `rel_mae_pct` (`MAE / μ`), hierarchical `combo -> radar_type -> overall` aggregation, `extract_emitter_mask()` in `foundation_models/common/dataset.py`, and Chronos-2 balanced shared/specialist runner (`foundation_models/chronos2/run_air_defense.py`).
-- **Retained from `main`**: CSV-driven single source of truth (`dataset_generator/radar_parameters.csv`), unified `dataset_generator/radar_generator.py` (`synthetic_data_generation/` removed), `experimental/markov_agile` kept (`38` total combos), realistic ESM receiver impairments from `configs/error_levels.yaml` (`NOISE` false pulses, `*_ECHO` multipath, and `global_drop_rate` injected strictly into context while leaving targets clutter-masked via `extract_emitter_mask`), and `300` sequences per combination (`45,600` total) as a balanced disk/training footprint.
+- **Merged from `air-defense-benchmark`**: Varying-sheet PRI shape rules (`16–32` stagger levels, `32/48/64`-pulse dwells, `12/16/20` sliding ramps, `sinusoidal` `N ∈ [6.5, 9.5]` with reduced numerator `>= 1025`, `10+10` `triangular_sliding`, random start phases), `MIN_LEVEL_GAP_US >= 5.66 µs` level-spacing guard, PDF `duty_max` PW cap, `iff_interrogator = 1030 MHz`, local seeded RNGs, paired `radar_seed` across error levels, `C=512 / H=64` with the 5 evaluation windows, normalized `rel_mae_pct` (`MAE / μ`), hierarchical `combo -> radar_type -> overall` aggregation, `extract_emitter_mask()` in `foundation_models/common/dataset.py`, and balanced shared/specialist fine-tuning across `chronos2`, `timesfm`, `toto2`, and `t0_gamma`.
+- **Retained from `main`**: CSV-driven single source of truth (`dataset_generator/radar_parameters.csv`), unified `dataset_generator/radar_generator.py` (`synthetic_data_generation/` removed), `experimental/markov_agile` kept (`38` total combos), realistic ESM receiver impairments from `configs/error_levels.yaml` (`NOISE` false pulses, `*_ECHO` multipath, and `global_drop_rate` injected strictly into context while leaving targets clutter-masked via `extract_emitter_mask`), and `500` sequences per combination (`76,000` total) for strong per-radar specialist and validation statistical power.
 
 ---
 
@@ -241,28 +243,28 @@ G = 4 × √2 × 1.0 µs ≈ 5.6569 µs
 
 ## 9. Benchmarks and combinations
 
-Every combination generates **`300` sequences** (`210` train / `30` val / `60` test) per error level:
+Every combination generates **`500` sequences** (`350` train / `50` val / `100` test) per error level:
 
 | Radar type | Group | Combos | Sequences / error level | Train | Val | Test |
 |---|---|---:|---:|---:|---:|---:|
-| `early_warning` | `air_defense` | `4` | `1,200` | `840` | `120` | `240` |
-| `three_d_air_surveillance` | `air_defense` | `2` | `600` | `420` | `60` | `120` |
-| `height_finder` | `air_defense` | `2` | `600` | `420` | `60` | `120` |
-| `shorad_search` | `air_defense` | `2` | `600` | `420` | `60` | `120` |
-| `track_while_scan` | `air_defense` | `2` | `600` | `420` | `60` | `120` |
-| `target_tracking` | `air_defense` | `6` | `1,800` | `1,260` | `180` | `360` |
-| `multifunction_phased_array` | `air_defense` | `2` | `600` | `420` | `60` | `120` |
-| `missile_illuminator` | `air_defense` | `1` | `300` | `210` | `30` | `60` |
-| `gun_fire_control` | `air_defense` | `4` | `1,200` | `840` | `120` | `240` |
-| `airborne_fire_control` | `air_defense` | `1` | `300` | `210` | `30` | `60` |
-| `active_missile_seeker` | `air_defense` | `2` | `600` | `420` | `60` | `120` |
-| `iff_interrogator` | `air_defense` | `1` | `300` | `210` | `30` | `60` |
-| `sinusoidal` | `experimental` | `3` | `900` | `630` | `90` | `180` |
-| `triangular_sliding` | `experimental` | `3` | `900` | `630` | `90` | `180` |
-| `markov_agile` | `experimental` | `3` | `900` | `630` | `90` | `180` |
-| **Total** | **15 radar types** | **`38`** | **`11,400`** | **`7,980`** | **`1,140`** | **`2,280`** |
+| `early_warning` | `air_defense` | `4` | `2,000` | `1,400` | `200` | `400` |
+| `three_d_air_surveillance` | `air_defense` | `2` | `1,000` | `700` | `100` | `200` |
+| `height_finder` | `air_defense` | `2` | `1,000` | `700` | `100` | `200` |
+| `shorad_search` | `air_defense` | `2` | `1,000` | `700` | `100` | `200` |
+| `track_while_scan` | `air_defense` | `2` | `1,000` | `700` | `100` | `200` |
+| `target_tracking` | `air_defense` | `6` | `3,000` | `2,100` | `300` | `600` |
+| `multifunction_phased_array` | `air_defense` | `2` | `1,000` | `700` | `100` | `200` |
+| `missile_illuminator` | `air_defense` | `1` | `500` | `350` | `50` | `100` |
+| `gun_fire_control` | `air_defense` | `4` | `2,000` | `1,400` | `200` | `400` |
+| `airborne_fire_control` | `air_defense` | `1` | `500` | `350` | `50` | `100` |
+| `active_missile_seeker` | `air_defense` | `2` | `1,000` | `700` | `100` | `200` |
+| `iff_interrogator` | `air_defense` | `1` | `500` | `350` | `50` | `100` |
+| `sinusoidal` | `experimental` | `3` | `1,500` | `1,050` | `150` | `300` |
+| `triangular_sliding` | `experimental` | `3` | `1,500` | `1,050` | `150` | `300` |
+| `markov_agile` | `experimental` | `3` | `1,500` | `1,050` | `150` | `300` |
+| **Total** | **15 radar types** | **`38`** | **`19,000`** | **`13,300`** | **`1,900`** | **`3,800`** |
 
-Across all `4` error levels (`clean`, `error_lv1`–`error_lv3`): **`152` datasets / `45,600` total sequences**.
+Across all `4` error levels (`clean`, `error_lv1`–`error_lv3`): **`152` datasets / `76,000` total sequences**.
 
 ---
 
@@ -302,14 +304,14 @@ Classical scripts (`classic_methods/scripts/compare_classic.py`) write per-windo
 
 ## 12. Training and fine-tuning protocol
 
-Applies to `foundation_models/chronos2/run_air_defense.py` (and matching Foundation Model fine-tuning workflows):
+Applies uniformly across `foundation_models/{chronos2,timesfm,toto2,t0_gamma}/{zero_shot,train,evaluate}.py` (backed by `foundation_models/common/runner.py` & `torch_train.py`):
 
 - **Shared vs. Specialist Matrix**: For each task (`PRI`, `Frequency`, `multivariate`) and each of the 5 windows (`L128_H32`, `L256_H32`, `L512_H32`, `L512_H16`, `L512_H64`), train:
-  - `1` **Shared adapter** (candidate for multi-class embedded / FPGA deployment), trained on a **radar-balanced pool** across all 15 radar types and 4 error levels.
-  - `15` **Specialist adapters** (one per radar type across its own combinations and 4 error levels).
-- **Balanced Sampling (`balance()`)**: Every radar type's training/validation pool is repeated equally up to the largest radar's count (`target_tracking`: `6 combos × 210 train × 4 levels = 5,040`), yielding **`75,600` balanced training series** (`15 × 5,040`) and **`10,800` balanced validation series** per shared adapter so every radar class receives `1/15` weight during LoRA optimization (`r = 16`, `lora_alpha = 32`, `lr = 1e-5`, shuffled mixed batches).
-- **Validation-Only Model Selection (`context_selection.json`)**: Best checkpoints minimize Chronos validation quantile loss on `val/`. Context length selection compares `(L128_H32, L256_H32, L512_H32)` strictly on `val/` metrics (`rel_mae_pri` min for PRI/multivariate, `hit_rate_pct` max for Frequency).
-- **Shared vs. Specialist Comparison (`comparison/shared_vs_specialist.*`)**: Reports `specialist − shared` differences on matched `test/` splits per radar type, window, and error level.
+  - `1` **Shared model** (candidate for multi-class embedded / FPGA deployment), trained on a **radar-balanced pool** across all 15 radar types and 4 error levels.
+  - `15` **Specialist models** (one per radar type across its own combinations and 4 error levels).
+- **Balanced Sampling (`balance()`)**: Every radar type's training/validation pool is repeated equally up to the largest radar's count (`target_tracking`: `6 combos × 350 train × 4 levels = 8,400`), yielding **`126,000` balanced training series** (`15 × 8,400`) and **`18,000` balanced validation series** per shared model so every radar class receives `1/15` weight (`r = 16, lora_alpha = 32` for LoRA models `chronos2`/`timesfm`; PyTorch fine-tuning for `toto2`/`t0_gamma`; `lr = 1e-5`, shuffled batches).
+- **Validation-Only Model Selection (`context_selection.json`)**: Best checkpoints minimize validation loss on `val/`. Context length selection compares `(L128_H32, L256_H32, L512_H32)` strictly on `val/` metrics (`rel_mae_pri` min for PRI/multivariate, `hit_rate_pct` max for Frequency).
+- **Shared vs. Specialist & Cross-Paradigm Comparison**: `evaluate.py` writes `comparison/shared_vs_specialist.*`; `foundation_models/compare_all.py` combines Classical (`results/classical_methods/`) + all Foundation Models (`chronos2`, `timesfm`, `toto2`, `t0_gamma`) into `results/comparison/`.
 
 ---
 
@@ -317,14 +319,14 @@ Applies to `foundation_models/chronos2/run_air_defense.py` (and matching Foundat
 
 | # | Item | Status |
 |---|---|---|
-| 1 | `dataset_generator/radar_parameters.csv` + `catalog.py` (`38` combos, `300` seqs/combo, `C=512`, `H=64`, `duty_max`, `1030 MHz` IFF) | Done |
+| 1 | `dataset_generator/radar_parameters.csv` + `catalog.py` (`38` combos, `500` seqs/combo, `C=512`, `H=64`, `duty_max`, `1030 MHz` IFF) | Done |
 | 2 | `dataset_generator/radar_generator.py` Varying rules, `MIN_LEVEL_GAP_US`, `markov_agile`, local RNGs | Done |
 | 3 | `configs/error_levels.yaml` (`clean`, `error_lv1`–`error_lv3` with context clutter & missing pulses) | Done |
 | 4 | `dataset_generator/generate_datasets.py`, `validate_datasets.py`, `visualize_datasets.py` | Done |
 | 5 | `classic_methods/common.py`, `arima.py` guard, `tune_models.py`, 5-window `run_model.py`, hierarchical `compare_classic.py` | Done |
-| 6 | `foundation_models/common/dataset.py` (`extract_emitter_mask`) + `foundation_models/chronos2/run_air_defense.py` | Done |
-| 7 | Production dataset regeneration (`45,600` sequences), validation, galleries & 5-window classical `PRI`/`Frequency` runs | Active |
-| 8 | Real GPU Chronos-2 & Foundation Model zero-shot / LoRA SFT benchmark runs | Pending (GPU env) |
+| 6 | Unified `foundation_models/` (`common/`, `chronos2/`, `timesfm/`, `toto2/`, `t0_gamma/`, `compare_all.py`, `tests/`) | Done |
+| 7 | Production `500`-seq dataset generation (`76,000` sequences), validation & gallery rendering | Active |
+| 8 | Classical 5-window evaluation & real GPU Foundation Model zero-shot / fine-tuning runs | Pending |
 
 ---
 

@@ -1,73 +1,102 @@
-"""TimesFM-style adapter wrapper for Toto 2.0."""
+"""Datadog Toto 2.0 inference and PyTorch fine-tuning adapter for PULSAR."""
 
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, List, Optional
+from typing import Any, List, Optional, Sequence
 
 import numpy as np
-import torch
 
-class Forecast:
-    def __init__(self, forecast: np.ndarray):
-        self.forecast = np.asarray(forecast, dtype=np.float32)
+from foundation_models.common.torch_train import fit_torch_adapter
+
+FAMILY = "toto2"
+DEFAULT_MODEL_ID = "Datadog/Toto-2.0-22m"
+MODEL_ID = DEFAULT_MODEL_ID
 
 
-class Toto2Forecaster:
-    """Thin wrapper exposing the predict_batch interface used by PULSAR evaluators."""
-
-    def __init__(self, model: Any, device: str = "cpu"):
+class Toto2PipelineWrapper:
+    def __init__(self, model: Any, device: Any):
         self.model = model
         self.device = device
 
-    @classmethod
-    def load_for_inference(
-        cls,
-        model_id: str = "Datadog/Toto-2.0-22m",
-        device: str = "auto",
-        weights_dir: Optional[Path | str] = None,
-    ) -> "Toto2Forecaster":
-        try:
-            from toto2 import Toto2Model
-        except ImportError as exc:
-            raise ImportError(
-                "Toto 2.0 is not installed. Please install it with: "
-                "pip install 'toto-models>=1.0.0'"
-            ) from exc
 
-        if device == "auto":
-            device = "cuda" if torch.cuda.is_available() else "cpu"
-        model = Toto2Model.from_pretrained(model_id)
-        model = model.to(device).eval()
-        if weights_dir is not None:
-            # Toto 2.0 fine-tuning is not supported by the upstream release.
-            pass
-        return cls(model=model, device=device)
+def load_pipeline(
+    model_id: str = DEFAULT_MODEL_ID,
+    device: str = "auto",
+    checkpoint_dir: Optional[Path] = None,
+) -> Toto2PipelineWrapper:
+    try:
+        import torch
+        from toto2 import Toto2Model
+    except ImportError as exc:
+        raise RuntimeError("Toto 2.0 unavailable; install `toto-models>=1.0.0` from requirements.txt.") from exc
 
-    def predict_batch(self, contexts: List[Any], horizon: int) -> List[Forecast]:
-        arr = np.stack(contexts)
-        tensor = torch.from_numpy(arr).float().to(self.device)
-        if tensor.ndim == 2:
-            tensor = tensor.unsqueeze(1)  # (B, 1, T)
-        batch, variates, time_steps = tensor.shape
-        target_mask = torch.ones_like(tensor, dtype=torch.bool, device=self.device)
-        series_ids = torch.zeros(batch, variates, dtype=torch.long, device=self.device)
+    chosen = torch.device("cuda" if (device == "auto" and torch.cuda.is_available()) or device == "cuda" else "cpu")
+    model = Toto2Model.from_pretrained(model_id).to(chosen)
+    if checkpoint_dir is not None and (Path(checkpoint_dir) / "model.pt").is_file():
+        state = torch.load(Path(checkpoint_dir) / "model.pt", map_location=chosen)
+        model.load_state_dict(state)
+    model.eval()
+    return Toto2PipelineWrapper(model=model, device=chosen)
 
-        decode_block_size = max(768, time_steps + horizon)
-        with torch.no_grad():
-            quantiles = self.model.forecast(
-                {
-                    "target": tensor,
-                    "target_mask": target_mask,
-                    "series_ids": series_ids,
-                },
-                horizon=horizon,
-                decode_block_size=decode_block_size,
-                has_missing_values=False,
-            )
-        # (9, B, V, H) -> median index 4
-        median = quantiles[4].detach().cpu().numpy()  # (B, V, H)
 
-        if arr.ndim == 2:
-            return [Forecast(median[i, 0]) for i in range(batch)]
-        return [Forecast(median[i]) for i in range(batch)]
+def _toto_forward(model: Any, tensor: Any, horizon: int) -> Any:
+    import torch
+
+    batch, variates, time_steps = tensor.shape
+    target_mask = torch.ones_like(tensor, dtype=torch.bool, device=tensor.device)
+    series_ids = torch.zeros(batch, variates, dtype=torch.long, device=tensor.device)
+    decode_block = max(768, time_steps + horizon)
+    forecast_fn = getattr(model.forecast, "__wrapped__", model.forecast)
+    quantiles = forecast_fn(
+        {"target": tensor, "target_mask": target_mask, "series_ids": series_ids},
+        horizon=horizon,
+        decode_block_size=decode_block,
+        has_missing_values=False,
+    )
+    # quantile index 4 corresponds to 0.5 median -> shape (B, V, H)
+    return quantiles[4]
+
+
+def predict_median(pipeline: Toto2PipelineWrapper, contexts: List[np.ndarray], horizon: int, batch_size: int) -> List[np.ndarray]:
+    if not contexts:
+        return []
+    import torch
+
+    arr = np.stack([np.asarray(c, dtype=np.float32) for c in contexts], axis=0)
+    tensor = torch.from_numpy(arr).to(pipeline.device)
+    with torch.inference_mode():
+        med = _toto_forward(pipeline.model, tensor, horizon).detach().cpu().numpy()
+    return [med[i].astype(np.float32, copy=False) for i in range(len(contexts))]
+
+
+def _save_toto(wrapper: Toto2PipelineWrapper, out_dir: Path) -> None:
+    import torch
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    torch.save(wrapper.model.state_dict(), out_dir / "model.pt")
+
+
+def fit_adapter(
+    args: Any,
+    train: Sequence[np.ndarray],
+    val: Sequence[np.ndarray],
+    task: str,
+    length: int,
+    horizon: int,
+    job_dir: Path,
+) -> Path:
+    wrapper = load_pipeline(model_id=args.model_id, device=args.device)
+    return fit_torch_adapter(
+        args=args,
+        pipeline=wrapper,
+        trainable_module=wrapper.model,
+        forward_norm_fn=lambda w, nx, h: _toto_forward(w.model, nx, h),
+        save_fn=_save_toto,
+        train_series=train,
+        val_series=val,
+        task=task,
+        length=length,
+        horizon=horizon,
+        job_dir=job_dir,
+    )

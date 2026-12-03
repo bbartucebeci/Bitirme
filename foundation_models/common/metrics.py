@@ -153,6 +153,48 @@ def score_single(
     return result
 
 
+def score_prediction(
+    task: str,
+    prediction: np.ndarray,
+    window,
+    pri_mean_us: Optional[float] = None,
+) -> dict[str, float] | None:
+    """Unified per-sequence scoring for PRI, Frequency, and 5-channel multivariate tasks."""
+    if task != "multivariate":
+        res = score_single(prediction[0], window.target[0], window.emitter_mask, task, unrounded=True)
+        if res is None:
+            return None
+        if task == "PRI":
+            denom = (
+                float(pri_mean_us)
+                if (pri_mean_us is not None and np.isfinite(pri_mean_us) and pri_mean_us > 0.0)
+                else float(np.mean(window.target[0][window.emitter_mask]))
+            )
+            res["rel_mae_pri"] = float(res["mae"] / max(denom, 1e-6) * 100.0)
+        return res
+
+    result = score_window(prediction, window.target, window.emitter_mask)
+    if result is None:
+        return None
+    wanted = {
+        "valid_pulses_evaluated",
+        "mae_pri",
+        "rmse_pri",
+        "hit_rate_pri",
+        "mae_frequency",
+        "rmse_frequency",
+        "hit_rate_frequency",
+    }
+    out = {key: value for key, value in result.items() if key in wanted}
+    denom = (
+        float(pri_mean_us)
+        if (pri_mean_us is not None and np.isfinite(pri_mean_us) and pri_mean_us > 0.0)
+        else float(np.mean(window.target[0][window.emitter_mask]))
+    )
+    out["rel_mae_pri"] = float(out["mae_pri"] / max(denom, 1e-6) * 100.0)
+    return out
+
+
 def aggregate(sequence_scores: list[dict[str, float]]) -> dict[str, float]:
     if not sequence_scores:
         raise ValueError("No sequences with genuine emitter targets were scored")

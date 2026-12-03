@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 from pathlib import Path
+import matplotlib
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
@@ -243,5 +245,55 @@ def save_multivariate_forecast_plot(
     plot_path.parent.mkdir(parents=True, exist_ok=True)
     plt.savefig(plot_path, dpi=180, bbox_inches="tight")
     plt.close()
+
+
+def save_example_forecast_plot(path: Path, example: dict, task: str, title: str) -> None:
+    """Dispatches forecast plot rendering for univariate or 5-channel multivariate tasks."""
+    from foundation_models.common.dataset import CHANNELS
+
+    context, target, prediction = (np.asarray(example[key]) for key in ("context", "target", "prediction"))
+    if task == "multivariate":
+        indices = [CHANNELS.index("PRI"), CHANNELS.index("Frequency")]
+        save_multivariate_forecast_plot(
+            path,
+            title,
+            context[indices],
+            target[indices],
+            prediction[indices],
+            tolerances=[10.0, 2.0],
+            param_names=["PRI", "Frequency"],
+            units=["us", "MHz"],
+        )
+    else:
+        save_forecast_plot(
+            path,
+            title,
+            context[0],
+            target[0],
+            prediction[0],
+            tolerance=10.0 if task == "PRI" else 2.0,
+            param_label=task,
+            unit="us" if task == "PRI" else "MHz",
+        )
+
+
+def save_loss_curve(path: Path, train_losses: list[float], val_losses: list[float], title: str) -> None:
+    """Saves training & validation loss history curves for fine-tuned foundation models."""
+    if not train_losses:
+        return
+    fig, ax = plt.subplots(figsize=(8.0, 4.2))
+    epochs = np.arange(1, len(train_losses) + 1)
+    ax.plot(epochs, train_losses, "o-", color="#1f4e79", lw=1.6, markersize=4, label="Train Loss")
+    if val_losses and len(val_losses) == len(train_losses):
+        ax.plot(epochs, val_losses, "s--", color="#2e7d32", lw=1.6, markersize=4, label="Val Loss")
+    ax.set_xlabel("Epoch / Eval Step")
+    ax.set_ylabel("Loss")
+    ax.set_title(title, fontsize=11, fontweight="bold")
+    ax.grid(True, linestyle=":", alpha=0.55)
+    ax.legend()
+    fig.tight_layout()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(path, dpi=150)
+    plt.close(fig)
 
 

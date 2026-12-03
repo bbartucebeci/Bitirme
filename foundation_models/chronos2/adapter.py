@@ -1,34 +1,44 @@
-"""Small Chronos-2 inference adapter; dependencies load only when needed."""
+"""Chronos-2 inference and LoRA fine-tuning adapter for PULSAR."""
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
+import json
+import math
 from pathlib import Path
+from typing import Any, List, Optional, Sequence
 
 import numpy as np
 
+from foundation_models.common.runner import sha256, write_json
 
-MODEL_ID = "amazon/chronos-2"
+FAMILY = "chronos2"
+DEFAULT_MODEL_ID = "amazon/chronos-2"
+MODEL_ID = DEFAULT_MODEL_ID
 
 
-def load_pipeline(model_id: str = MODEL_ID, device: str = "auto"):
+def load_pipeline(
+    model_id: str = DEFAULT_MODEL_ID,
+    device: str = "auto",
+    checkpoint_dir: Optional[Path] = None,
+):
     try:
         import torch
         from chronos import Chronos2Pipeline
     except ImportError as exc:
-        raise RuntimeError(
-            "Chronos-2 is unavailable. Install foundation_models/chronos2/requirements.txt "
-            "in the experiment environment."
-        ) from exc
-    chosen_device = ("cuda" if torch.cuda.is_available() else "cpu") if device == "auto" else device
-    if chosen_device not in ("cpu", "cuda"):
+        raise RuntimeError("Chronos-2 unavailable; install `chronos-forecasting` and `peft` from requirements.txt.") from exc
+
+    chosen = ("cuda" if torch.cuda.is_available() else "cpu") if device == "auto" else device
+    if chosen not in ("cpu", "cuda"):
         raise ValueError("device must be auto, cpu, or cuda")
-    if chosen_device == "cuda" and not torch.cuda.is_available():
-        raise RuntimeError("CUDA was requested but PyTorch cannot access it")
-    return Chronos2Pipeline.from_pretrained(model_id, device_map=chosen_device)
+    if chosen == "cuda" and not torch.cuda.is_available():
+        raise RuntimeError("CUDA requested but PyTorch cannot access CUDA")
+    target = str(checkpoint_dir) if checkpoint_dir is not None else model_id
+    return Chronos2Pipeline.from_pretrained(target, device_map=chosen)
 
 
-def predict_median(pipeline, contexts: list[np.ndarray], horizon: int, batch_size: int) -> list[np.ndarray]:
-    """Return physical-unit point forecasts of shape (channels, horizon)."""
+def predict_median(pipeline: Any, contexts: List[np.ndarray], horizon: int, batch_size: int) -> List[np.ndarray]:
+    """Returns physical-unit point forecasts of shape `(channels, horizon)` per context."""
     if not contexts:
         return []
     _, medians = pipeline.predict_quantiles(
@@ -38,16 +48,99 @@ def predict_median(pipeline, contexts: list[np.ndarray], horizon: int, batch_siz
         batch_size=batch_size,
         context_length=contexts[0].shape[1],
     )
-    forecasts = []
-    for context, median in zip(contexts, medians, strict=True):
-        array = median.detach().cpu().numpy() if hasattr(median, "detach") else np.asarray(median)
-        if array.shape != (context.shape[0], horizon):
-            raise ValueError(f"Chronos returned {array.shape}; expected {(context.shape[0], horizon)}")
-        forecasts.append(array.astype(np.float32, copy=False))
+    forecasts: List[np.ndarray] = []
+    for ctx, med in zip(contexts, medians, strict=True):
+        arr = med.detach().cpu().numpy() if hasattr(med, "detach") else np.asarray(med)
+        if arr.shape != (ctx.shape[0], horizon):
+            raise ValueError(f"Chronos returned {arr.shape}; expected {(ctx.shape[0], horizon)}")
+        forecasts.append(arr.astype(np.float32, copy=False))
     return forecasts
 
 
-def checkpoint_path(profile_mode: str, target_param: str) -> Path:
-    from foundation_models.common.dataset import PROJECT_ROOT
+def fit_adapter(
+    args: Any,
+    train: Sequence[np.ndarray],
+    val: Sequence[np.ndarray],
+    task: str,
+    length: int,
+    horizon: int,
+    job_dir: Path,
+) -> Path:
+    import torch
 
-    return PROJECT_ROOT / "models" / "lora_sft" / "chronos2" / profile_mode / target_param.lower() / "best_model"
+    np.random.seed(args.seed)
+    torch.manual_seed(args.seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(args.seed)
+
+    channels = 5 if task == "multivariate" else 1
+    seqs_per_batch = math.ceil(args.train_batch_size / channels)
+    steps = args.steps or int(args.epochs) * math.ceil(len(train) / seqs_per_batch)
+
+    attempt = job_dir / datetime.now(timezone.utc).strftime("attempt_%Y%m%d_%H%M%S_%f_UTC")
+    attempt.mkdir(parents=True, exist_ok=True)
+    pipeline = load_pipeline(model_id=args.model_id, device=args.device)
+
+    print(f"[TRAIN] chronos2 {job_dir.name}: steps={steps}, train={len(train)}, val={len(val)}", flush=True)
+    pipeline.fit(
+        inputs=list(train),
+        validation_inputs=list(val),
+        prediction_length=horizon,
+        context_length=length,
+        min_past=length,
+        finetune_mode="lora",
+        lora_config={
+            "r": args.lora_r,
+            "lora_alpha": args.lora_alpha,
+            "target_modules": [
+                "self_attention.q",
+                "self_attention.v",
+                "self_attention.k",
+                "self_attention.o",
+                "output_patch_embedding.output_layer",
+            ],
+        },
+        learning_rate=args.lr,
+        num_steps=steps,
+        batch_size=args.train_batch_size,
+        output_dir=attempt,
+        finetuned_ckpt_name="best_model",
+        seed=args.seed,
+        data_seed=args.seed,
+        eval_steps=min(args.eval_steps, steps),
+        save_steps=min(args.eval_steps, steps),
+        logging_steps=min(10, steps),
+        report_to="none",
+    )
+
+    ckpt = attempt / "best_model"
+    if not (ckpt / "adapter_config.json").is_file():
+        raise ValueError(f"No LoRA adapter saved in {ckpt}")
+
+    runtime = {
+        "train_series": len(train),
+        "val_series": len(val),
+        "steps": steps,
+        "sequences_per_batch": seqs_per_batch,
+        "lr": args.lr,
+        "lora_r": args.lora_r,
+        "lora_alpha": args.lora_alpha,
+        "seed": args.seed,
+    }
+    states = [json.loads(p.read_text(encoding="utf-8")) for p in attempt.glob("checkpoint-*/trainer_state.json")]
+    if states:
+        state = max(states, key=lambda s: s["global_step"])
+        runtime.update(
+            best_validation_loss=state.get("best_metric"),
+            selected_checkpoint=state.get("best_model_checkpoint"),
+            optimization_steps=state["global_step"],
+        )
+    write_json(job_dir / "training_runtime.json", runtime)
+    write_json(
+        job_dir / "training_complete.json",
+        {
+            "checkpoint": str(ckpt),
+            "sha256": {p.relative_to(ckpt).as_posix(): sha256(p) for p in ckpt.rglob("*") if p.is_file()},
+        },
+    )
+    return ckpt
