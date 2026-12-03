@@ -118,7 +118,7 @@ Each sequence CSV stores the consecutive-future trace:
 | `context` (`512` intervals) | Observed context (`NOISE`, `*_ECHO`, and gaps from `poi` / `global_drop` present in raw context) |
 | `horizon` (`64` rows) | Next `64` **consecutive source emitter pulses** (`source_pulse_id >= 0`, never missing, no clutter) |
 
-Measurement noise (`toa_noise_std`, `freq_noise_std`, `pw_noise_std`, `amp_noise_std`, `aoa_noise_std` + drift) applies everywhere; missing pulses and `NOISE`/`*_ECHO` clutter apply strictly inside `context`. Models ingest **raw, unmasked context** (`NOISE` and `ECHO` preserved) so predictors must handle realistic de-interleaving noise, while evaluation and training loss apply `extract_emitter_mask()` on future targets.
+Measurement noise (`toa_noise_std`, `freq_noise_std`, `pw_noise_std`, `amp_noise_std`, `aoa_noise_std` + drift) applies everywhere; missing pulses and `NOISE`/`*_ECHO` clutter apply strictly inside `context`. Models ingest **raw, unmasked context** (`NOISE` and `ECHO` preserved) by default (`--clean-context` provides an optional ESM PRI gating ablation for Foundation Models), while evaluation and training loss apply `extract_emitter_mask()` on future targets.
 
 All **5 evaluation windows** forecast from the exact same `context/horizon` boundary (`boundary` mode):
 

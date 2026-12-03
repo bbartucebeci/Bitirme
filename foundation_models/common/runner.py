@@ -86,8 +86,12 @@ def score_split(
     limit: Optional[int],
     batch_size: int,
     plot_path: Optional[Path],
+    clean_context: bool = False,
 ) -> pd.DataFrame:
-    loaded = load_split(cond.folder, split, task, length, horizon, limit, window_mode="boundary")
+    loaded = load_split(
+        cond.folder, split, task, length, horizon, limit,
+        window_mode="boundary", clean_context=clean_context,
+    )
     if loaded.skipped_short or not loaded.windows:
         raise ValueError(f"{cond.folder}/{split}: incomplete windows")
 
@@ -197,7 +201,10 @@ def score_model(
             print(f"[RESUME] {scope.name}/{split}/{cond.key}", flush=True)
         else:
             plot = None if getattr(args, "no_plots", False) or split != "test" else scope / "plots" / f"{cond.radar_type}__{cond.combo}__{cond.error_level}.png"
-            frame = score_split(adapter_mod, pipeline, cond, split, task, length, horizon, limit, args.batch_size, plot)
+            frame = score_split(
+                adapter_mod, pipeline, cond, split, task, length, horizon,
+                limit, args.batch_size, plot, clean_context=getattr(args, "clean_context", False),
+            )
             path.parent.mkdir(parents=True, exist_ok=True)
             frame.to_csv(path, index=False)
             print(f"[SCORED] {title} {split} {cond.key}: {len(frame)} seqs", flush=True)
@@ -300,6 +307,7 @@ def add_common_data_args(parser: argparse.ArgumentParser, default_model_id: str)
     parser.add_argument("--model-id", default=default_model_id)
     parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
     parser.add_argument("--seed", type=int, default=SEED)
+    parser.add_argument("--clean-context", action="store_true", help="Apply optional ESM PRI gating to context (ablation only)")
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--no-plots", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
@@ -406,8 +414,9 @@ def run_train_main(adapter_mod: Any, argv: Optional[List[str]] = None) -> Path |
         if args.resume and complete_file.is_file():
             print(f"[RESUME TRAIN] {family} {model} {task} {window_tag(length, horizon)}", flush=True)
         else:
-            train_pools = load_pool(model_conds, "train", task, length, horizon, args.max_train_per_combination)
-            val_pools = load_pool(model_conds, "val", task, length, horizon, args.max_val_per_combination)
+            use_clean = getattr(args, "clean_context", False)
+            train_pools = load_pool(model_conds, "train", task, length, horizon, args.max_train_per_combination, clean_context=use_clean)
+            val_pools = load_pool(model_conds, "val", task, length, horizon, args.max_val_per_combination, clean_context=use_clean)
             seed = args.seed + index
             train_data = balance(train_pools, seed)
             val_data = balance(val_pools, seed + 1)
@@ -449,6 +458,8 @@ def run_train_main(adapter_mod: Any, argv: Optional[List[str]] = None) -> Path |
             eval_args.append("--resume")
         if args.no_plots:
             eval_args.append("--no-plots")
+        if getattr(args, "clean_context", False):
+            eval_args.append("--clean-context")
         run_evaluate_main(adapter_mod, eval_args)
 
     print(f"[DONE TRAIN] {models_dir}", flush=True)

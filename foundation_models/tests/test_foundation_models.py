@@ -130,9 +130,11 @@ def test_all_four_families_and_compare_all() -> None:
         models_root = tmp_path / "models"
         _build_tiny_tree(data_root)
 
-        # 1. Chronos-2
+        # 1. Chronos-2 (including --clean-context ablation test)
         with patch.object(chronos_adapter, "load_pipeline", lambda model_id=None, device="auto", checkpoint_dir=None: FakeChronosPipeline("c2")):
             chronos_zs.main(["--datasets-root", str(data_root), "--tasks", "PRI", "Frequency", "--windows", "128x32", "256x32", "--output-dir", str(results_root / "chronos2" / "zero_shot"), "--no-plots"])
+            chronos_zs.main(["--datasets-root", str(data_root), "--tasks", "PRI", "--windows", "128x32", "--clean-context", "--output-dir", str(tmp_path / "zs_clean"), "--no-plots"])
+            assert (tmp_path / "zs_clean" / "summary_zero_shot.csv").is_file()
             chronos_train.main(["--datasets-root", str(data_root), "--tasks", "PRI", "--windows", "128x32", "256x32", "--smoke-test", "--models-dir", str(models_root / "chronos2")])
             chronos_eval.main(["--datasets-root", str(data_root), "--tasks", "PRI", "--windows", "128x32", "256x32", "--models-dir", str(models_root / "chronos2"), "--output-dir", str(results_root / "chronos2" / "sft"), "--no-plots"])
             assert (results_root / "chronos2" / "sft" / "comparison" / "shared_vs_specialist.csv").is_file()

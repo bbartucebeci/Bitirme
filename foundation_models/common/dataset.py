@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 import yaml
 
-from classic_methods.common import discover_datasets, extract_emitter_mask
+from classic_methods.common import clean_pri_context, discover_datasets, extract_emitter_mask
 from dataset_generator.catalog import (
     DEFAULT_CONTEXT_INTERVALS,
     DEFAULT_MAX_HORIZON,
@@ -130,6 +130,17 @@ def _sequence_frames(split_dir: Path, limit: Optional[int]) -> List[Tuple[str, p
     return [(file.stem, read_sequence_frame(file)) for file in selected]
 
 
+def _clean_pri_fixed_len(pri_ctx: np.ndarray, target_len: int) -> np.ndarray:
+    """Applies ESM front-end PRI gating and aligns output back to `target_len`."""
+    cleaned = clean_pri_context(np.asarray(pri_ctx, dtype=np.float64)).astype(np.float32)
+    if len(cleaned) == 0:
+        return np.asarray(pri_ctx, dtype=np.float32)
+    if len(cleaned) >= target_len:
+        return cleaned[-target_len:].copy()
+    pad = np.full(target_len - len(cleaned), float(cleaned[0]), dtype=np.float32)
+    return np.concatenate((pad, cleaned))
+
+
 def load_split(
     dataset_dir: Path,
     split: str,
@@ -138,6 +149,7 @@ def load_split(
     horizon_len: int = DEFAULT_MAX_HORIZON,
     limit: Optional[int] = None,
     window_mode: str = "boundary",
+    clean_context: bool = False,
 ) -> LoadedSplit:
     """Loads boundary context->target windows per sequence with raw context & emitter-masked horizon."""
     if target_param not in (*CHANNELS, "multivariate"):
@@ -187,6 +199,8 @@ def load_split(
         sliced = frame.iloc[start_idx : start_idx + context_len + horizon_len].reset_index(drop=True)
         mask = extract_emitter_mask(sliced)
         context = sliced.loc[: context_len - 1, context_cols].to_numpy(dtype=np.float32).T.copy()
+        if clean_context and target_param in ("PRI", "multivariate"):
+            context[0] = _clean_pri_fixed_len(context[0], context_len)
         target = sliced.loc[context_len : context_len + horizon_len - 1, target_cols].to_numpy(dtype=np.float32).T.copy()
         if not np.isfinite(context).all():
             raise ValueError(f"{sequence_id}: non-finite context values")
@@ -218,12 +232,16 @@ def load_pool(
     length: int,
     horizon: int,
     limit_per_combination: Optional[int],
+    clean_context: bool = False,
 ) -> Dict[str, List[np.ndarray]]:
     """Loads `radar_type -> list of (channels, L + H)` arrays across all error levels & combos."""
     pools: Dict[str, List[np.ndarray]] = {}
     channels = len(CHANNELS) if task == "multivariate" else 1
     for cond in conds:
-        loaded = load_split(cond.folder, split, task, length, horizon, limit_per_combination, window_mode="boundary")
+        loaded = load_split(
+            cond.folder, split, task, length, horizon, limit_per_combination,
+            window_mode="boundary", clean_context=clean_context,
+        )
         arrays = training_series(loaded.windows)
         if loaded.skipped_short or len(arrays) != len(loaded.windows) or any(
             a.shape != (channels, length + horizon) for a in arrays

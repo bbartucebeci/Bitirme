@@ -62,7 +62,7 @@ All single-radar classical forecasting lives here (`SEED = 42` everywhere). **De
 ### `foundation_models/`
 Unified zero-shot, fine-tuning, and cross-paradigm comparison suite (`SEED = 42`; all dependencies merged into root `requirements.txt`, `tirex2/` removed):
 - `common/`:
-  - `dataset.py`: Dataset discovery (`datasets/single_radar/` via `classic_methods.common.discover_datasets`), 5-window boundary loader (`load_split`, `training_series` with `extract_emitter_mask`), `load_pool`, radar-balanced `balance()`, and `split_context_target()`.
+  - `dataset.py`: Dataset discovery (`datasets/single_radar/` via `classic_methods.common.discover_datasets`), 5-window boundary loader (`load_split`, optional `clean_context=False` ESM gating ablation, `training_series` with `extract_emitter_mask`), `load_pool`, radar-balanced `balance()`, and `split_context_target()`.
   - `metrics.py`: Unified `score_prediction()` (`rel_mae_pri`, `PRI`, `Frequency`, `multivariate`), `score_single()`, `score_window()`, `aggregate()`.
   - `plotting.py`: Single/multivariate forecast plotting (`save_example_forecast_plot`) and training curves (`save_loss_curve`).
   - `runner.py` & `torch_train.py`: Shared resumable orchestration (`run_zero_shot_main`, `run_train_main`, `run_evaluate_main`, `build_sft_comparison`, `fit_torch_adapter`) enforcing radar balancing, `val/` early stopping, `H=32` context selection, and zero test leakage.
