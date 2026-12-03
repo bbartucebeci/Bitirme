@@ -15,6 +15,7 @@ from foundation_models.common.runner import sha256, write_json
 FAMILY = "chronos2"
 DEFAULT_MODEL_ID = "amazon/chronos-2"
 MODEL_ID = DEFAULT_MODEL_ID
+DEFAULT_LR = 1e-4
 
 
 def load_pipeline(
@@ -92,6 +93,7 @@ def fit_adapter(
         lora_config={
             "r": args.lora_r,
             "lora_alpha": args.lora_alpha,
+            "lora_dropout": 0.05,
             "target_modules": [
                 "self_attention.q",
                 "self_attention.v",

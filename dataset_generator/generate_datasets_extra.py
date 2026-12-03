@@ -51,6 +51,7 @@ from dataset_generator.generate_datasets import (
     OUTPUT_COLUMNS,
     _seq_seed,
     assemble_source_stream,
+    effective_aoa_params,
 )
 from dataset_generator.sequence_io import SOURCE_COLUMNS
 
@@ -64,6 +65,28 @@ SCANNING_RADAR_TYPES = {
     "track_while_scan",
     "multifunction_phased_array",
 }
+
+EXTRA_AMP_NOISE_SCALES: Dict[str, float] = {
+    "early_warning": 1.2,
+    "three_d_air_surveillance": 1.2,
+    "height_finder": 1.2,
+    "shorad_search": 1.2,
+    "track_while_scan": 1.2,
+    "missile_illuminator": 0.8,
+    "active_missile_seeker": 1.5,
+    "iff_interrogator": 1.5,
+    "sinusoidal": 1.25,
+    "triangular_sliding": 1.25,
+    "markov_agile": 1.25,
+}
+
+
+def effective_extra_amp_noise(spec: RadarSpec, error_config: Dict[str, Any], enable_amp_scintillation: bool) -> float:
+    """Returns per-class amplitude noise std (dB) when extra scintillation scaling is active."""
+    base = float(error_config.get("amp_noise_std", 0.2))
+    if not enable_amp_scintillation:
+        return base
+    return base * float(EXTRA_AMP_NOISE_SCALES.get(spec.radar_type, 1.0))
 
 ENV_SEVERITY = {
     "clean": {"rain": False, "fog_intensity": 0.0, "N": 0.0},
@@ -90,6 +113,7 @@ def _build_extra_radar(
     enable_scan: bool,
     enable_clock: bool,
     enable_env: bool,
+    beam_centered_scan: bool = True,
     pri_regime: Optional[str] = None,
     freq_mode: Optional[str] = None,
 ) -> Tuple[AirDefenseRadar, Dict[str, Any]]:
@@ -128,6 +152,8 @@ def _build_extra_radar(
         multipath_prob=0.0,
         **clock_kwargs,
     )
+    if enable_scan and beam_centered_scan and spec.radar_type in SCANNING_RADAR_TYPES and radar.scan_period > 0.0:
+        radar.scan_phase = float(rng.uniform(-10.0, 10.0)) % 360.0
     info = {
         "pri_regime": radar.pri_regime,
         "freq_mode": radar.freq_mode,
@@ -198,6 +224,8 @@ def generate_single_sequence_extra(
     enable_env: bool = True,
     enable_stretch_pw: bool = True,
     enable_quantize: bool = True,
+    enable_amp_scintillation: bool = True,
+    beam_centered_scan: bool = True,
     pri_regime: Optional[str] = None,
     freq_mode: Optional[str] = None,
 ) -> Tuple[pd.DataFrame, Dict[str, Any]]:
@@ -221,10 +249,13 @@ def generate_single_sequence_extra(
         enable_scan,
         enable_clock,
         enable_env,
+        beam_centered_scan=beam_centered_scan,
         pri_regime=pri_regime,
         freq_mode=freq_mode,
     )
-    radar.aoa_drift_rate = float(error_config.get("aoa_drift_rate", 0.0))
+    aoa_drift_rate, aoa_noise_std = effective_aoa_params(spec, error_config)
+    amp_noise_std = effective_extra_amp_noise(spec, error_config, enable_amp_scintillation)
+    radar.aoa_drift_rate = aoa_drift_rate
 
     retention = poi * (1.0 - global_drop)
     budget = int(np.ceil(1.5 * (context_intervals + 1) / retention)) + max_horizon + 20
@@ -238,8 +269,8 @@ def generate_single_sequence_extra(
             toa_noise_std=float(error_config.get("toa_noise_std", 0.0)),
             freq_noise_std=float(error_config.get("freq_noise_std", 0.0)),
             pw_noise_std=float(error_config.get("pw_noise_std", 0.01)),
-            amp_noise_std=float(error_config.get("amp_noise_std", 0.2)),
-            aoa_noise_std=float(error_config.get("aoa_noise_std", 0.05)),
+            amp_noise_std=amp_noise_std,
+            aoa_noise_std=aoa_noise_std,
             meas_rng=np.random.default_rng(meas_seed),
         )
         if enable_env and radar.prop_distance > 0.0 and error_level != "clean":
@@ -303,6 +334,9 @@ def generate_single_sequence_extra(
         "loss_seed": loss_seed,
         "clutter_seed": clutter_seed,
         "source_rows": len(result),
+        "aoa_drift_rate_deg_s": round(aoa_drift_rate, 6),
+        "aoa_noise_std_deg": round(aoa_noise_std, 6),
+        "amp_noise_std_db": round(amp_noise_std, 6),
         **info,
     }
     return result[OUTPUT_COLUMNS + SOURCE_COLUMNS], record
@@ -323,6 +357,8 @@ def build_extra_dataset(
     enable_env: bool = True,
     enable_stretch_pw: bool = True,
     enable_quantize: bool = True,
+    enable_amp_scintillation: bool = True,
+    beam_centered_scan: bool = True,
     pri_regime: Optional[str] = None,
     freq_mode: Optional[str] = None,
 ) -> Path:
@@ -366,6 +402,8 @@ def build_extra_dataset(
                 enable_env=enable_env,
                 enable_stretch_pw=enable_stretch_pw,
                 enable_quantize=enable_quantize,
+                enable_amp_scintillation=enable_amp_scintillation,
+                beam_centered_scan=beam_centered_scan,
                 pri_regime=pri_regime,
                 freq_mode=freq_mode,
             )
@@ -394,15 +432,21 @@ def build_extra_dataset(
         "paired_across_error_levels": True,
         "extra_physics": {
             "scan_period": enable_scan,
+            "beam_centered_scan": beam_centered_scan,
             "clock_noise": enable_clock,
             "environmental_impacts": enable_env,
             "stretch_pw_on_multipath": enable_stretch_pw,
             "digital_quantization": enable_quantize,
+            "amp_scintillation": enable_amp_scintillation,
         },
         "radar_parameters": {
             "freq_bounds_mhz": list(spec.freq_bounds_mhz),
             "pri_bounds_us": list(spec.pri_bounds_us),
             "pw_bounds_us": list(spec.pw_bounds_us),
+            "amp_bounds_dbm": list(spec.amp_bounds_dbm),
+            "aoa_bounds_deg": list(spec.aoa_bounds_deg),
+            "aoa_noise_scale": float(spec.aoa_noise_scale),
+            "aoa_drift_scale": float(spec.aoa_drift_scale),
             "duty_max": float(spec.duty_max),
             "pri_regimes": [pri_regime] if pri_regime else list(spec.pri_regimes),
             "freq_modes": [freq_mode] if freq_mode else list(spec.freq_modes),
@@ -432,6 +476,8 @@ def _run_extra_task(args_tuple: Tuple[Any, ...]) -> str:
         enable_env,
         enable_stretch_pw,
         enable_quantize,
+        enable_amp_scintillation,
+        beam_centered_scan,
     ) = args_tuple
     build_extra_dataset(
         output_root=out_root,
@@ -448,6 +494,8 @@ def _run_extra_task(args_tuple: Tuple[Any, ...]) -> str:
         enable_env=enable_env,
         enable_stretch_pw=enable_stretch_pw,
         enable_quantize=enable_quantize,
+        enable_amp_scintillation=enable_amp_scintillation,
+        beam_centered_scan=beam_centered_scan,
         pri_regime=combo.pri_regime,
         freq_mode=combo.freq_mode,
     )
@@ -471,6 +519,8 @@ def main() -> None:
     parser.add_argument("--no-env", action="store_true", help="Disable refractivity/rain/fog environmental impacts")
     parser.add_argument("--no-stretch-pw", action="store_true", help="Disable merged multipath PW stretching")
     parser.add_argument("--no-quantize", action="store_true", help="Disable digital ESM PDW quantization")
+    parser.add_argument("--no-amp-scintillation", action="store_true", help="Disable per-class amplitude scintillation scaling")
+    parser.add_argument("--no-beam-centered-scan", action="store_true", help="Use full 0-360 random scan phase instead of beam-centered sweeps")
     args = parser.parse_args()
 
     errors_cfg, clock_cfg, _ = load_extra_configs()
@@ -493,10 +543,12 @@ def main() -> None:
         "error_levels": error_levels,
         "extra_physics": {
             "scan_period": not args.no_scan,
+            "beam_centered_scan": not args.no_beam_centered_scan,
             "clock_noise": not args.no_clock,
             "environmental_impacts": not args.no_env,
             "stretch_pw_on_multipath": not args.no_stretch_pw,
             "digital_quantization": not args.no_quantize,
+            "amp_scintillation": not args.no_amp_scintillation,
         },
         "completed": [],
         "status": "building",
@@ -520,6 +572,8 @@ def main() -> None:
             not args.no_env,
             not args.no_stretch_pw,
             not args.no_quantize,
+            not args.no_amp_scintillation,
+            not args.no_beam_centered_scan,
         )
         for combo in combos
         for elvl in error_levels

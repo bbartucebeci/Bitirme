@@ -35,10 +35,14 @@ from classic_methods.common import PARAM_SPECS
 DEFAULT_FAMILIES: Tuple[str, ...] = ("chronos2", "timesfm", "toto2", "t0_gamma")
 ERROR_ORDER: Tuple[str, ...] = ("clean", "error_lv1", "error_lv2", "error_lv3")
 WIN_RE = re.compile(r"^L(\d+)_H(\d+)$")
+COMPARE_TASK_SPECS: Dict[str, Dict[str, Any]] = {
+    **PARAM_SPECS,
+    "multivariate": {"name": "Multivariate 5-PDW (PRI)", "slug": "multivariate", "unit": "us"},
+}
 
 
 def _collect_classical_rows(classic_root: Path, task: str) -> pd.DataFrame:
-    if not classic_root.is_dir():
+    if not classic_root.is_dir() or task not in PARAM_SPECS:
         return pd.DataFrame()
     spec = PARAM_SPECS[task]
     slug = spec["slug"]
@@ -101,8 +105,9 @@ def _parse_fm_model_tag(family: str, report_test_dir: Path) -> Optional[Tuple[st
 
 def _collect_fm_rows(results_root: Path, families: Tuple[str, ...], task: str) -> pd.DataFrame:
     frames: List[pd.DataFrame] = []
+    fm_parent = results_root / "foundation_models"
     for fam in families:
-        fam_root = results_root / fam
+        fam_root = fm_parent / fam if (fm_parent / fam).is_dir() else results_root / fam
         if not fam_root.is_dir():
             continue
         for bench_csv in sorted(fam_root.rglob(f"{task}/L*_H*/report_test/per_benchmark.csv")):
@@ -125,7 +130,11 @@ def _collect_fm_rows(results_root: Path, families: Tuple[str, ...], task: str) -
                     "rel_mae_pct": df["rel_mae_pri"] if "rel_mae_pri" in df.columns else np.nan,
                     "mae": df["mae"] if "mae" in df.columns else df.get("mae_pri", np.nan),
                     "rmse": df["rmse"] if "rmse" in df.columns else df.get("rmse_pri", np.nan),
-                    "hit_rate_pct": df["hit_rate_pct"] if "hit_rate_pct" in df.columns else df.get("hit_rate_frequency", np.nan),
+                    "hit_rate_pct": (
+                        df["hit_rate_pct"]
+                        if "hit_rate_pct" in df.columns
+                        else df.get("hit_rate_pri", df.get("hit_rate_frequency", np.nan))
+                    ),
                 }
             )
             frames.append(sub)
@@ -243,7 +252,7 @@ def build_comparison(
     outputs: Dict[str, pd.DataFrame] = {}
 
     for task in tasks:
-        spec = PARAM_SPECS[task]
+        spec = COMPARE_TASK_SPECS[task]
         slug = spec["slug"]
         unit = spec["unit"]
         is_freq = task.upper() == "FREQUENCY"
@@ -354,7 +363,7 @@ def main(argv: Optional[List[str]] = None) -> None:
     parser.add_argument("--results-root", type=Path, default=PROJECT_ROOT / "results")
     parser.add_argument("--classic-root", type=Path, default=PROJECT_ROOT / "results" / "classical_methods")
     parser.add_argument("--fm-families", nargs="+", default=list(DEFAULT_FAMILIES))
-    parser.add_argument("--tasks", nargs="+", choices=["PRI", "Frequency"], default=["PRI", "Frequency"])
+    parser.add_argument("--tasks", nargs="+", choices=["PRI", "Frequency", "multivariate"], default=["PRI", "Frequency", "multivariate"])
     parser.add_argument("--out-dir", type=Path, default=None)
     args = parser.parse_args(argv)
 

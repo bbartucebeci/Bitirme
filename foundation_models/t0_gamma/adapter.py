@@ -12,6 +12,8 @@ from foundation_models.common.torch_train import fit_torch_adapter
 FAMILY = "t0_gamma"
 DEFAULT_MODEL_ID = "theforecastingcompany/t0-gamma"
 MODEL_ID = DEFAULT_MODEL_ID
+DEFAULT_LR = 1e-5
+DEFAULT_WEIGHT_DECAY = 1e-2
 
 
 class T0GammaPipelineWrapper:
@@ -40,11 +42,16 @@ def load_pipeline(
     return T0GammaPipelineWrapper(model=model, device=chosen)
 
 
-def _t0_forward(model: Any, tensor: Any, horizon: int) -> Any:
+def _bind_unwrapped(method: Any, instance: Any) -> Any:
+    raw = getattr(method, "__wrapped__", None)
+    return raw.__get__(instance, type(instance)) if raw is not None else method
+
+
+def _t0_forward(model: Any, tensor: Any, horizon: int, allow_grad: bool = True) -> Any:
     """Runs forward/predict returning `(B, C, H)` median tensor."""
-    if hasattr(model, "forward_train"):
+    if allow_grad and hasattr(model, "forward_train"):
         return model.forward_train(tensor, horizon=horizon)
-    predict_fn = getattr(model.predict, "__wrapped__", model.predict)
+    predict_fn = _bind_unwrapped(model.predict, model) if allow_grad else model.predict
     out = predict_fn(tensor, horizon=horizon, quantile_levels=[0.5])
     med = out.median if hasattr(out, "median") else out
     if med.ndim == 2:
@@ -57,11 +64,16 @@ def predict_median(pipeline: T0GammaPipelineWrapper, contexts: List[np.ndarray],
         return []
     import torch
 
-    arr = np.stack([np.asarray(c, dtype=np.float32) for c in contexts], axis=0)
-    tensor = torch.from_numpy(arr).to(pipeline.device)
+    step = max(1, int(batch_size))
+    out: List[np.ndarray] = []
     with torch.inference_mode():
-        med = _t0_forward(pipeline.model, tensor, horizon).detach().cpu().numpy()
-    return [med[i].astype(np.float32, copy=False) for i in range(len(contexts))]
+        for begin in range(0, len(contexts), step):
+            chunk = contexts[begin : begin + step]
+            arr = np.stack([np.asarray(c, dtype=np.float32) for c in chunk], axis=0)
+            tensor = torch.from_numpy(arr).to(pipeline.device)
+            med = _t0_forward(pipeline.model, tensor, horizon, allow_grad=False).detach().cpu().numpy()
+            out.extend(med[i].astype(np.float32, copy=False) for i in range(len(chunk)))
+    return out
 
 
 def _save_t0(wrapper: T0GammaPipelineWrapper, out_dir: Path) -> None:
@@ -93,4 +105,5 @@ def fit_adapter(
         length=length,
         horizon=horizon,
         job_dir=job_dir,
+        weight_decay=DEFAULT_WEIGHT_DECAY,
     )

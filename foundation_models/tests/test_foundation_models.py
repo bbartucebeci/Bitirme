@@ -78,18 +78,23 @@ class FakeTimesFMPipeline:
         torch.save(self.model.state_dict(), save_dir / "adapter.pt")
 
     def predict_batch(self, contexts, horizon: int):
-        return [SimpleNamespace(forecast=np.full(horizon, float(c[-1]), dtype=np.float32)) for c in contexts]
+        return [
+            SimpleNamespace(forecast=np.repeat(np.atleast_2d(np.asarray(c, dtype=np.float32))[:, -1:], horizon, axis=1))
+            for c in contexts
+        ]
 
 
 class FakeTotoModule(TinyLinearForecaster):
+    @torch.no_grad()
     def forecast(self, inputs, horizon: int, decode_block_size: int, has_missing_values: bool):
         med = self.predict_last(inputs["target"], horizon)
         return [med for _ in range(9)]
 
 
 class FakeT0Module(TinyLinearForecaster):
-    def forward_train(self, tensor: torch.Tensor, horizon: int) -> torch.Tensor:
-        return self.predict_last(tensor, horizon)
+    @torch.inference_mode()
+    def predict(self, tensor: torch.Tensor, horizon: int, quantile_levels=(0.5,)):
+        return SimpleNamespace(median=self.predict_last(tensor, horizon))
 
 
 def _build_tiny_tree(root: Path) -> None:
@@ -127,41 +132,53 @@ def test_all_four_families_and_compare_all() -> None:
         tmp_path = Path(tmp)
         data_root = tmp_path / "datasets"
         results_root = tmp_path / "results"
+        fm_results_root = results_root / "foundation_models"
         models_root = tmp_path / "models"
         _build_tiny_tree(data_root)
 
         # 1. Chronos-2 (including --clean-context ablation test)
         with patch.object(chronos_adapter, "load_pipeline", lambda model_id=None, device="auto", checkpoint_dir=None: FakeChronosPipeline("c2")):
-            chronos_zs.main(["--datasets-root", str(data_root), "--tasks", "PRI", "Frequency", "--windows", "128x32", "256x32", "--output-dir", str(results_root / "chronos2" / "zero_shot"), "--no-plots"])
+            chronos_zs.main(["--datasets-root", str(data_root), "--tasks", "PRI", "Frequency", "--windows", "128x32", "256x32", "--output-dir", str(fm_results_root / "chronos2" / "zero_shot"), "--no-plots"])
             chronos_zs.main(["--datasets-root", str(data_root), "--tasks", "PRI", "--windows", "128x32", "--clean-context", "--output-dir", str(tmp_path / "zs_clean"), "--no-plots"])
             assert (tmp_path / "zs_clean" / "summary_zero_shot.csv").is_file()
-            chronos_train.main(["--datasets-root", str(data_root), "--tasks", "PRI", "--windows", "128x32", "256x32", "--smoke-test", "--models-dir", str(models_root / "chronos2")])
-            chronos_eval.main(["--datasets-root", str(data_root), "--tasks", "PRI", "--windows", "128x32", "256x32", "--models-dir", str(models_root / "chronos2"), "--output-dir", str(results_root / "chronos2" / "sft"), "--no-plots"])
-            assert (results_root / "chronos2" / "sft" / "comparison" / "shared_vs_specialist.csv").is_file()
-            sel = json.loads((results_root / "chronos2" / "sft" / "comparison" / "context_selection.json").read_text(encoding="utf-8"))
+            chronos_train.main(["--datasets-root", str(data_root), "--tasks", "PRI", "--windows", "128x32", "256x32", "--models", "shared", "specialists", "--smoke-test", "--models-dir", str(models_root / "chronos2")])
+            chronos_eval.main(["--datasets-root", str(data_root), "--tasks", "PRI", "--windows", "128x32", "256x32", "--models", "shared", "specialists", "--models-dir", str(models_root / "chronos2"), "--output-dir", str(fm_results_root / "chronos2" / "sft"), "--no-plots"])
+            assert (fm_results_root / "chronos2" / "sft" / "comparison" / "shared_vs_specialist.csv").is_file()
+            sel = json.loads((fm_results_root / "chronos2" / "sft" / "comparison" / "context_selection.json").read_text(encoding="utf-8"))
             assert sel["PRI"]["selected"] in ("L128_H32", "L256_H32")
+            c2_rt = json.loads((models_root / "chronos2" / "shared" / "PRI" / "L128_H32" / "training_runtime.json").read_text(encoding="utf-8"))
+            assert c2_rt["lr"] == 1e-4
 
-        # 2. TimesFM (with differentiable FakeTimesFMPipeline)
+        # 2. TimesFM 3.0 (with differentiable FakeTimesFMPipeline, PRI + native multivariate)
         with patch.object(timesfm_adapter, "TimesFMLoRAEngine", lambda **kw: FakeTimesFMPipeline()), \
              patch.object(timesfm_adapter, "load_pipeline", lambda model_id=None, device="auto", checkpoint_dir=None: FakeTimesFMPipeline()):
-            timesfm_zs.main(["--datasets-root", str(data_root), "--tasks", "PRI", "--windows", "128x32", "--output-dir", str(results_root / "timesfm" / "zero_shot"), "--no-plots"])
-            timesfm_train.main(["--datasets-root", str(data_root), "--tasks", "PRI", "--windows", "128x32", "--smoke-test", "--models-dir", str(models_root / "timesfm")])
-            timesfm_eval.main(["--datasets-root", str(data_root), "--tasks", "PRI", "--windows", "128x32", "--models-dir", str(models_root / "timesfm"), "--output-dir", str(results_root / "timesfm" / "sft"), "--no-plots"])
-            assert (models_root / "timesfm" / "shared" / "PRI" / "L128_H32" / "loss_curve.png").is_file()
+            timesfm_zs.main(["--datasets-root", str(data_root), "--tasks", "PRI", "multivariate", "--windows", "128x32", "--output-dir", str(fm_results_root / "timesfm" / "zero_shot"), "--no-plots"])
+            timesfm_train.main(["--datasets-root", str(data_root), "--tasks", "PRI", "multivariate", "--windows", "128x32", "--smoke-test", "--models-dir", str(models_root / "timesfm")])
+            timesfm_eval.main(["--datasets-root", str(data_root), "--tasks", "PRI", "multivariate", "--windows", "128x32", "--models-dir", str(models_root / "timesfm"), "--output-dir", str(fm_results_root / "timesfm" / "sft"), "--no-plots"])
+            assert not (models_root / "timesfm" / "specialists").exists()
+            assert (models_root / "timesfm" / "shared" / "multivariate" / "L128_H32" / "loss_curve.png").is_file()
+            tfm_mv = pd.read_csv(fm_results_root / "timesfm" / "sft" / "shared" / "multivariate" / "L128_H32" / "report_test" / "overall.csv")
+            assert {"mae_pw", "circular_mae_aoa", "mae_amplitude", "rel_mae_pri", "hit_rate_frequency"}.issubset(tfm_mv.columns)
+            tfm_rt = json.loads((models_root / "timesfm" / "shared" / "PRI" / "L128_H32" / "training_runtime.json").read_text(encoding="utf-8"))
+            assert tfm_rt["lr"] == 1e-4 and tfm_rt["weight_decay"] == 1e-4 and tfm_rt["loss"] == "masked_l1_revin" and tfm_rt["scheduler"] == "linear_warmup_cosine"
 
-        # 3. Toto-2 (with differentiable FakeTotoModule)
+        # 3. Toto-2 (with differentiable FakeTotoModule, PRI + multivariate)
         with patch.object(toto_adapter, "load_pipeline", lambda model_id=None, device="auto", checkpoint_dir=None: Toto2PipelineWrapper(FakeTotoModule(), torch.device("cpu"))):
-            toto_zs.main(["--datasets-root", str(data_root), "--tasks", "PRI", "--windows", "128x32", "--output-dir", str(results_root / "toto2" / "zero_shot"), "--no-plots"])
-            toto_train.main(["--datasets-root", str(data_root), "--tasks", "PRI", "--windows", "128x32", "--smoke-test", "--models-dir", str(models_root / "toto2")])
-            toto_eval.main(["--datasets-root", str(data_root), "--tasks", "PRI", "--windows", "128x32", "--models-dir", str(models_root / "toto2"), "--output-dir", str(results_root / "toto2" / "sft"), "--no-plots"])
-            assert (models_root / "toto2" / "shared" / "PRI" / "L128_H32" / "loss_curve.png").is_file()
+            toto_zs.main(["--datasets-root", str(data_root), "--tasks", "PRI", "multivariate", "--windows", "128x32", "--batch-size", "1", "--output-dir", str(fm_results_root / "toto2" / "zero_shot"), "--no-plots"])
+            toto_train.main(["--datasets-root", str(data_root), "--tasks", "PRI", "multivariate", "--windows", "128x32", "--smoke-test", "--models-dir", str(models_root / "toto2")])
+            toto_eval.main(["--datasets-root", str(data_root), "--tasks", "PRI", "multivariate", "--windows", "128x32", "--batch-size", "1", "--models-dir", str(models_root / "toto2"), "--output-dir", str(fm_results_root / "toto2" / "sft"), "--no-plots"])
+            assert (models_root / "toto2" / "shared" / "multivariate" / "L128_H32" / "loss_curve.png").is_file()
+            toto_rt = json.loads((models_root / "toto2" / "shared" / "PRI" / "L128_H32" / "training_runtime.json").read_text(encoding="utf-8"))
+            assert toto_rt["lr"] == 1e-5 and toto_rt["weight_decay"] == 1e-2 and toto_rt["loss"] == "masked_l1_revin"
 
-        # 4. t0-gamma (with differentiable FakeT0Module)
+        # 4. t0-gamma (with differentiable FakeT0Module, PRI + multivariate)
         with patch.object(t0_adapter, "load_pipeline", lambda model_id=None, device="auto", checkpoint_dir=None: T0GammaPipelineWrapper(FakeT0Module(), torch.device("cpu"))):
-            t0_zs.main(["--datasets-root", str(data_root), "--tasks", "PRI", "--windows", "128x32", "--output-dir", str(results_root / "t0_gamma" / "zero_shot"), "--no-plots"])
-            t0_train.main(["--datasets-root", str(data_root), "--tasks", "PRI", "--windows", "128x32", "--smoke-test", "--models-dir", str(models_root / "t0_gamma")])
-            t0_eval.main(["--datasets-root", str(data_root), "--tasks", "PRI", "--windows", "128x32", "--models-dir", str(models_root / "t0_gamma"), "--output-dir", str(results_root / "t0_gamma" / "sft"), "--no-plots"])
-            assert (models_root / "t0_gamma" / "shared" / "PRI" / "L128_H32" / "loss_curve.png").is_file()
+            t0_zs.main(["--datasets-root", str(data_root), "--tasks", "PRI", "multivariate", "--windows", "128x32", "--batch-size", "1", "--output-dir", str(fm_results_root / "t0_gamma" / "zero_shot"), "--no-plots"])
+            t0_train.main(["--datasets-root", str(data_root), "--tasks", "PRI", "multivariate", "--windows", "128x32", "--smoke-test", "--models-dir", str(models_root / "t0_gamma")])
+            t0_eval.main(["--datasets-root", str(data_root), "--tasks", "PRI", "multivariate", "--windows", "128x32", "--batch-size", "1", "--models-dir", str(models_root / "t0_gamma"), "--output-dir", str(fm_results_root / "t0_gamma" / "sft"), "--no-plots"])
+            assert (models_root / "t0_gamma" / "shared" / "multivariate" / "L128_H32" / "loss_curve.png").is_file()
+            t0_rt = json.loads((models_root / "t0_gamma" / "shared" / "PRI" / "L128_H32" / "training_runtime.json").read_text(encoding="utf-8"))
+            assert t0_rt["lr"] == 1e-5 and t0_rt["weight_decay"] == 1e-2 and t0_rt["loss"] == "masked_l1_revin"
 
         # 5. Add a mocked Classical baseline row & run central compare_all.py
         classic_pri = results_root / "classical_methods" / "L128_H32" / "rolling_median" / "pri"
@@ -171,12 +188,18 @@ def test_all_four_families_and_compare_all() -> None:
             {"method_slug": "rolling_median", "method": "Rolling Median", "radar_type": "missile_illuminator", "combo": "stable__constant", "error_level": "error_lv2", "context_len": 128, "horizon_len": 32, "mae_us": 0.2, "rmse_us": 0.3, "rel_mae_pct": 3.0, "gate_hit_rate_pct": 100.0},
         ]).to_csv(classic_pri / "metrics.csv", index=False)
 
-        compare_all.main(["--results-root", str(results_root), "--classic-root", str(results_root / "classical_methods"), "--tasks", "PRI", "Frequency"])
+        compare_all.main(["--results-root", str(results_root), "--classic-root", str(results_root / "classical_methods"), "--tasks", "PRI", "Frequency", "multivariate"])
         comp_dir = results_root / "comparison"
         lb_pri = pd.read_csv(comp_dir / "leaderboard_pri.csv")
         paradigms = set(lb_pri["paradigm"])
         assert paradigms == {"classic", "chronos2", "timesfm", "toto2", "t0_gamma"}
         for stem in ("leaderboard_pri", "by_window_pri", "by_radar_type_pri", "by_error_level_pri"):
+            assert (comp_dir / f"{stem}.csv").is_file()
+            assert (comp_dir / f"{stem}.md").is_file()
+            assert (comp_dir / f"{stem}.png").is_file()
+        lb_mv = pd.read_csv(comp_dir / "leaderboard_multivariate.csv")
+        assert set(lb_mv["paradigm"]) == {"timesfm", "toto2", "t0_gamma"}
+        for stem in ("leaderboard_multivariate", "by_window_multivariate", "by_radar_type_multivariate", "by_error_level_multivariate"):
             assert (comp_dir / f"{stem}.csv").is_file()
             assert (comp_dir / f"{stem}.md").is_file()
             assert (comp_dir / f"{stem}.png").is_file()

@@ -1,27 +1,29 @@
-# Air-Defense Radar Benchmark
+# PULSAR Air-Defense Radar Benchmark & Team Protocol
 
-Status: **Unified benchmark specification implemented and verified on `main` (`dataset_generator/`, `classic_methods/`, and `foundation_models/`).** Dataset, classical 5-window scripts, all 4 Foundation Model suites (`chronos2`, `timesfm`, `toto2`, `t0_gamma`), and central `compare_all.py` are wired to `datasets/single_radar/`.
+Status: **Unified benchmark specification and parallel execution protocol (`dataset_generator/`, `classic_methods/`, and `foundation_models/`).** Dataset, classical 5-window scripts, all 4 Foundation Model suites (`chronos2`, `timesfm`, `toto2`, `t0_gamma`), and central `compare_all.py` are wired to `datasets/single_radar/` (`SEED = 42`).
 
 Quick start (from the repository root):
 
 ```powershell
-# 1. Generate balanced 500-seq/combination benchmark (38 combos x 4 error levels = 76,000 seqs)
+# Phase 0 (every machine): generate & validate the shared 600-seq/combo benchmark (91,200 seqs, SEED=42)
 python -u -m dataset_generator.generate_datasets --group all --error-level all --workers 0
 python -u -m dataset_generator.validate_datasets --workers 0
 python -u -m dataset_generator.visualize_datasets --error-level all
 
-# 2. Tune and run classical baselines (PRI & Frequency across all 5 evaluation windows)
-python -u -m classic_methods.scripts.tune_models --context-len 256 --horizon 32 --max-seqs 3 --jobs 0
-python -u -m classic_methods.scripts.run_model --model all --target-params PRI Frequency --windows 128x32 256x32 512x32 512x16 512x64 --max-seqs 10 --workers 0
+# Parallel Track A (Classical): tune on val/, evaluate all 14 models on all 120 test seqs across 5 windows
+python -u -m classic_methods.scripts.tune_models --context-len 256 --horizon 32 --max-seqs 10 --jobs 0
+python -u -m classic_methods.scripts.run_model --model all --target-params PRI Frequency --windows 128x32 256x32 512x32 512x16 512x64 --max-seqs 120 --workers 0
+
+# Parallel Track B-E (Foundation Models, one family per teammate: chronos2 | timesfm | toto2 | t0_gamma)
+python -u -m foundation_models.chronos2.zero_shot
+python -u -m foundation_models.chronos2.train --max-train-per-combination 100 --evaluate
+# (Specialists are deferred for now; opt in later with `--models shared specialists`.)
+
+# Phase 3 (post-merge on main): classical summary + unified cross-paradigm leaderboards (PRI, Frequency, multivariate)
 python -u -m classic_methods.scripts.compare_classic --target-param all
+python -u -m foundation_models.compare_all --tasks PRI Frequency multivariate
 
-# 3. Foundation Models (chronos2 | timesfm | toto2 | t0_gamma) zero-shot, train, evaluate & central comparison
-python -m foundation_models.chronos2.zero_shot --dry-run
-python -m foundation_models.chronos2.train --dry-run
-python -m foundation_models.chronos2.evaluate --dry-run
-python -m foundation_models.compare_all
-
-# 4. Unit tests
+# Unit tests
 python dataset_generator/test_dataset_generator.py
 python classic_methods/tests/test_classic_methods.py
 python foundation_models/tests/test_foundation_models.py
@@ -32,7 +34,7 @@ python foundation_models/tests/test_foundation_models.py
 | [`dataset_generator/radar_parameters.csv`](dataset_generator/radar_parameters.csv) | 12 `air_defense` + 3 `experimental` radar bounds, `duty_max`, PRI regimes, frequency modes |
 | [`configs/error_levels.yaml`](configs/error_levels.yaml) | 4 receiver/channel impairment levels (`clean`, `error_lv1`–`error_lv3`) |
 | [`dataset_generator/radar_generator.py`](dataset_generator/radar_generator.py) | Physics simulation engine (`AirDefenseRadar`, `AIR_DEFENSE_RADAR_CLASSES`, Varying PRI shapes, `MIN_LEVEL_GAP_US`, seeded RNGs) |
-| [`dataset_generator/catalog.py`](dataset_generator/catalog.py) | `SEED = 42`, `DEFAULT_SEQUENCE_COUNT = 500`, `C = 512`, `H = 64`, `list_radar_combinations()` (`38` combos) |
+| [`dataset_generator/catalog.py`](dataset_generator/catalog.py) | `SEED = 42`, `DEFAULT_SEQUENCE_COUNT = 600`, `C = 512`, `H = 64`, `list_radar_combinations()` (`38` combos) |
 | [`dataset_generator/generate_datasets.py`](dataset_generator/generate_datasets.py) | Paired combination generator (`datasets/single_radar/<group>/<radar_type>/<combo>/<error_level>/`) |
 | [`dataset_generator/validate_datasets.py`](dataset_generator/validate_datasets.py) | Parallel integrity validator (`consecutive_future` schema, clean horizon, monotonicity) |
 | [`dataset_generator/visualize_datasets.py`](dataset_generator/visualize_datasets.py) | 5-PDW tail-window gallery plotter (`results/dataset_gallery/single_radar/`) |
@@ -55,8 +57,9 @@ python foundation_models/tests/test_foundation_models.py
 10. [Generation procedure](#10-generation-procedure)
 11. [Evaluation and reporting](#11-evaluation-and-reporting)
 12. [Training and fine-tuning protocol](#12-training-and-fine-tuning-protocol)
-13. [Implementation checklist](#13-implementation-checklist)
-14. [Sources](#14-sources)
+13. [Parallel team execution, output dump map & merge protocol](#13-parallel-team-execution-output-dump-map--merge-protocol)
+14. [Implementation checklist](#14-implementation-checklist)
+15. [Sources](#15-sources)
 
 ---
 
@@ -69,10 +72,10 @@ python foundation_models/tests/test_foundation_models.py
 | Seed (`SEED`) | `42` everywhere (`radar_seed` paired across error levels -> identical source stream) |
 | Emitter label | `R_<RADAR_TYPE>` (e.g., `R_SHORAD_SEARCH`); clutter uses `NOISE` / `*_ECHO` |
 | Combinations | `38` `(radar_type, pri_regime, freq_mode)` pairs (`29` air_defense + `9` experimental) |
-| Sequences per combination | `500` (`350` train / `50` val / `100` test) — `2,000` across 4 error levels |
-| Per error level | `19,000` sequences (`38 × 500`) |
+| Sequences per combination | `600` (`420` train / `60` val / `120` test) — `2,400` across 4 error levels |
+| Per error level | `22,800` sequences (`38 × 600`) |
 | Error levels | `4`: `clean`, `error_lv1`, `error_lv2`, `error_lv3` (`configs/error_levels.yaml`) |
-| Total generated sequences | `76,000` sequences (`53,200` train / `7,600` val / `15,200` test) |
+| Total generated sequences | `91,200` sequences (`63,840` train / `9,120` val / `18,240` test) |
 | Sequence length | `1` anchor + `512` context intervals + `64` horizon pulses = `577` projected rows |
 | Context vs. Horizon policy | Missing pulses (`poi` + `global_drop`) and clutter (`NOISE`, `*_ECHO`) occur in context only; the horizon is strictly consecutive emitter source pulses (`source_pulse_id >= 0`) |
 | Profile mode | Varying only (every parameter drawn uniformly per sequence, `SEED = 42`) |
@@ -104,7 +107,7 @@ Legacy datasets and outputs remain archived under `results/old_results/` and `mo
 During integration into `main`, the physics engine, dataset generator, classical runner, and Chronos runner were unified into a single codebase:
 
 - **Merged from `air-defense-benchmark`**: Varying-sheet PRI shape rules (`16–32` stagger levels, `32/48/64`-pulse dwells, `12/16/20` sliding ramps, `sinusoidal` `N ∈ [6.5, 9.5]` with reduced numerator `>= 1025`, `10+10` `triangular_sliding`, random start phases), `MIN_LEVEL_GAP_US >= 5.66 µs` level-spacing guard, PDF `duty_max` PW cap, `iff_interrogator = 1030 MHz`, local seeded RNGs, paired `radar_seed` across error levels, `C=512 / H=64` with the 5 evaluation windows, normalized `rel_mae_pct` (`MAE / μ`), hierarchical `combo -> radar_type -> overall` aggregation, `extract_emitter_mask()` in `foundation_models/common/dataset.py`, and balanced shared/specialist fine-tuning across `chronos2`, `timesfm`, `toto2`, and `t0_gamma`.
-- **Retained from `main`**: CSV-driven single source of truth (`dataset_generator/radar_parameters.csv`), unified `dataset_generator/radar_generator.py` (`synthetic_data_generation/` removed), `experimental/markov_agile` kept (`38` total combos), realistic ESM receiver impairments from `configs/error_levels.yaml` (`NOISE` false pulses, `*_ECHO` multipath, and `global_drop_rate` injected strictly into context while leaving targets clutter-masked via `extract_emitter_mask`), and `500` sequences per combination (`76,000` total) for strong per-radar specialist and validation statistical power.
+- **Retained from `main`**: CSV-driven single source of truth (`dataset_generator/radar_parameters.csv`), unified `dataset_generator/radar_generator.py` (`synthetic_data_generation/` removed), `experimental/markov_agile` kept (`38` total combos), realistic ESM receiver impairments from `configs/error_levels.yaml` (`NOISE` false pulses, `*_ECHO` multipath, and `global_drop_rate` injected strictly into context while leaving targets clutter-masked via `extract_emitter_mask`), and `600` sequences per combination (`91,200` total) for generalist (`--max-train-per-combination 100`) and per-radar specialist training.
 
 ---
 
@@ -144,8 +147,8 @@ Defined in [`configs/error_levels.yaml`](configs/error_levels.yaml):
 | PW noise SD (`pw_noise_std`) | `0` | `0.01 µs` | `0.03 µs` | `0.05 µs` |
 | Frequency noise SD (`freq_noise_std`) | `0` | `0.1 MHz` | `0.5 MHz` | `1.0 MHz` |
 | Amplitude noise SD (`amp_noise_std`) | `0` | `0.2 dB` | `0.5 dB` | `1.0 dB` |
-| AOA noise SD (`aoa_noise_std`) | `0` | `0.05°` | `0.2°` | `0.5°` |
-| AOA drift (`aoa_drift_rate`) | `0` | `0` | `0.2 °/s` | `0.5 °/s` |
+| AOA noise SD base (`aoa_noise_std`, scaled by `aoa_noise_scale`) | `0` | `0.1°` | `0.4°` | `1.0°` |
+| AOA drift base (`aoa_drift_rate`, scaled by `aoa_drift_scale`) | `0` | `0` | `0.3 °/s` | `1.0 °/s` |
 | Missing pulses (`1 - poi`, context only) | `0` | `0.5%` | `1.0%` | `2.0%` |
 | Global pipeline drop (`global_drop_rate`, context only) | `0` | `0` | `0.5%` | `1.0%` |
 | Context false pulses (`false_pulse_prob`, `NOISE`) | `0` | `0.5%` | `1.0%` | `2.0%` |
@@ -157,7 +160,7 @@ Measured PW is clipped at a minimum of `0.01 µs`.
 
 ## 5. Radar classes and parameters
 
-Source of truth: [`dataset_generator/radar_parameters.csv`](dataset_generator/radar_parameters.csv). Amplitude is `U(-65, -45)` dBm and AOA is `U(0, 360)°` for all classes. PW upper bounds are capped at `min(pw_max, duty_max × μ)`.
+Source of truth: [`dataset_generator/radar_parameters.csv`](dataset_generator/radar_parameters.csv). Amplitude bounds (`amp_min_dbm..amp_max_dbm`) and AOA noise/drift multipliers (`aoa_noise_scale`, `aoa_drift_scale`) are parameterized per radar class, while AOA baseline is `U(0, 360)°`. PW upper bounds are capped at `min(pw_max, duty_max × μ)`.
 
 | Radar type / class | Group | PRI range (µs) | Carrier (MHz) | PW range (µs) | Duty limit | PRI regimes | Frequency modes | Combos |
 |---|---|---:|---:|---:|---:|---|---|---:|
@@ -243,28 +246,28 @@ G = 4 × √2 × 1.0 µs ≈ 5.6569 µs
 
 ## 9. Benchmarks and combinations
 
-Every combination generates **`500` sequences** (`350` train / `50` val / `100` test) per error level:
+Every combination generates **`600` sequences** (`420` train / `60` val / `120` test) per error level:
 
 | Radar type | Group | Combos | Sequences / error level | Train | Val | Test |
 |---|---|---:|---:|---:|---:|---:|
-| `early_warning` | `air_defense` | `4` | `2,000` | `1,400` | `200` | `400` |
-| `three_d_air_surveillance` | `air_defense` | `2` | `1,000` | `700` | `100` | `200` |
-| `height_finder` | `air_defense` | `2` | `1,000` | `700` | `100` | `200` |
-| `shorad_search` | `air_defense` | `2` | `1,000` | `700` | `100` | `200` |
-| `track_while_scan` | `air_defense` | `2` | `1,000` | `700` | `100` | `200` |
-| `target_tracking` | `air_defense` | `6` | `3,000` | `2,100` | `300` | `600` |
-| `multifunction_phased_array` | `air_defense` | `2` | `1,000` | `700` | `100` | `200` |
-| `missile_illuminator` | `air_defense` | `1` | `500` | `350` | `50` | `100` |
-| `gun_fire_control` | `air_defense` | `4` | `2,000` | `1,400` | `200` | `400` |
-| `airborne_fire_control` | `air_defense` | `1` | `500` | `350` | `50` | `100` |
-| `active_missile_seeker` | `air_defense` | `2` | `1,000` | `700` | `100` | `200` |
-| `iff_interrogator` | `air_defense` | `1` | `500` | `350` | `50` | `100` |
-| `sinusoidal` | `experimental` | `3` | `1,500` | `1,050` | `150` | `300` |
-| `triangular_sliding` | `experimental` | `3` | `1,500` | `1,050` | `150` | `300` |
-| `markov_agile` | `experimental` | `3` | `1,500` | `1,050` | `150` | `300` |
-| **Total** | **15 radar types** | **`38`** | **`19,000`** | **`13,300`** | **`1,900`** | **`3,800`** |
+| `early_warning` | `air_defense` | `4` | `2,400` | `1,680` | `240` | `480` |
+| `three_d_air_surveillance` | `air_defense` | `2` | `1,200` | `840` | `120` | `240` |
+| `height_finder` | `air_defense` | `2` | `1,200` | `840` | `120` | `240` |
+| `shorad_search` | `air_defense` | `2` | `1,200` | `840` | `120` | `240` |
+| `track_while_scan` | `air_defense` | `2` | `1,200` | `840` | `120` | `240` |
+| `target_tracking` | `air_defense` | `6` | `3,600` | `2,520` | `360` | `720` |
+| `multifunction_phased_array` | `air_defense` | `2` | `1,200` | `840` | `120` | `240` |
+| `missile_illuminator` | `air_defense` | `1` | `600` | `420` | `60` | `120` |
+| `gun_fire_control` | `air_defense` | `4` | `2,400` | `1,680` | `240` | `480` |
+| `airborne_fire_control` | `air_defense` | `1` | `600` | `420` | `60` | `120` |
+| `active_missile_seeker` | `air_defense` | `2` | `1,200` | `840` | `120` | `240` |
+| `iff_interrogator` | `air_defense` | `1` | `600` | `420` | `60` | `120` |
+| `sinusoidal` | `experimental` | `3` | `1,800` | `1,260` | `180` | `360` |
+| `triangular_sliding` | `experimental` | `3` | `1,800` | `1,260` | `180` | `360` |
+| `markov_agile` | `experimental` | `3` | `1,800` | `1,260` | `180` | `360` |
+| **Total** | **15 radar types** | **`38`** | **`22,800`** | **`15,960`** | **`2,280`** | **`4,560`** |
 
-Across all `4` error levels (`clean`, `error_lv1`–`error_lv3`): **`152` datasets / `76,000` total sequences**.
+Across all `4` error levels (`clean`, `error_lv1`–`error_lv3`): **`152` datasets / `91,200` total sequences**.
 
 ---
 
@@ -291,7 +294,7 @@ All evaluations run on the `test` split across the 5 windows (`128x32`, `256x32`
 |---|---|---|---|
 | **PRI** | `rel_mae_pct` (`MAE / μ × 100%`, lower is better) | `MAE (µs)`, `RMSE (µs)`, `Gate Hit Rate (±10 µs)` | Classical + Foundation Models |
 | **Frequency** | `gate_hit_rate_pct` (`±2.0 MHz` channel hit rate, higher is better) | `MAE (MHz)`, `RMSE (MHz)` | Classical + Foundation Models |
-| **Multivariate (5-PDW)** | `rel_mae_pri` + `hit_rate_frequency` | Per-channel `MAE`, `RMSE`, circular AOA metrics | Foundation Models |
+| **Multivariate (5-PDW)** | `rel_mae_pri` + `hit_rate_frequency` | Full 5-channel `MAE`, `RMSE`, tolerances (`PRI` ±10 µs, `Freq` ±2 MHz, `PW` ±0.1 µs, circular `AOA` ±2°, `Amp` ±2 dBm) | Foundation Models (all 4 jointly) |
 
 **Hierarchical Aggregation (Equal Weight per Radar Type)**:
 1. **Per Combination** → mean over test sequences for `(radar_type, combo, error_level)`.
@@ -306,31 +309,83 @@ Classical scripts (`classic_methods/scripts/compare_classic.py`) write per-windo
 
 Applies uniformly across `foundation_models/{chronos2,timesfm,toto2,t0_gamma}/{zero_shot,train,evaluate}.py` (backed by `foundation_models/common/runner.py` & `torch_train.py`):
 
-- **Shared vs. Specialist Matrix**: For each task (`PRI`, `Frequency`, `multivariate`) and each of the 5 windows (`L128_H32`, `L256_H32`, `L512_H32`, `L512_H16`, `L512_H64`), train:
-  - `1` **Shared model** (candidate for multi-class embedded / FPGA deployment), trained on a **radar-balanced pool** across all 15 radar types and 4 error levels.
-  - `15` **Specialist models** (one per radar type across its own combinations and 4 error levels).
-- **Balanced Sampling (`balance()`)**: Every radar type's training/validation pool is repeated equally up to the largest radar's count (`target_tracking`: `6 combos × 350 train × 4 levels = 8,400`), yielding **`126,000` balanced training series** (`15 × 8,400`) and **`18,000` balanced validation series** per shared model so every radar class receives `1/15` weight (`r = 16, lora_alpha = 32` for LoRA models `chronos2`/`timesfm`; PyTorch fine-tuning for `toto2`/`t0_gamma`; `lr = 1e-5`, shuffled batches).
+- **Shared Default Scope (Specialists Deferred)**: All 5 windows (`L128_H32`, `L256_H32`, `L512_H32`, `L512_H16`, `L512_H64`) are sliced deterministically from **every** sequence in `zero_shot` and `train`. `train.py` / `evaluate.py` default to `--models shared` (`3 tasks × 5 windows = 15` shared runs per family). Per-radar `specialists` (`15` per-radar models) are deferred and remain opt-in via `--models shared specialists`.
+- **Balanced Sampling (`balance()`) & Training Defaults**: Every radar type's training/validation pool is repeated equally up to the largest radar's count (`target_tracking`: `6 combos × 420 train × 4 levels = 10,080` at full pool), trained on a **mixed uniform pool across `clean + error_lv1..3`** (`--max-train-per-combination 100` gives `2,400` per radar / `36,000` total; specialists use the full pool without cap). Per-job seeds use order-invariant `crc32(seed | task | L | H | model)` so splitting CLI jobs across teammates yields identical data balancing and initialization. LoRA (`chronos2`, `timesfm`) uses `r = 16, lora_alpha = 32, dropout = 0.05, DEFAULT_LR = 1e-4`; full-FT (`toto2`, `t0_gamma`) uses `DEFAULT_LR = 1e-5, weight_decay = 1e-2`; shared PyTorch loop uses `AdamW`, 5% linear warmup + cosine decay, and emitter-masked `L1` loss with causal RevIN standardization.
 - **Validation-Only Model Selection (`context_selection.json`)**: Best checkpoints minimize validation loss on `val/`. Context length selection compares `(L128_H32, L256_H32, L512_H32)` strictly on `val/` metrics (`rel_mae_pri` min for PRI/multivariate, `hit_rate_pct` max for Frequency).
-- **Shared vs. Specialist & Cross-Paradigm Comparison**: `evaluate.py` writes `comparison/shared_vs_specialist.*`; `foundation_models/compare_all.py` combines Classical (`results/classical_methods/`) + all Foundation Models (`chronos2`, `timesfm`, `toto2`, `t0_gamma`) into `results/comparison/`.
+- **Shared vs. Specialist & Cross-Paradigm Comparison**: `evaluate.py` writes `comparison/shared_vs_specialist.*`; `foundation_models/compare_all.py` combines Classical (`results/classical_methods/`) + all Foundation Models (`chronos2`, `timesfm`, `toto2`, `t0_gamma`) into `results/comparison/` for `PRI`, `Frequency`, and `multivariate`.
 
 ---
 
-## 13. Implementation checklist
+## 13. Parallel team execution, output dump map & merge protocol
+
+### 13.1 Standardized output & checkpoint dump locations
+
+All scripts write to fixed repository paths so teammates' branches merge without collisions:
+
+| Component | Default Dump Directory (`PROJECT_ROOT/...`) | Tracked in Git | Notes |
+|---|---|---|---|
+| **Generated Benchmark Dataset** | `datasets/single_radar/<group>/<radar_type>/<combo>/<error_level>/` | **No** (`.gitignore`) | Every teammate generates locally (`SEED = 42`). |
+| **Dataset Gallery** | `results/dataset_gallery/single_radar/` | Yes | `152` 5-PDW plots + `selection.json` (generated once). |
+| **Classical Tuned Config** | `configs/classic_tuned_params.json` | Yes | Updated by `classic_methods.scripts.tune_models`. |
+| **Classical Tuning Logs/Plots** | `results/classical_methods/training/` | Yes | Written by `classic_methods.scripts.tune_models`. |
+| **Classical Per-Model Results** | `results/classical_methods/L<L>_H<H>/<model_slug>/<pri\|frequency>/` | Yes | Partitioned cleanly by window, model, and parameter. |
+| **Classical Aggregated Tables** | `results/classical_methods/classic_*.{csv,md,png}` | Yes | Generated post-merge by `compare_classic.py`. |
+| **FM Zero-Shot Results** | `results/foundation_models/<family>/zero_shot/` | Yes | Per-job under `<task>/L<L>_H<H>/` + `summary_zero_shot.{csv,md}`. |
+| **FM SFT Checkpoints** | `models/<family>/{shared,specialists/<radar>}/<task>/L<L>_H<H>/` | Yes | Per-job checkpoints + `loss_curve.png` + `training_runtime.json`. *(Use Git LFS if any single file exceeds GitHub's `100 MB` limit.)* |
+| **FM SFT Eval & Selection** | `results/foundation_models/<family>/sft/` | Yes | Per-job under `{shared,specialists/<radar>}/<task>/L<L>_H<H>/` + `comparison/` + `summary_sft.*`. |
+| **Unified Cross-Paradigm Output** | `results/comparison/` | Yes | `leaderboard_<task>.*`, `by_window_<task>.*`, `by_radar_type_<task>.*`, `by_error_level_<task>.*` (`pri`, `frequency`, `multivariate`). |
+
+### 13.2 Execution phases (zero-conflict parallel workflow)
+
+1. **Phase 0 — Mandatory Local Dataset Build (Every Teammate First)**
+   - Pull latest `main` and remove any old `datasets/single_radar/` folder before regenerating so split counts and configs match:
+     ```powershell
+     python -u -m dataset_generator.generate_datasets --group all --error-level all --workers 0
+     python -u -m dataset_generator.validate_datasets --workers 0
+     ```
+   - `SEED = 42` guarantees bit-for-bit identical `91,200` sequences on every machine.
+
+2. **Phase 1 & 2 — Parallel Execution Tracks (Run Simultaneously on Separate Machines/Branches)**
+   - Assign **one owner per track** so no two teammates write to the same directory:
+     - **Track 1 (`classic`)**: Run `tune_models.py` first (`configs/classic_tuned_params.json`), then `run_model.py --model all --target-params PRI Frequency --windows 128x32 256x32 512x32 512x16 512x64 --max-seqs 120 --workers 0`.
+     - **Track 2 (`chronos2`)**: Run `python -u -m foundation_models.chronos2.zero_shot`, then `python -u -m foundation_models.chronos2.train --max-train-per-combination 100 --evaluate` (`15` shared models across `3 tasks × 5 windows`). *(Deferred `specialists` can be run later with `--models specialists --evaluate`.)*
+     - **Track 3 (`timesfm`)**: Same workflow substituting `timesfm`.
+     - **Track 4 (`toto2`)**: Same workflow substituting `toto2`.
+     - **Track 5 (`t0_gamma`)**: Same workflow substituting `t0_gamma`.
+   - **Rule if two teammates split tasks/windows inside the SAME FM family**: Do not commit conflicting root `inputs.json` / `summary_*.{csv,md}` / `comparison/` files; keep your own `<task>/L<L>_H<H>/` subfolders when merging, then run once on the merged family folder:
+     ```powershell
+     python -u -m foundation_models.<family>.evaluate --compare-only
+     ```
+   - **Reproducibility Note**: Exact `SEED = 42` data ordering, `balance()`, and weight initialization are hardware-invariant (`stable_job_seed` is independent of CLI job filtering). Minor floating-point variance can still occur across different GPU models or PyTorch/CUDA versions.
+
+3. **Phase 3 — Post-Merge Aggregation (Once on Merged `main`)**
+   - After merging all tracks into `main`, run:
+     ```powershell
+     python -u -m classic_methods.scripts.compare_classic --target-param all
+     python -u -m foundation_models.compare_all --tasks PRI Frequency multivariate
+     python dataset_generator/test_dataset_generator.py
+     python classic_methods/tests/test_classic_methods.py
+     python foundation_models/tests/test_foundation_models.py
+     ```
+
+---
+
+## 14. Implementation checklist
 
 | # | Item | Status |
 |---|---|---|
-| 1 | `dataset_generator/radar_parameters.csv` + `catalog.py` (`38` combos, `500` seqs/combo, `C=512`, `H=64`, `duty_max`, `1030 MHz` IFF) | Done |
+| 1 | `dataset_generator/radar_parameters.csv` + `catalog.py` (`38` combos, `600` seqs/combo, `C=512`, `H=64`, `duty_max`, `1030 MHz` IFF, per-class amp & AOA scales) | Done |
 | 2 | `dataset_generator/radar_generator.py` Varying rules, `MIN_LEVEL_GAP_US`, `markov_agile`, local RNGs | Done |
-| 3 | `configs/error_levels.yaml` (`clean`, `error_lv1`–`error_lv3` with context clutter & missing pulses) | Done |
-| 4 | `dataset_generator/generate_datasets.py`, `validate_datasets.py`, `visualize_datasets.py` | Done |
+| 3 | `configs/error_levels.yaml` (`clean`, `error_lv1`–`error_lv3` with context clutter, missing pulses & tactical AOA base) | Done |
+| 4 | `dataset_generator/generate_datasets.py`, `generate_datasets_extra.py`, `validate_datasets.py`, `visualize_datasets.py` | Done |
 | 5 | `classic_methods/common.py`, `arima.py` guard, `tune_models.py`, 5-window `run_model.py`, hierarchical `compare_classic.py` | Done |
 | 6 | Unified `foundation_models/` (`common/`, `chronos2/`, `timesfm/`, `toto2/`, `t0_gamma/`, `compare_all.py`, `tests/`) | Done |
-| 7 | Production `500`-seq dataset generation (`76,000` sequences), validation & gallery rendering | Active |
-| 8 | Classical 5-window evaluation & real GPU Foundation Model zero-shot / fine-tuning runs | Pending |
+| 7 | `BENCHMARK_PROTOCOL.md` parallel team execution, dump map & deterministic seeding (`stable_job_seed`) | Done |
+| 8 | Production `600`-seq dataset generation (`91,200` seqs) + parallel Classical/FM runs + post-merge comparison | Pending |
 
 ---
 
-## 14. Sources
+## 15. Sources
 
 - `documents/air_defense_radar_paramater.pdf`: Typical open-literature parameters per radar class (NAWCWD, Skolnik, Wiley ELINT, Stimson).
 - Varying profile PRI modulation specifications (`stagger`, `dwell_and_switch`, `sliding`, `sinusoidal`, `triangular_sliding`).

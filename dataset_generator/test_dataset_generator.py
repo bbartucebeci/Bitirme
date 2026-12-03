@@ -47,7 +47,7 @@ def test_catalog_separation_and_error_levels():
     assert ERROR_LEVELS == ("clean", "error_lv1", "error_lv2", "error_lv3")
     assert DEFAULT_CONTEXT_INTERVALS == 512
     assert DEFAULT_MAX_HORIZON == 64
-    assert DEFAULT_SEQUENCE_COUNT == 500
+    assert DEFAULT_SEQUENCE_COUNT == 600
     assert len(AIR_DEFENSE_RADAR_TYPES) == 12
     assert set(EXPERIMENTAL_RADAR_TYPES) == {"sinusoidal", "triangular_sliding", "markov_agile"}
     assert "experimental" not in AIR_DEFENSE_RADAR_TYPES
@@ -55,9 +55,14 @@ def test_catalog_separation_and_error_levels():
     assert len(list_radar_combinations("experimental")) == 9
     assert len(list_radar_combinations("all")) == 38
     assert RADAR_SPECS["iff_interrogator"].freq_bounds_mhz == (1030.0, 1030.0)
+    assert RADAR_SPECS["early_warning"].aoa_noise_scale == 3.0
+    assert RADAR_SPECS["active_missile_seeker"].aoa_drift_scale == 15.0
+    assert RADAR_SPECS["target_tracking"].amp_bounds_dbm == (-55.0, -25.0)
     for _, spec in RADAR_SPECS.items():
         assert spec.freq_bounds_mhz[0] <= spec.freq_bounds_mhz[1]
         assert spec.pri_bounds_us[0] <= spec.pri_bounds_us[1]
+        assert spec.amp_bounds_dbm[0] < spec.amp_bounds_dbm[1]
+        assert spec.aoa_noise_scale > 0.0 and spec.aoa_drift_scale > 0.0
         assert 0.0 < spec.duty_max <= 1.0
         assert len(spec.pri_regimes) >= 1 and len(spec.freq_modes) >= 1
 
@@ -86,6 +91,8 @@ def test_seed42_reproducibility_and_physics_rules():
         assert df1.equals(df2) and rec1 == rec2
         # Paired source radar across error levels
         assert rec_clean["source_seed"] == rec1["source_seed"]
+        assert abs(rec1["aoa_noise_std_deg"] - errors_cfg["error_lv3"]["aoa_noise_std"] * spec.aoa_noise_scale) < 1e-6
+        assert abs(rec1["aoa_drift_rate_deg_s"] - errors_cfg["error_lv3"]["aoa_drift_rate"] * spec.aoa_drift_scale) < 1e-6
 
         horizon = df1[df1["segment"] == "horizon"]
         assert len(horizon) == 16
@@ -197,6 +204,9 @@ def test_extra_physics_generator_compatibility():
         summary = validate_tree(extra_root, group="air_defense")
         assert summary["datasets_checked"] == 1
         assert summary["sequences_checked"] == 10
+        meta_path = extra_root / "air_defense" / "early_warning" / "stable__constant" / "error_lv3" / "metadata.yaml"
+        assert "amp_scintillation: true" in meta_path.read_text(encoding="utf-8")
+        assert "beam_centered_scan: true" in meta_path.read_text(encoding="utf-8")
 
         df_metrics = evaluate_method_on_datasets(
             method_name="Kalman Filter Bank",

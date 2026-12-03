@@ -12,6 +12,8 @@ from foundation_models.common.torch_train import fit_torch_adapter
 FAMILY = "toto2"
 DEFAULT_MODEL_ID = "Datadog/Toto-2.0-22m"
 MODEL_ID = DEFAULT_MODEL_ID
+DEFAULT_LR = 1e-5
+DEFAULT_WEIGHT_DECAY = 1e-2
 
 
 class Toto2PipelineWrapper:
@@ -40,14 +42,19 @@ def load_pipeline(
     return Toto2PipelineWrapper(model=model, device=chosen)
 
 
-def _toto_forward(model: Any, tensor: Any, horizon: int) -> Any:
+def _bind_unwrapped(method: Any, instance: Any) -> Any:
+    raw = getattr(method, "__wrapped__", None)
+    return raw.__get__(instance, type(instance)) if raw is not None else method
+
+
+def _toto_forward(model: Any, tensor: Any, horizon: int, allow_grad: bool = True) -> Any:
     import torch
 
     batch, variates, time_steps = tensor.shape
     target_mask = torch.ones_like(tensor, dtype=torch.bool, device=tensor.device)
     series_ids = torch.zeros(batch, variates, dtype=torch.long, device=tensor.device)
     decode_block = max(768, time_steps + horizon)
-    forecast_fn = getattr(model.forecast, "__wrapped__", model.forecast)
+    forecast_fn = _bind_unwrapped(model.forecast, model) if allow_grad else model.forecast
     quantiles = forecast_fn(
         {"target": tensor, "target_mask": target_mask, "series_ids": series_ids},
         horizon=horizon,
@@ -63,11 +70,16 @@ def predict_median(pipeline: Toto2PipelineWrapper, contexts: List[np.ndarray], h
         return []
     import torch
 
-    arr = np.stack([np.asarray(c, dtype=np.float32) for c in contexts], axis=0)
-    tensor = torch.from_numpy(arr).to(pipeline.device)
+    step = max(1, int(batch_size))
+    out: List[np.ndarray] = []
     with torch.inference_mode():
-        med = _toto_forward(pipeline.model, tensor, horizon).detach().cpu().numpy()
-    return [med[i].astype(np.float32, copy=False) for i in range(len(contexts))]
+        for begin in range(0, len(contexts), step):
+            chunk = contexts[begin : begin + step]
+            arr = np.stack([np.asarray(c, dtype=np.float32) for c in chunk], axis=0)
+            tensor = torch.from_numpy(arr).to(pipeline.device)
+            med = _toto_forward(pipeline.model, tensor, horizon, allow_grad=False).detach().cpu().numpy()
+            out.extend(med[i].astype(np.float32, copy=False) for i in range(len(chunk)))
+    return out
 
 
 def _save_toto(wrapper: Toto2PipelineWrapper, out_dir: Path) -> None:
@@ -99,4 +111,5 @@ def fit_adapter(
         length=length,
         horizon=horizon,
         job_dir=job_dir,
+        weight_decay=DEFAULT_WEIGHT_DECAY,
     )

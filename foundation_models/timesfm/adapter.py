@@ -12,6 +12,8 @@ from foundation_models.common.torch_train import fit_torch_adapter
 FAMILY = "timesfm"
 DEFAULT_MODEL_ID = "google/timesfm-3.0-pytorch"
 MODEL_ID = DEFAULT_MODEL_ID
+DEFAULT_LR = 1e-4
+DEFAULT_WEIGHT_DECAY = 1e-4
 
 
 class TimesFMLoRAEngine:
@@ -26,6 +28,7 @@ class TimesFMLoRAEngine:
         lora_dropout: float = 0.05,
         target_modules: Optional[list[str]] = None,
         device: str = "auto",
+        seed: Optional[int] = None,
     ):
         try:
             import torch
@@ -34,9 +37,22 @@ class TimesFMLoRAEngine:
         except ImportError as exc:
             raise RuntimeError("TimesFM unavailable; install `timesfm[torch]` and `peft` from requirements.txt.") from exc
 
+        if seed is not None:
+            np.random.seed(seed)
+            torch.manual_seed(seed)
+            if torch.cuda.is_available():
+                torch.cuda.manual_seed_all(seed)
+
         self.model_id = model_id
         self.per_core_batch_size = per_core_batch_size
-        self.target_modules = target_modules or ["seq_attn.query_proj", "seq_attn.value_proj", "ff0", "ff1"]
+        self.target_modules = target_modules or [
+            "seq_attn.query_proj",
+            "seq_attn.value_proj",
+            "var_attn.query_proj",
+            "var_attn.value_proj",
+            "ff0",
+            "ff1",
+        ]
 
         self.tfm = TimesFM3Forecaster.from_pretrained(self.model_id, per_core_batch_size=self.per_core_batch_size)
         if device in ("cpu", "cuda"):
@@ -102,18 +118,16 @@ def load_pipeline(
 def predict_median(pipeline: Any, contexts: List[np.ndarray], horizon: int, batch_size: int) -> List[np.ndarray]:
     if not contexts:
         return []
-    channels = contexts[0].shape[0]
-    flat = [np.asarray(c[ch], dtype=np.float32) for c in contexts for ch in range(channels)]
-    outputs = list(pipeline.predict_batch(contexts=flat, horizon=horizon))
+    prepared = [np.asarray(c, dtype=np.float32) for c in contexts]
+    outputs = list(pipeline.predict_batch(contexts=prepared, horizon=horizon))
     forecasts: List[np.ndarray] = []
-    idx = 0
-    for _ in contexts:
-        ch_rows = []
-        for _ in range(channels):
-            arr = np.asarray(outputs[idx].forecast, dtype=np.float32).reshape(-1)[:horizon]
-            ch_rows.append(arr)
-            idx += 1
-        forecasts.append(np.stack(ch_rows, axis=0))
+    for ctx, out in zip(prepared, outputs, strict=True):
+        arr = np.asarray(out.forecast, dtype=np.float32)
+        if arr.ndim == 1:
+            arr = arr.reshape(1, -1)
+        if arr.shape[0] != ctx.shape[0]:
+            raise ValueError(f"TimesFM returned {arr.shape}; expected {(ctx.shape[0], horizon)}")
+        forecasts.append(arr[:, :horizon])
     return forecasts
 
 
@@ -132,6 +146,7 @@ def fit_adapter(
         lora_r=args.lora_r,
         lora_alpha=args.lora_alpha,
         device=args.device,
+        seed=getattr(args, "seed", None),
     )
     return fit_torch_adapter(
         args=args,
@@ -145,4 +160,5 @@ def fit_adapter(
         length=length,
         horizon=horizon,
         job_dir=job_dir,
+        weight_decay=DEFAULT_WEIGHT_DECAY,
     )

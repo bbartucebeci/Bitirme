@@ -14,7 +14,7 @@ RADAR_PARAMS_CSV = GENERATOR_DIR / "radar_parameters.csv"
 CONFIGS_DIR = PROJECT_ROOT / "configs"
 
 SEED = 42
-DEFAULT_SEQUENCE_COUNT = 500
+DEFAULT_SEQUENCE_COUNT = 600
 DEFAULT_CONTEXT_INTERVALS = 512
 DEFAULT_MAX_HORIZON = 64
 MIN_LEVEL_GAP_US = 4.0 * (2.0 ** 0.5) * 1.0  # 4 * sqrt(2) * 1.0 us ~= 5.6569 us
@@ -37,6 +37,8 @@ class RadarSpec:
     duty_max: float
     pri_regimes: Tuple[str, ...]
     freq_modes: Tuple[str, ...]
+    aoa_noise_scale: float = 1.0
+    aoa_drift_scale: float = 1.0
 
 
 @dataclass(frozen=True)
@@ -67,6 +69,8 @@ def load_radar_catalog(csv_path: Path = RADAR_PARAMS_CSV) -> Dict[str, RadarSpec
                 duty_max=float(row.get("duty_max", 0.45)),
                 pri_regimes=tuple(x.strip() for x in row["pri_regimes"].split("|") if x.strip()),
                 freq_modes=tuple(x.strip() for x in row["freq_modes"].split("|") if x.strip()),
+                aoa_noise_scale=float(row.get("aoa_noise_scale") or 1.0),
+                aoa_drift_scale=float(row.get("aoa_drift_scale") or 1.0),
             )
     return specs
 

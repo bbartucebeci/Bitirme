@@ -176,16 +176,7 @@ def score_prediction(
     result = score_window(prediction, window.target, window.emitter_mask)
     if result is None:
         return None
-    wanted = {
-        "valid_pulses_evaluated",
-        "mae_pri",
-        "rmse_pri",
-        "hit_rate_pri",
-        "mae_frequency",
-        "rmse_frequency",
-        "hit_rate_frequency",
-    }
-    out = {key: value for key, value in result.items() if key in wanted}
+    out = dict(result)
     denom = (
         float(pri_mean_us)
         if (pri_mean_us is not None and np.isfinite(pri_mean_us) and pri_mean_us > 0.0)

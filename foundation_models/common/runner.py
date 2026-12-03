@@ -3,14 +3,17 @@
 from __future__ import annotations
 
 import argparse
+import copy
 from datetime import datetime, timezone
 import gc
 import hashlib
 import itertools
 import json
 from pathlib import Path
+import random
 import time
 from typing import Any, Dict, List, Optional, Sequence, Tuple
+import zlib
 
 import numpy as np
 import pandas as pd
@@ -54,6 +57,25 @@ def write_json(path: Path, value: Any) -> None:
 
 def sha256(path: Path) -> str:
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def seed_everything(seed: int) -> None:
+    """Resets Python, NumPy, and PyTorch RNG states deterministically."""
+    random.seed(seed)
+    np.random.seed(seed)
+    try:
+        import torch
+
+        torch.manual_seed(seed)
+        if torch.cuda.is_available():
+            torch.cuda.manual_seed_all(seed)
+    except ImportError:
+        pass
+
+
+def stable_job_seed(base_seed: int, task: str, length: int, horizon: int, model: str) -> int:
+    """Order-invariant per-job seed so subset runs match full runs across machines."""
+    return int(zlib.crc32(f"{int(base_seed)}|{task}|{int(length)}|{int(horizon)}|{model}".encode("utf-8")))
 
 
 def release_gpu() -> None:
@@ -260,7 +282,21 @@ def build_sft_comparison(output: Path) -> None:
                     special = pd.read_csv(path)
                     keys = ["task", "context_len", "horizon", "error_level", "benchmark"]
                     metrics = [
-                        c for c in ("rel_mae_pri", "mae", "mae_pri", "hit_rate_pct", "hit_rate_pri", "mae_frequency", "hit_rate_frequency")
+                        c for c in (
+                            "rel_mae_pri",
+                            "mae",
+                            "mae_pri",
+                            "hit_rate_pct",
+                            "hit_rate_pri",
+                            "mae_frequency",
+                            "hit_rate_frequency",
+                            "mae_pw",
+                            "hit_rate_pw",
+                            "circular_mae_aoa",
+                            "circular_hit_rate_aoa",
+                            "mae_amplitude",
+                            "hit_rate_amplitude",
+                        )
                         if c in special and c in shared
                     ]
                     merged = shared[keys + metrics].merge(special[keys + metrics], on=keys, suffixes=("_shared", "_specialist"))
@@ -345,13 +381,13 @@ def run_zero_shot_main(adapter_mod: Any, argv: Optional[List[str]] = None) -> Pa
             print(f"[PLAN] {family} zero-shot {task} {window_tag(length, horizon)}: {len(benchmarks)} radar types x {len(conds)} conditions")
         return None
 
-    output = (args.output_dir or PROJECT_ROOT / "results" / family / "zero_shot" / "latest").resolve()
+    output = (args.output_dir or PROJECT_ROOT / "results" / "foundation_models" / family / "zero_shot").resolve()
     output.mkdir(parents=True, exist_ok=True)
     write_json(output / "inputs.json", input_fingerprint(conds))
 
     pipeline = adapter_mod.load_pipeline(model_id=args.model_id, device=args.device)
     for task, (length, horizon) in jobs:
-        scope = output / "zero_shot" / task / window_tag(length, horizon)
+        scope = output / task / window_tag(length, horizon)
         for split in args.splits:
             score_model(
                 adapter_mod, pipeline, conds, split, task, length, horizon, args, scope,
@@ -366,14 +402,15 @@ def run_train_main(adapter_mod: Any, argv: Optional[List[str]] = None) -> Path |
     family = adapter_mod.FAMILY
     parser = argparse.ArgumentParser(description=f"{family} fine-tuning (balanced shared + per-radar specialists)")
     add_common_data_args(parser, adapter_mod.DEFAULT_MODEL_ID)
-    parser.add_argument("--models", nargs="+", choices=(SHARED, "specialists"), default=[SHARED, "specialists"])
+    parser.add_argument("--models", nargs="+", choices=(SHARED, "specialists"), default=[SHARED])
     parser.add_argument("--specialist-benchmarks", nargs="+")
     parser.add_argument("--max-train-per-combination", type=int)
     parser.add_argument("--epochs", type=int, default=3)
     parser.add_argument("--steps", type=int, default=None)
     parser.add_argument("--train-batch-size", type=int, default=16)
     parser.add_argument("--eval-steps", type=int, default=500)
-    parser.add_argument("--lr", type=float, default=1e-5)
+    default_lr = float(getattr(adapter_mod, "DEFAULT_LR", 1e-5))
+    parser.add_argument("--lr", type=float, default=default_lr)
     parser.add_argument("--lora-r", type=int, default=16)
     parser.add_argument("--lora-alpha", type=int, default=32)
     parser.add_argument("--models-dir", type=Path, default=None, help="Directory to save trained checkpoints")
@@ -402,7 +439,7 @@ def run_train_main(adapter_mod: Any, argv: Optional[List[str]] = None) -> Path |
         print(f"[PLAN] {len(jobs)} training jobs; dry-run only")
         return None
 
-    models_dir = (args.models_dir or PROJECT_ROOT / "models" / family / "latest").resolve()
+    models_dir = (args.models_dir or PROJECT_ROOT / "models" / family).resolve()
     models_dir.mkdir(parents=True, exist_ok=True)
     write_json(models_dir / "inputs.json", input_fingerprint(conds))
 
@@ -417,15 +454,18 @@ def run_train_main(adapter_mod: Any, argv: Optional[List[str]] = None) -> Path |
             use_clean = getattr(args, "clean_context", False)
             train_pools = load_pool(model_conds, "train", task, length, horizon, args.max_train_per_combination, clean_context=use_clean)
             val_pools = load_pool(model_conds, "val", task, length, horizon, args.max_val_per_combination, clean_context=use_clean)
-            seed = args.seed + index
-            train_data = balance(train_pools, seed)
-            val_data = balance(val_pools, seed + 1)
+            job_seed = stable_job_seed(args.seed, task, length, horizon, model)
+            train_data = balance(train_pools, job_seed)
+            val_data = balance(val_pools, job_seed + 1)
             write_json(
                 job_dir / "pool.json",
                 {b: {"train_unique": len(train_pools[b]), "val_unique": len(val_pools[b])} for b in sorted(train_pools)}
-                | {"train_balanced": len(train_data), "val_balanced": len(val_data)},
+                | {"train_balanced": len(train_data), "val_balanced": len(val_data), "job_seed": job_seed},
             )
-            adapter_mod.fit_adapter(args, train_data, val_data, task, length, horizon, job_dir)
+            seed_everything(job_seed)
+            job_args = copy.copy(args)
+            job_args.seed = job_seed
+            adapter_mod.fit_adapter(job_args, train_data, val_data, task, length, horizon, job_dir)
             release_gpu()
         print(f"[TRAIN PROGRESS] {index}/{len(jobs)}", flush=True)
 
@@ -470,17 +510,18 @@ def run_evaluate_main(adapter_mod: Any, argv: Optional[List[str]] = None) -> Pat
     family = adapter_mod.FAMILY
     parser = argparse.ArgumentParser(description=f"{family} fine-tuned checkpoint evaluation on datasets/single_radar/")
     add_common_data_args(parser, adapter_mod.DEFAULT_MODEL_ID)
-    parser.add_argument("--models", nargs="+", choices=(SHARED, "specialists"), default=[SHARED, "specialists"])
+    parser.add_argument("--models", nargs="+", choices=(SHARED, "specialists"), default=[SHARED])
     parser.add_argument("--specialist-benchmarks", nargs="+")
-    parser.add_argument("--models-dir", type=Path, default=PROJECT_ROOT / "models" / family / "latest")
+    parser.add_argument("--models-dir", type=Path, default=PROJECT_ROOT / "models" / family)
     parser.add_argument("--output-dir", type=Path, default=None)
     parser.add_argument("--splits", nargs="+", choices=("val", "test"), default=["val", "test"])
     parser.add_argument("--compare-only", action="store_true")
     parser.add_argument("--smoke-test", action="store_true")
     args = parser.parse_args(argv)
 
-    output = (args.output_dir or PROJECT_ROOT / "results" / family / "sft" / "latest").resolve()
+    output = (args.output_dir or PROJECT_ROOT / "results" / "foundation_models" / family / "sft").resolve()
     if args.compare_only:
+        summarise_runs(output, "sft", family)
         build_sft_comparison(output)
         return output
 
@@ -512,7 +553,7 @@ def run_evaluate_main(adapter_mod: Any, argv: Optional[List[str]] = None) -> Pat
 
         scope_benchmarks = benchmarks if model == SHARED else [model]
         model_conds = [c for c in conds if c.radar_type in scope_benchmarks]
-        scope = (output / "sft" / SHARED if model == SHARED else output / "sft" / "specialists" / model) / task / window_tag(length, horizon)
+        scope = (output / SHARED if model == SHARED else output / "specialists" / model) / task / window_tag(length, horizon)
 
         pipeline = adapter_mod.load_pipeline(model_id=args.model_id, device=args.device, checkpoint_dir=ckpt_dir)
         title = f"{family} Tuned {model}, {task}, {window_tag(length, horizon)}"

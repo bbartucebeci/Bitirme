@@ -3,15 +3,43 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
-import json
+import math
 from pathlib import Path
-from typing import Any, Callable, List, Sequence
+from typing import Any, Callable, List, Sequence, Tuple
 
 import numpy as np
 
 from foundation_models.common.dataset import split_context_target
 from foundation_models.common.plotting import save_loss_curve
 from foundation_models.common.runner import sha256, write_json
+
+
+def _causal_revin(bx: Any, by: Any) -> Tuple[Any, Any]:
+    """Causal per-sequence, per-channel `(x - mu) / sigma` standardization."""
+    import torch
+
+    mu = bx.mean(dim=-1, keepdim=True)
+    raw_std = bx.std(dim=-1, keepdim=True, unbiased=False)
+    min_std = (1e-3 * bx.abs().mean(dim=-1, keepdim=True)).clamp(min=1e-2)
+    sigma = torch.maximum(raw_std, min_std)
+    return (bx - mu) / sigma, (by - mu) / sigma
+
+
+def _masked_l1_loss(
+    pipeline: Any,
+    forward_norm_fn: Callable[[Any, Any, int], Any],
+    bx: Any,
+    by: Any,
+    bm: Any,
+    horizon: int,
+) -> Any:
+    import torch.nn.functional as F
+
+    norm_x, norm_y = _causal_revin(bx, by)
+    norm_pred = forward_norm_fn(pipeline, norm_x, horizon)
+    loss_elem = F.l1_loss(norm_pred, norm_y, reduction="none")
+    mask_exp = bm.unsqueeze(1).expand_as(loss_elem)
+    return (loss_elem * mask_exp).sum() / mask_exp.sum().clamp(min=1)
 
 
 def fit_torch_adapter(
@@ -26,10 +54,10 @@ def fit_torch_adapter(
     length: int,
     horizon: int,
     job_dir: Path,
+    weight_decay: float = 1e-4,
 ) -> Path:
-    """Trains a PyTorch / PEFT model with emitter-masked L1 loss and val-best checkpointing."""
+    """Trains a PyTorch / PEFT model with emitter-masked L1 loss, causal RevIN, warmup+cosine LR, and val-best checkpointing."""
     import torch
-    import torch.nn.functional as F
     from torch.utils.data import DataLoader, TensorDataset
 
     np.random.seed(args.seed)
@@ -55,7 +83,20 @@ def fit_torch_adapter(
 
     device = getattr(pipeline, "device", torch.device("cpu"))
     params = [p for p in trainable_module.parameters() if p.requires_grad]
-    optimizer = torch.optim.AdamW(params, lr=args.lr, weight_decay=1e-4)
+    optimizer = torch.optim.AdamW(params, lr=args.lr, weight_decay=float(weight_decay))
+
+    max_steps = getattr(args, "steps", None)
+    planned_steps = int(args.epochs) * max(1, len(tr_loader))
+    total_steps = max(1, min(planned_steps, int(max_steps)) if max_steps is not None else planned_steps)
+    warmup_steps = max(1, int(0.05 * total_steps)) if total_steps > 2 else 0
+
+    def _lr_lambda(step: int) -> float:
+        if warmup_steps > 0 and step < warmup_steps:
+            return float(step + 1) / float(warmup_steps)
+        progress = min(1.0, float(step - warmup_steps) / float(max(1, total_steps - warmup_steps)))
+        return 0.1 + 0.9 * 0.5 * (1.0 + math.cos(math.pi * progress))
+
+    scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, lr_lambda=_lr_lambda)
 
     attempt = job_dir / datetime.now(timezone.utc).strftime("attempt_%Y%m%d_%H%M%S_%f_UTC")
     best_dir = attempt / "best_model"
@@ -65,9 +106,11 @@ def fit_torch_adapter(
     val_losses: List[float] = []
     best_val = float("inf")
     global_step = 0
-    max_steps = getattr(args, "steps", None)
 
-    print(f"[TRAIN] {job_dir}: epochs={args.epochs}, steps_cap={max_steps}, train={len(tr_ctx)}, val={len(va_ctx)}", flush=True)
+    print(
+        f"[TRAIN] {job_dir}: epochs={args.epochs}, steps_cap={max_steps}, lr={args.lr}, wd={weight_decay}, train={len(tr_ctx)}, val={len(va_ctx)}",
+        flush=True,
+    )
 
     for _epoch in range(1, int(args.epochs) + 1):
         trainable_module.train()
@@ -75,24 +118,13 @@ def fit_torch_adapter(
         for bx, by, bm in tr_loader:
             if max_steps is not None and global_step >= max_steps:
                 break
-            bx = bx.to(device)
-            by = by.to(device)
-            bm = bm.to(device)
-
-            # Per-sequence, per-channel causal scale prevents 3 us vs 10 ms explosion
-            scale = bx.abs().mean(dim=-1, keepdim=True).clamp(min=1e-3)
-            norm_x = bx / scale
-            norm_y = by / scale
-
-            optimizer.zero_grad()
-            norm_pred = forward_norm_fn(pipeline, norm_x, horizon)
-            loss_elem = F.smooth_l1_loss(norm_pred, norm_y, reduction="none")
-            mask_exp = bm.unsqueeze(1).expand_as(loss_elem)
-            denom = mask_exp.sum().clamp(min=1)
-            loss = (loss_elem * mask_exp).sum() / denom
+            bx, by, bm = bx.to(device), by.to(device), bm.to(device)
+            optimizer.zero_grad(set_to_none=True)
+            loss = _masked_l1_loss(pipeline, forward_norm_fn, bx, by, bm, horizon)
             loss.backward()
             torch.nn.utils.clip_grad_norm_(params, 1.0)
             optimizer.step()
+            scheduler.step()
 
             ep_loss += float(loss.detach().cpu().item())
             ep_batches += 1
@@ -103,11 +135,7 @@ def fit_torch_adapter(
         with torch.no_grad():
             for bx, by, bm in va_loader:
                 bx, by, bm = bx.to(device), by.to(device), bm.to(device)
-                scale = bx.abs().mean(dim=-1, keepdim=True).clamp(min=1e-3)
-                norm_pred = forward_norm_fn(pipeline, bx / scale, horizon)
-                loss_elem = F.smooth_l1_loss(norm_pred, by / scale, reduction="none")
-                mask_exp = bm.unsqueeze(1).expand_as(loss_elem)
-                va_loss += float(((loss_elem * mask_exp).sum() / mask_exp.sum().clamp(min=1)).cpu().item())
+                va_loss += float(_masked_l1_loss(pipeline, forward_norm_fn, bx, by, bm, horizon).cpu().item())
                 va_batches += 1
 
         tr_mean = ep_loss / max(ep_batches, 1)
@@ -135,6 +163,9 @@ def fit_torch_adapter(
             "train_losses": train_losses,
             "val_losses": val_losses,
             "lr": args.lr,
+            "weight_decay": float(weight_decay),
+            "loss": "masked_l1_revin",
+            "scheduler": "linear_warmup_cosine",
             "seed": args.seed,
         },
     )

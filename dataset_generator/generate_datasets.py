@@ -81,6 +81,13 @@ def _seq_seed(seed: int, tag: str) -> int:
     return int(zlib.crc32(f"{seed}|{tag}".encode("utf-8")))
 
 
+def effective_aoa_params(spec: RadarSpec, error_config: Dict[str, Any]) -> Tuple[float, float]:
+    """Scales base channel AOA drift rate (deg/s) and bearing jitter (deg) by radar class."""
+    aoa_drift_rate = float(error_config.get("aoa_drift_rate", 0.0)) * float(spec.aoa_drift_scale)
+    aoa_noise_std = float(error_config.get("aoa_noise_std", 0.05)) * float(spec.aoa_noise_scale)
+    return aoa_drift_rate, aoa_noise_std
+
+
 def _build_radar_from_spec(
     spec: RadarSpec,
     rng: np.random.Generator,
@@ -319,7 +326,8 @@ def generate_single_sequence(
     clutter_seed = _seq_seed(radar_seed, f"clutter|{error_level}")
 
     radar, info = _build_radar_from_spec(spec, np.random.default_rng(radar_seed), pri_regime=pri_regime, freq_mode=freq_mode)
-    radar.aoa_drift_rate = float(error_config.get("aoa_drift_rate", 0.0))
+    aoa_drift_rate, aoa_noise_std = effective_aoa_params(spec, error_config)
+    radar.aoa_drift_rate = aoa_drift_rate
 
     retention = poi * (1.0 - global_drop)
     budget = int(np.ceil(1.5 * (context_intervals + 1) / retention)) + max_horizon + 20
@@ -334,7 +342,7 @@ def generate_single_sequence(
             freq_noise_std=float(error_config.get("freq_noise_std", 0.0)),
             pw_noise_std=float(error_config.get("pw_noise_std", 0.01)),
             amp_noise_std=float(error_config.get("amp_noise_std", 0.2)),
-            aoa_noise_std=float(error_config.get("aoa_noise_std", 0.05)),
+            aoa_noise_std=aoa_noise_std,
             meas_rng=meas_rng,
         )
         source = source.sort_values("source_pulse_id").reset_index(drop=True)
@@ -380,6 +388,8 @@ def generate_single_sequence(
         "loss_seed": loss_seed,
         "clutter_seed": clutter_seed,
         "source_rows": len(result),
+        "aoa_drift_rate_deg_s": round(aoa_drift_rate, 6),
+        "aoa_noise_std_deg": round(aoa_noise_std, 6),
         **info,
     }
     return result[OUTPUT_COLUMNS + SOURCE_COLUMNS], record
@@ -461,6 +471,10 @@ def build_single_dataset(
             "freq_bounds_mhz": list(spec.freq_bounds_mhz),
             "pri_bounds_us": list(spec.pri_bounds_us),
             "pw_bounds_us": list(spec.pw_bounds_us),
+            "amp_bounds_dbm": list(spec.amp_bounds_dbm),
+            "aoa_bounds_deg": list(spec.aoa_bounds_deg),
+            "aoa_noise_scale": float(spec.aoa_noise_scale),
+            "aoa_drift_scale": float(spec.aoa_drift_scale),
             "duty_max": float(spec.duty_max),
             "pri_regimes": [pri_regime] if pri_regime else list(spec.pri_regimes),
             "freq_modes": [freq_mode] if freq_mode else list(spec.freq_modes),
