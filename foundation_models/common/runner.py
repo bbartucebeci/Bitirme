@@ -385,8 +385,10 @@ def run_zero_shot_main(adapter_mod: Any, argv: Optional[List[str]] = None) -> Pa
     output.mkdir(parents=True, exist_ok=True)
     write_json(output / "inputs.json", input_fingerprint(conds))
 
+    seed_everything(args.seed)
     pipeline = adapter_mod.load_pipeline(model_id=args.model_id, device=args.device)
     for task, (length, horizon) in jobs:
+        seed_everything(stable_job_seed(args.seed, task, length, horizon, "zero_shot"))
         scope = output / task / window_tag(length, horizon)
         for split in args.splits:
             score_model(
@@ -479,6 +481,7 @@ def run_train_main(adapter_mod: Any, argv: Optional[List[str]] = None) -> Path |
             "--model-id", str(args.model_id),
             "--device", str(args.device),
             "--batch-size", str(args.batch_size),
+            "--seed", str(args.seed),
         ]
         if args.groups:
             eval_args += ["--groups", *args.groups]
@@ -544,6 +547,7 @@ def run_evaluate_main(adapter_mod: Any, argv: Optional[List[str]] = None) -> Pat
         return None
 
     output.mkdir(parents=True, exist_ok=True)
+    seed_everything(args.seed)
     for index, (task, (length, horizon), model) in enumerate(jobs, 1):
         job_dir = (models_dir / SHARED if model == SHARED else models_dir / "specialists" / model) / task / window_tag(length, horizon)
         comp = job_dir / "training_complete.json"
@@ -555,6 +559,7 @@ def run_evaluate_main(adapter_mod: Any, argv: Optional[List[str]] = None) -> Pat
         model_conds = [c for c in conds if c.radar_type in scope_benchmarks]
         scope = (output / SHARED if model == SHARED else output / "specialists" / model) / task / window_tag(length, horizon)
 
+        seed_everything(stable_job_seed(args.seed, task, length, horizon, f"eval:{model}"))
         pipeline = adapter_mod.load_pipeline(model_id=args.model_id, device=args.device, checkpoint_dir=ckpt_dir)
         title = f"{family} Tuned {model}, {task}, {window_tag(length, horizon)}"
         for split in args.splits:
