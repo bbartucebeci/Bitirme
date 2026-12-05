@@ -1,0 +1,16 @@
+{
+  "method_slug": "kalman_filter",
+  "method": "Kalman Filter Bank",
+  "target_param": "Frequency",
+  "seed": 42,
+  "context_len": 512,
+  "horizon_len": 16,
+  "window_mode": "boundary",
+  "sample_mode": "random",
+  "datasets_root": "C:\\Users\\Administrator\\Desktop\\bilkent_dersler\\EEE\\eee493\\vscode\\1024_seq_new\\datasets\\single_radar",
+  "conditions": 152,
+  "mean_mae": 89.9376,
+  "mean_rel_mae_pct": 0.9638,
+  "mean_rmse": 103.8876,
+  "mean_hit_rate_pct": 44.69
+}
