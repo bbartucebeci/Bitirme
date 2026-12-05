@@ -1,0 +1,6 @@
+model_id,model_label,paradigm,window,radars,mean_rel_mae_pct,mean_mae,mean_rmse,mean_hit_rate_pct
+chronos2:zero_shot,chronos2 (Zero-Shot),chronos2,L128_H32,15,,87.81667791065243,101.66578553274593,45.98072193287037
+chronos2:zero_shot,chronos2 (Zero-Shot),chronos2,L256_H32,15,,87.53464304345901,100.45341623825763,45.64652054398148
+chronos2:zero_shot,chronos2 (Zero-Shot),chronos2,L512_H16,15,,86.06242548267046,97.40448548487763,45.69147858796296
+chronos2:zero_shot,chronos2 (Zero-Shot),chronos2,L512_H32,15,,87.41982594513782,99.3230011836773,45.37366174768519
+chronos2:zero_shot,chronos2 (Zero-Shot),chronos2,L512_H64,15,,88.60991553270846,100.75118144910188,44.90760633680556

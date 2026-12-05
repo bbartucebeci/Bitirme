@@ -1,0 +1,5 @@
+# By Error Level - Mean Rel MAE (%) (PRI) | L256_H32
+
+| Model | clean | error_lv1 | error_lv2 | error_lv3 |
+|---|---:|---:|---:|---:|
+| chronos2 (Zero-Shot) | 2.27% | 3.08% | 3.85% | 4.73% |
