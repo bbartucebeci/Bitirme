@@ -1,0 +1,16 @@
+{
+  "method_slug": "arima",
+  "method": "ARIMA (Box-Jenkins, AIC)",
+  "target_param": "Frequency",
+  "seed": 42,
+  "context_len": 512,
+  "horizon_len": 32,
+  "window_mode": "boundary",
+  "sample_mode": "random",
+  "datasets_root": "C:\\Users\\Administrator\\Desktop\\bilkent_dersler\\EEE\\eee493\\vscode\\1024_seq_new\\datasets\\single_radar",
+  "conditions": 152,
+  "mean_mae": 102.391,
+  "mean_rel_mae_pct": 1.352,
+  "mean_rmse": 114.6962,
+  "mean_hit_rate_pct": 24.93
+}
