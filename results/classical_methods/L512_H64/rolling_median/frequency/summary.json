@@ -1,0 +1,16 @@
+{
+  "method_slug": "rolling_median",
+  "method": "Rolling Median (W=32)",
+  "target_param": "Frequency",
+  "seed": 42,
+  "context_len": 512,
+  "horizon_len": 64,
+  "window_mode": "boundary",
+  "sample_mode": "random",
+  "datasets_root": "C:\\Users\\Administrator\\Desktop\\bilkent_dersler\\EEE\\eee493\\vscode\\1024_seq_new\\datasets\\single_radar",
+  "conditions": 152,
+  "mean_mae": 102.6908,
+  "mean_rel_mae_pct": 1.1733,
+  "mean_rmse": 122.5695,
+  "mean_hit_rate_pct": 50.61
+}
