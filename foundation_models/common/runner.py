@@ -365,6 +365,7 @@ def run_zero_shot_main(adapter_mod: Any, argv: Optional[List[str]] = None) -> Pa
     parser.add_argument("--output-dir", type=Path, default=None)
     parser.add_argument("--smoke-test", action="store_true")
     args = parser.parse_args(argv)
+    seed_everything(args.seed)
 
     if args.smoke_test:
         args.max_val_per_combination = min(args.max_val_per_combination or 1, 1)
@@ -387,6 +388,7 @@ def run_zero_shot_main(adapter_mod: Any, argv: Optional[List[str]] = None) -> Pa
 
     pipeline = adapter_mod.load_pipeline(model_id=args.model_id, device=args.device)
     for task, (length, horizon) in jobs:
+        seed_everything(stable_job_seed(args.seed, task, length, horizon, "zero_shot"))
         scope = output / task / window_tag(length, horizon)
         for split in args.splits:
             score_model(
@@ -418,6 +420,7 @@ def run_train_main(adapter_mod: Any, argv: Optional[List[str]] = None) -> Path |
     parser.add_argument("--output-dir", type=Path, default=None, help="Evaluation results dir (when --evaluate)")
     parser.add_argument("--smoke-test", action="store_true")
     args = parser.parse_args(argv)
+    seed_everything(args.seed)
 
     if args.smoke_test:
         for name, cap in (("steps", 2), ("epochs", 1), ("max_train_per_combination", 2), ("max_val_per_combination", 1), ("max_test_per_combination", 2)):
@@ -518,6 +521,7 @@ def run_evaluate_main(adapter_mod: Any, argv: Optional[List[str]] = None) -> Pat
     parser.add_argument("--compare-only", action="store_true")
     parser.add_argument("--smoke-test", action="store_true")
     args = parser.parse_args(argv)
+    seed_everything(args.seed)
 
     output = (args.output_dir or PROJECT_ROOT / "results" / "foundation_models" / family / "sft").resolve()
     if args.compare_only:

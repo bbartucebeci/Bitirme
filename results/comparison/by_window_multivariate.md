@@ -1,5 +1,7 @@
-# By Window - Mean Rel MAE (%) (Multivariate 5-PDW (PRI))
+# All Models by Window — Mean Rel MAE (%) (Multivariate 5-PDW (PRI))
 
 | Model | L128_H32 | L256_H32 | L512_H16 | L512_H32 | L512_H64 |
 |---|---:|---:|---:|---:|---:|
+| t0_gamma (Zero-Shot) | 3.76% | 3.14% | 2.24% | 2.40% | 2.71% |
+| toto2 (Zero-Shot) | 3.74% | 3.27% | 2.39% | 2.57% | 2.89% |
 | chronos2 (Zero-Shot) | 3.95% | 3.54% | 2.65% | 2.93% | 3.20% |

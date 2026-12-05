@@ -97,7 +97,10 @@ def compute_forecast_metrics(
     }
 
 
-def score_window(prediction: np.ndarray, target: np.ndarray, mask: np.ndarray) -> dict[str, float] | None:
+def score_window(
+    prediction: np.ndarray, target: np.ndarray, mask: np.ndarray,
+    unrounded: bool = False,
+) -> dict[str, float] | None:
     """Score emitter pulses only; an all-noise horizon has no valid score."""
     if prediction.shape != target.shape or prediction.shape[0] != len(CHANNELS):
         raise ValueError(f"Expected matching 5-channel forecasts, got {prediction.shape} and {target.shape}")
@@ -105,19 +108,22 @@ def score_window(prediction: np.ndarray, target: np.ndarray, mask: np.ndarray) -
         raise ValueError("Emitter mask and forecast horizon differ")
     if not mask.any():
         return None
+    def maybe_round(value: float, digits: int) -> float:
+        return value if unrounded else round(value, digits)
+
     result: dict[str, float] = {"valid_pulses_evaluated": int(mask.sum())}
     for channel_idx, name in enumerate(CHANNELS):
         errors = np.abs(prediction[channel_idx, mask] - target[channel_idx, mask])
         if not np.isfinite(errors).all():
             raise ValueError(f"Non-finite {name} forecast or target")
         slug = name.lower()
-        result[f"mae_{slug}"] = round(float(errors.mean()), 3)
-        result[f"rmse_{slug}"] = round(float(np.sqrt(np.mean(errors**2))), 3)
-        result[f"hit_rate_{slug}"] = round(float(np.mean(errors <= TOLERANCES[name]) * 100.0), 2)
+        result[f"mae_{slug}"] = maybe_round(float(errors.mean()), 3)
+        result[f"rmse_{slug}"] = maybe_round(float(np.sqrt(np.mean(errors**2))), 3)
+        result[f"hit_rate_{slug}"] = maybe_round(float(np.mean(errors <= TOLERANCES[name]) * 100.0), 2)
         if name == "AOA":
             angular_errors = np.minimum(errors % 360.0, 360.0 - errors % 360.0)
-            result["circular_mae_aoa"] = round(float(angular_errors.mean()), 3)
-            result["circular_hit_rate_aoa"] = round(
+            result["circular_mae_aoa"] = maybe_round(float(angular_errors.mean()), 3)
+            result["circular_hit_rate_aoa"] = maybe_round(
                 float(np.mean(angular_errors <= TOLERANCES[name]) * 100.0), 2
             )
     return result
@@ -173,7 +179,7 @@ def score_prediction(
             res["rel_mae_pri"] = float(res["mae"] / max(denom, 1e-6) * 100.0)
         return res
 
-    result = score_window(prediction, window.target, window.emitter_mask)
+    result = score_window(prediction, window.target, window.emitter_mask, unrounded=True)
     if result is None:
         return None
     out = dict(result)

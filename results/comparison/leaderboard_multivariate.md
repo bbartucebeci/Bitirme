@@ -1,7 +1,7 @@
-# PULSAR Unified Benchmark (Multivariate 5-PDW (PRI)) | all five windows
-
-Equal weight per radar type; test split.
+# PULSAR Unified Benchmark Leaderboard (Multivariate 5-PDW (PRI))
 
 | Rank | Model | Family | Windows | Radars | Mean Rel MAE (%) | Mean MAE (us) | Mean RMSE (us) | Gate Hit Rate (%) |
 |---:|---|---|---:|---:|---:|---:|---:|---:|
-| 1 | chronos2 (Zero-Shot) (`chronos2:zero_shot`) | chronos2 | 5 | 15 | 3.25% | 81.76 | 96.26 | 56.6% |
+| 1 | t0_gamma (Zero-Shot) (`t0_gamma:zero_shot`) | t0_gamma | 5 | 15 | 2.85% | 72.73 | 88.16 | 60.5% |
+| 2 | toto2 (Zero-Shot) (`toto2:zero_shot`) | toto2 | 5 | 15 | 2.97% | 76.05 | 89.89 | 58.7% |
+| 3 | chronos2 (Zero-Shot) (`chronos2:zero_shot`) | chronos2 | 5 | 15 | 3.25% | 81.76 | 96.26 | 56.6% |

@@ -1,5 +1,7 @@
-# By Error Level - Gate Hit Rate (%) (Carrier Frequency) | all five windows
+# All Models by Error Level — Gate Hit Rate (%) (Carrier Frequency)
 
 | Model | clean | error_lv1 | error_lv2 | error_lv3 |
 |---|---:|---:|---:|---:|
+| toto2 (Zero-Shot) | 54.16% | 49.84% | 44.69% | 38.88% |
+| t0_gamma (Zero-Shot) | 57.25% | 48.78% | 42.90% | 36.72% |
 | chronos2 (Zero-Shot) | 56.47% | 48.13% | 42.42% | 35.06% |
