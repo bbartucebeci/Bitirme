@@ -1,0 +1,16 @@
+{
+  "method_slug": "hidden_markov_model",
+  "method": "Hidden Markov Model (Baum-Welch + Viterbi)",
+  "target_param": "PRI",
+  "seed": 42,
+  "context_len": 512,
+  "horizon_len": 64,
+  "window_mode": "boundary",
+  "sample_mode": "random",
+  "datasets_root": "C:\\Users\\Administrator\\Desktop\\bilkent_dersler\\EEE\\eee493\\vscode\\1024_seq_new\\datasets\\single_radar",
+  "conditions": 152,
+  "mean_mae": 173.0205,
+  "mean_rel_mae_pct": 5.3823,
+  "mean_rmse": 215.1247,
+  "mean_hit_rate_pct": 49.27
+}
