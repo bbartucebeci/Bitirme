@@ -80,5 +80,5 @@ Unified zero-shot, fine-tuning, and cross-paradigm comparison suite (`SEED = 42`
 
 ### `results/`
 - `results/dataset_gallery/single_radar/`: Active 5-PDW regime gallery plots (`152` figures + `selection.json`) for the validated `600`-seq `datasets/single_radar/` (`91,200` sequences).
-- `results/classical_methods/`: Cleared pending `600`-seq tuning & 5-window classical benchmark runs (`classic_tuned_params.json` remains calibrated in `configs/` until re-tuned).
+- `results/classical_methods/`: `600`-seq 5-window test results (`L<L>_H<H>/<slug>/<pri|frequency>/` with `metrics.csv`, `summary.json`, `152` plots) for `rolling_median`, `period_estimation`, `exponential_smoothing`, `hidden_markov_model`, `kalman_filter`, `arima`; remaining models and re-tuning pending (`classic_tuned_params.json` remains calibrated in `configs/` until re-tuned).
 - `results/old_results/`: Archived legacy outputs & tables (`chronos2/`, `timesfm/`, `tirex2/`, `toto2/`, `t0_gamma/`, `comparison/`, legacy `dataset_gallery/`, and merged `new_complex_pri/`).
