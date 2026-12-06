@@ -7,6 +7,10 @@ t0_gamma:zero_shot,t0_gamma (Zero-Shot),t0_gamma,clean,,81.10250381376015,90.911
 t0_gamma:zero_shot,t0_gamma (Zero-Shot),t0_gamma,error_lv1,,83.6972228551783,94.78497682943488,48.77868923611111
 t0_gamma:zero_shot,t0_gamma (Zero-Shot),t0_gamma,error_lv2,,89.04599509145815,101.64312213011499,42.90303819444445
 t0_gamma:zero_shot,t0_gamma (Zero-Shot),t0_gamma,error_lv3,,93.90396035775873,107.82648283008402,36.71999421296296
+timesfm:zero_shot,timesfm (Zero-Shot),timesfm,clean,,80.93697726261946,90.82521082430036,59.5556712962963
+timesfm:zero_shot,timesfm (Zero-Shot),timesfm,error_lv1,,83.9972005941338,94.88298269545729,49.0502025462963
+timesfm:zero_shot,timesfm (Zero-Shot),timesfm,error_lv2,,88.17647658476234,100.74495634536224,42.09586226851852
+timesfm:zero_shot,timesfm (Zero-Shot),timesfm,error_lv3,,92.73936169343634,105.71247170180634,33.825954861111114
 toto2:zero_shot,toto2 (Zero-Shot),toto2,clean,,81.40702993742845,91.6618823996734,54.1615306712963
 toto2:zero_shot,toto2 (Zero-Shot),toto2,error_lv1,,83.63924437820138,97.03965876109991,49.83640046296296
 toto2:zero_shot,toto2 (Zero-Shot),toto2,error_lv2,,87.81523369856123,102.73592193534833,44.688151041666664
