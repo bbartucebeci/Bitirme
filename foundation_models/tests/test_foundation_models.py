@@ -1,4 +1,4 @@
-"""Consolidated mocked tests for all 4 Foundation Model families (`chronos2`, `timesfm`, `toto2`, `t0_gamma`) and `compare_all.py`."""
+"""Consolidated mocked tests for all 5 Foundation Model families (`chronos2`, `chronos3`, `timesfm`, `toto2`, `t0_gamma`) and `compare_all.py`."""
 
 from __future__ import annotations
 
@@ -22,6 +22,7 @@ from dataset_generator.catalog import RADAR_SPECS, SEED
 from dataset_generator.generate_datasets import build_single_dataset, load_configs
 from foundation_models import compare_all
 from foundation_models.chronos2 import adapter as chronos_adapter, evaluate as chronos_eval, train as chronos_train, zero_shot as chronos_zs
+from foundation_models.chronos3 import adapter as chronos3_adapter, train as chronos3_train, zero_shot as chronos3_zs
 from foundation_models.common.dataset import balance
 from foundation_models.t0_gamma import adapter as t0_adapter, evaluate as t0_eval, train as t0_train, zero_shot as t0_zs
 from foundation_models.t0_gamma.adapter import T0GammaPipelineWrapper
@@ -49,6 +50,25 @@ class FakeChronosPipeline:
         ckpt.mkdir(exist_ok=True)
         (ckpt / "trainer_state.json").write_text(json.dumps({"global_step": 1, "best_metric": 0.1, "best_model_checkpoint": str(ckpt)}), encoding="utf-8")
         return self
+
+
+class FakeChronos3Pipeline:
+    calls = []
+
+    def __init__(self, name: str):
+        self.name = name
+
+    def predict_quantiles(self, inputs, prediction_length, quantile_levels, batch_size, context_length, cross_learning=True):
+        assert cross_learning is False, "Chronos-3 predict_median MUST pass cross_learning=False"
+        FakeChronos3Pipeline.calls.append(
+            {
+                "n_inputs": len(inputs),
+                "H": prediction_length,
+                "L": context_length,
+                "cross_learning": cross_learning,
+            }
+        )
+        return None, [np.repeat(np.asarray(x)[:, -1:], prediction_length, axis=1) for x in inputs]
 
 
 class TinyLinearForecaster(nn.Module):
@@ -149,6 +169,19 @@ def test_all_four_families_and_compare_all() -> None:
             c2_rt = json.loads((models_root / "chronos2" / "shared" / "PRI" / "L128_H32" / "training_runtime.json").read_text(encoding="utf-8"))
             assert c2_rt["lr"] == 1e-4
 
+        # 1b. Chronos-3 (zero-shot only; verifies cross_learning=False and fit_adapter NotImplementedError)
+        FakeChronos3Pipeline.calls.clear()
+        with patch.object(chronos3_adapter, "load_pipeline", lambda model_id=None, device="auto", checkpoint_dir=None: FakeChronos3Pipeline("c3")):
+            chronos3_zs.main(["--datasets-root", str(data_root), "--tasks", "PRI", "Frequency", "multivariate", "--windows", "128x32", "256x32", "--output-dir", str(fm_results_root / "chronos3" / "zero_shot"), "--no-plots"])
+            assert (fm_results_root / "chronos3" / "zero_shot" / "summary_zero_shot.csv").is_file()
+            assert len(FakeChronos3Pipeline.calls) > 0
+            assert all(c["cross_learning"] is False for c in FakeChronos3Pipeline.calls)
+            try:
+                chronos3_train.main(["--datasets-root", str(data_root), "--tasks", "PRI", "--windows", "128x32", "--smoke-test", "--models-dir", str(models_root / "chronos3")])
+                raise AssertionError("Expected chronos3.train to raise NotImplementedError")
+            except NotImplementedError:
+                pass
+
         # 2. TimesFM 3.0 (with differentiable FakeTimesFMPipeline, PRI + native multivariate)
         with patch.object(timesfm_adapter, "TimesFMLoRAEngine", lambda **kw: FakeTimesFMPipeline()), \
              patch.object(timesfm_adapter, "load_pipeline", lambda model_id=None, device="auto", checkpoint_dir=None: FakeTimesFMPipeline()):
@@ -192,13 +225,15 @@ def test_all_four_families_and_compare_all() -> None:
         comp_dir = results_root / "comparison"
         lb_pri = pd.read_csv(comp_dir / "leaderboard_pri.csv")
         paradigms = set(lb_pri["paradigm"])
-        assert paradigms == {"classic", "chronos2", "timesfm", "toto2", "t0_gamma"}
+        assert paradigms == {"classic", "chronos2", "chronos3", "timesfm", "toto2", "t0_gamma"}
         for stem in ("leaderboard_pri", "by_window_pri", "by_radar_type_pri", "by_error_level_pri"):
             assert (comp_dir / f"{stem}.csv").is_file()
             assert (comp_dir / f"{stem}.md").is_file()
             assert (comp_dir / f"{stem}.png").is_file()
+        lb_freq = pd.read_csv(comp_dir / "leaderboard_frequency.csv")
+        assert set(lb_freq["paradigm"]) == {"chronos2", "chronos3"}
         lb_mv = pd.read_csv(comp_dir / "leaderboard_multivariate.csv")
-        assert set(lb_mv["paradigm"]) == {"timesfm", "toto2", "t0_gamma"}
+        assert set(lb_mv["paradigm"]) == {"chronos3", "timesfm", "toto2", "t0_gamma"}
         for stem in ("leaderboard_multivariate", "by_window_multivariate", "by_radar_type_multivariate", "by_error_level_multivariate"):
             assert (comp_dir / f"{stem}.csv").is_file()
             assert (comp_dir / f"{stem}.md").is_file()

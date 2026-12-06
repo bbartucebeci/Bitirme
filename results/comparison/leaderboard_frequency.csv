@@ -1,4 +1,5 @@
 model_id,model_label,paradigm,windows,radars,mean_rel_mae_pct,mean_mae,mean_rmse,mean_hit_rate_pct
+chronos3:zero_shot,chronos3 (Zero-Shot),chronos3,5,15,,84.75396293532049,96.37661317686408,49.94455295138889
 toto2:zero_shot,toto2 (Zero-Shot),toto2,5,15,,86.27834151680823,99.44063887067546,46.89239004629629
 t0_gamma:zero_shot,t0_gamma (Zero-Shot),t0_gamma,5,15,,86.93742052953883,98.79161047701871,46.41182725694445
 timesfm:zero_shot,timesfm (Zero-Shot),timesfm,5,15,,86.46250403373799,98.04140539173156,46.131922743055554

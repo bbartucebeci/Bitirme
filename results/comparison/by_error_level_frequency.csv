@@ -3,6 +3,10 @@ chronos2:zero_shot,chronos2 (Zero-Shot),chronos2,clean,,81.28276419352933,91.508
 chronos2:zero_shot,chronos2 (Zero-Shot),chronos2,error_lv1,,84.54207563225208,96.16511088679403,48.12970196759259
 chronos2:zero_shot,chronos2 (Zero-Shot),chronos2,error_lv2,,89.89074652881644,103.67463786073415,42.42126736111111
 chronos2:zero_shot,chronos2 (Zero-Shot),chronos2,error_lv3,,94.23920397710468,108.32959874752109,35.062282986111114
+chronos3:zero_shot,chronos3 (Zero-Shot),chronos3,clean,,81.34735252903236,91.62680988891967,56.660561342592594
+chronos3:zero_shot,chronos3 (Zero-Shot),chronos3,error_lv1,,82.37215374451324,93.16280802287181,53.13434606481482
+chronos3:zero_shot,chronos3 (Zero-Shot),chronos3,error_lv2,,85.48771538579354,97.6109135762536,47.866464120370374
+chronos3:zero_shot,chronos3 (Zero-Shot),chronos3,error_lv3,,89.80863008194278,103.10592121941127,42.116840277777776
 t0_gamma:zero_shot,t0_gamma (Zero-Shot),t0_gamma,clean,,81.10250381376015,90.9118601184409,57.24558738425926
 t0_gamma:zero_shot,t0_gamma (Zero-Shot),t0_gamma,error_lv1,,83.6972228551783,94.78497682943488,48.77868923611111
 t0_gamma:zero_shot,t0_gamma (Zero-Shot),t0_gamma,error_lv2,,89.04599509145815,101.64312213011499,42.90303819444445

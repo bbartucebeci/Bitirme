@@ -1,6 +1,6 @@
 # PULSAR Air-Defense Radar Benchmark & Team Protocol
 
-Status: **Unified benchmark specification and parallel execution protocol (`dataset_generator/`, `classic_methods/`, and `foundation_models/`).** Dataset, classical 5-window scripts, all 4 Foundation Model suites (`chronos2`, `timesfm`, `toto2`, `t0_gamma`), and central `compare_all.py` are wired to `datasets/single_radar/` (`SEED = 42`).
+Status: **Unified benchmark specification and parallel execution protocol (`dataset_generator/`, `classic_methods/`, and `foundation_models/`).** Dataset, classical 5-window scripts, all 5 Foundation Model suites (`chronos2`, `chronos3` zero-shot, `timesfm`, `toto2`, `t0_gamma`), and central `compare_all.py` are wired to `datasets/single_radar/` (`SEED = 42`).
 
 Quick start (from the repository root):
 
@@ -14,7 +14,7 @@ python -u -m dataset_generator.visualize_datasets --error-level all
 python -u -m classic_methods.scripts.tune_models --context-len 256 --horizon 32 --max-seqs 10 --jobs 0
 python -u -m classic_methods.scripts.run_model --model all --target-params PRI Frequency --windows 128x32 256x32 512x32 512x16 512x64 --max-seqs 120 --workers 0
 
-# Parallel Track B-E (Foundation Models, one family per teammate: chronos2 | timesfm | toto2 | t0_gamma)
+# Parallel Track B-F (Foundation Models, one family per teammate: chronos2 | chronos3 | timesfm | toto2 | t0_gamma)
 python -u -m foundation_models.chronos2.zero_shot
 python -u -m foundation_models.chronos2.train --max-train-per-combination 100 --evaluate
 # (Specialists are deferred for now; opt in later with `--models shared specialists`.)
@@ -41,7 +41,7 @@ python foundation_models/tests/test_foundation_models.py
 | [`classic_methods/common.py`](classic_methods/common.py) | Schema-agnostic loader, `extract_emitter_mask`, `rel_mae_pct`, `boundary` windowing |
 | [`classic_methods/scripts/`](classic_methods/scripts/) | `tune_models.py`, `run_model.py` (5 windows, `PRI`/`Frequency`), `compare_classic.py` |
 | [`foundation_models/common/`](foundation_models/common/) | `dataset.py`, `metrics.py`, `plotting.py`, `runner.py`, `torch_train.py` |
-| [`foundation_models/`](foundation_models/) | Uniform `adapter.py` + `zero_shot.py` + `train.py` + `evaluate.py` for `chronos2`, `timesfm`, `toto2`, `t0_gamma`, plus `compare_all.py` |
+| [`foundation_models/`](foundation_models/) | Uniform `adapter.py` + `zero_shot.py` + `train.py` + `evaluate.py` for `chronos2`, `chronos3` (zero-shot only upstream), `timesfm`, `toto2`, `t0_gamma`, plus `compare_all.py` |
 
 ## Contents
 
@@ -307,12 +307,12 @@ Classical scripts (`classic_methods/scripts/compare_classic.py`) write per-windo
 
 ## 12. Training and fine-tuning protocol
 
-Applies uniformly across `foundation_models/{chronos2,timesfm,toto2,t0_gamma}/{zero_shot,train,evaluate}.py` (backed by `foundation_models/common/runner.py` & `torch_train.py`):
+Applies uniformly across `foundation_models/{chronos2,chronos3,timesfm,toto2,t0_gamma}/{zero_shot,train,evaluate}.py` (backed by `foundation_models/common/runner.py` & `torch_train.py`; `chronos3` is zero-shot only upstream because `Chronos3Pipeline.fit()` raises `NotImplementedError` in `chronos-forecasting 3.x`, and explicitly sets `cross_learning=False` to prevent cross-sequence batch leakage):
 
 - **Shared Default Scope (Specialists Deferred)**: All 5 windows (`L128_H32`, `L256_H32`, `L512_H32`, `L512_H16`, `L512_H64`) are sliced deterministically from **every** sequence in `zero_shot` and `train`. `train.py` / `evaluate.py` default to `--models shared` (`3 tasks × 5 windows = 15` shared runs per family). Per-radar `specialists` (`15` per-radar models) are deferred and remain opt-in via `--models shared specialists`.
 - **Balanced Sampling (`balance()`) & Training Defaults**: Every radar type's training/validation pool is repeated equally up to the largest radar's count (`target_tracking`: `6 combos × 420 train × 4 levels = 10,080` at full pool), trained on a **mixed uniform pool across `clean + error_lv1..3`** (`--max-train-per-combination 100` gives `2,400` per radar / `36,000` total; specialists use the full pool without cap). Per-job seeds use order-invariant `crc32(seed | task | L | H | model)` so splitting CLI jobs across teammates yields identical data balancing and initialization. LoRA (`chronos2`, `timesfm`) uses `r = 16, lora_alpha = 32, dropout = 0.05, DEFAULT_LR = 1e-4`; full-FT (`toto2`, `t0_gamma`) uses `DEFAULT_LR = 1e-5, weight_decay = 1e-2`; shared PyTorch loop uses `AdamW`, 5% linear warmup + cosine decay, and emitter-masked `L1` loss with causal RevIN standardization.
 - **Validation-Only Model Selection (`context_selection.json`)**: Best checkpoints minimize validation loss on `val/`. Context length selection compares `(L128_H32, L256_H32, L512_H32)` strictly on `val/` metrics (`rel_mae_pri` min for PRI/multivariate, `hit_rate_pct` max for Frequency).
-- **Shared vs. Specialist & Cross-Paradigm Comparison**: `evaluate.py` writes `comparison/shared_vs_specialist.*`; `foundation_models/compare_all.py` combines Classical (`results/classical_methods/`) + all Foundation Models (`chronos2`, `timesfm`, `toto2`, `t0_gamma`) into `results/comparison/` for `PRI`, `Frequency`, and `multivariate`.
+- **Shared vs. Specialist & Cross-Paradigm Comparison**: `evaluate.py` writes `comparison/shared_vs_specialist.*`; `foundation_models/compare_all.py` combines Classical (`results/classical_methods/`) + all Foundation Models (`chronos2`, `chronos3`, `timesfm`, `toto2`, `t0_gamma`) into `results/comparison/` for `PRI`, `Frequency`, and `multivariate`.
 
 ---
 
@@ -379,7 +379,7 @@ All scripts write to fixed repository paths so teammates' branches merge without
 | 3 | `configs/error_levels.yaml` (`clean`, `error_lv1`–`error_lv3` with context clutter, missing pulses & tactical AOA base) | Done |
 | 4 | `dataset_generator/generate_datasets.py`, `generate_datasets_extra.py`, `validate_datasets.py`, `visualize_datasets.py` | Done |
 | 5 | `classic_methods/common.py`, `arima.py` guard, `tune_models.py`, 5-window `run_model.py`, hierarchical `compare_classic.py` | Done |
-| 6 | Unified `foundation_models/` (`common/`, `chronos2/`, `timesfm/`, `toto2/`, `t0_gamma/`, `compare_all.py`, `tests/`) | Done |
+| 6 | Unified `foundation_models/` (`common/`, `chronos2/`, `chronos3/`, `timesfm/`, `toto2/`, `t0_gamma/`, `compare_all.py`, `tests/`) | Done |
 | 7 | `BENCHMARK_PROTOCOL.md` parallel team execution, dump map & deterministic seeding (`stable_job_seed`) | Done |
 | 8 | Production `600`-seq dataset generation (`91,200` seqs) + parallel Classical/FM runs + post-merge comparison | Pending |
 

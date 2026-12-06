@@ -2,7 +2,7 @@
 """Central cross-paradigm comparison script (Classical Methods + Foundation Models).
 
 Discovers test metrics written by `classic_methods/scripts/run_model.py` (`metrics.csv`)
-and all Foundation Model runners (`chronos2`, `timesfm`, `toto2`, `t0_gamma` zero-shot & SFT),
+and all Foundation Model runners (`chronos2`, `chronos3`, `timesfm`, `toto2`, `t0_gamma` zero-shot & SFT),
 aggregates hierarchically with equal weight per radar type, and writes unified CSV, Markdown,
 and PNG leaderboards + window/radar/error breakdowns under `results/comparison/`.
 
@@ -32,7 +32,7 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from classic_methods.common import PARAM_SPECS
 
-DEFAULT_FAMILIES: Tuple[str, ...] = ("chronos2", "timesfm", "toto2", "t0_gamma")
+DEFAULT_FAMILIES: Tuple[str, ...] = ("chronos2", "chronos3", "timesfm", "toto2", "t0_gamma")
 ERROR_ORDER: Tuple[str, ...] = ("clean", "error_lv1", "error_lv2", "error_lv3")
 WIN_RE = re.compile(r"^L(\d+)_H(\d+)$")
 COMPARE_TASK_SPECS: Dict[str, Dict[str, Any]] = {
