@@ -1,0 +1,32 @@
+{
+  "Frequency": {
+    "metric": "hit_rate_pct",
+    "direction": "max",
+    "val_overall": {
+      "L128_H32": 48.23719618055556,
+      "L256_H32": 47.19639756944444,
+      "L512_H32": 50.71831597222222
+    },
+    "selected": "L512_H32"
+  },
+  "multivariate": {
+    "metric": "rel_mae_pri",
+    "direction": "min",
+    "val_overall": {
+      "L128_H32": 2.439430191256539,
+      "L256_H32": 1.9893498328506498,
+      "L512_H32": 1.833037159573732
+    },
+    "selected": "L512_H32"
+  },
+  "PRI": {
+    "metric": "rel_mae_pri",
+    "direction": "min",
+    "val_overall": {
+      "L128_H32": 2.4140230160304728,
+      "L256_H32": 1.97179550048963,
+      "L512_H32": 1.8184538314707002
+    },
+    "selected": "L512_H32"
+  }
+}

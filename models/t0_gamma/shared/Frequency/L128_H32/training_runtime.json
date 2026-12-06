@@ -1,0 +1,22 @@
+{
+  "train_series": 36000,
+  "val_series": 21600,
+  "epochs": 3,
+  "optimization_steps": 6750,
+  "best_val_loss": 0.3034366204743957,
+  "train_losses": [
+    0.3122262285169628,
+    0.2988410045388672,
+    0.2915088668366273
+  ],
+  "val_losses": [
+    0.30556004457219116,
+    0.3034366204743957,
+    0.3036211621169032
+  ],
+  "lr": 1e-05,
+  "weight_decay": 0.01,
+  "loss": "masked_l1_revin",
+  "scheduler": "linear_warmup_cosine",
+  "seed": 2137615223
+}

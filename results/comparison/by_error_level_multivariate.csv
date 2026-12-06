@@ -1,0 +1,5 @@
+model_id,model_label,paradigm,error_level,mean_rel_mae_pct,mean_mae,mean_rmse,mean_hit_rate_pct
+t0_gamma:sft_shared,t0_gamma (Shared Tuned),t0_gamma,clean,1.4800841472334878,42.97222199499552,50.82137817990122,76.47841435185185
+t0_gamma:sft_shared,t0_gamma (Shared Tuned),t0_gamma,error_lv1,1.7054332358842346,48.4903896691982,59.08342087874719,70.3705005787037
+t0_gamma:sft_shared,t0_gamma (Shared Tuned),t0_gamma,error_lv2,2.116502721347972,60.32852709562049,74.39030942007408,64.62554976851851
+t0_gamma:sft_shared,t0_gamma (Shared Tuned),t0_gamma,error_lv3,2.6378371608550686,73.65448002434964,90.25851743421569,58.99691840277777

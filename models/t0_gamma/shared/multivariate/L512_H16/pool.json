@@ -1,0 +1,65 @@
+{
+  "active_missile_seeker": {
+    "train_unique": 800,
+    "val_unique": 480
+  },
+  "airborne_fire_control": {
+    "train_unique": 400,
+    "val_unique": 240
+  },
+  "early_warning": {
+    "train_unique": 1600,
+    "val_unique": 960
+  },
+  "gun_fire_control": {
+    "train_unique": 1600,
+    "val_unique": 960
+  },
+  "height_finder": {
+    "train_unique": 800,
+    "val_unique": 480
+  },
+  "iff_interrogator": {
+    "train_unique": 400,
+    "val_unique": 240
+  },
+  "markov_agile": {
+    "train_unique": 1200,
+    "val_unique": 720
+  },
+  "missile_illuminator": {
+    "train_unique": 400,
+    "val_unique": 240
+  },
+  "multifunction_phased_array": {
+    "train_unique": 800,
+    "val_unique": 480
+  },
+  "shorad_search": {
+    "train_unique": 800,
+    "val_unique": 480
+  },
+  "sinusoidal": {
+    "train_unique": 1200,
+    "val_unique": 720
+  },
+  "target_tracking": {
+    "train_unique": 2400,
+    "val_unique": 1440
+  },
+  "three_d_air_surveillance": {
+    "train_unique": 800,
+    "val_unique": 480
+  },
+  "track_while_scan": {
+    "train_unique": 800,
+    "val_unique": 480
+  },
+  "triangular_sliding": {
+    "train_unique": 1200,
+    "val_unique": 720
+  },
+  "train_balanced": 36000,
+  "val_balanced": 21600,
+  "job_seed": 2776792019
+}

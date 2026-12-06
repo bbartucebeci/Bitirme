@@ -1,0 +1,16 @@
+model_id,model_label,paradigm,benchmark,mean_rel_mae_pct,mean_mae,mean_rmse,mean_hit_rate_pct
+t0_gamma:sft_shared,t0_gamma (Shared Tuned),t0_gamma,active_missile_seeker,0.6640370802390468,0.374443051746736,0.6791014608251749,99.20279947916666
+t0_gamma:sft_shared,t0_gamma (Shared Tuned),t0_gamma,airborne_fire_control,1.002417274305645,9.855858266154925,18.279142124839904,88.70442708333333
+t0_gamma:sft_shared,t0_gamma (Shared Tuned),t0_gamma,early_warning,1.588828027985039,92.3877509256204,116.16144645382617,55.109375
+t0_gamma:sft_shared,t0_gamma (Shared Tuned),t0_gamma,gun_fire_control,2.4052405457271715,4.8664530459046365,6.06385704306587,81.88802083333334
+t0_gamma:sft_shared,t0_gamma (Shared Tuned),t0_gamma,height_finder,0.5279381932733906,16.5657319688797,28.641409793482218,77.880859375
+t0_gamma:sft_shared,t0_gamma (Shared Tuned),t0_gamma,iff_interrogator,0.03338256533476282,1.949944636027018,2.0545486458984943,96.89908854166666
+t0_gamma:sft_shared,t0_gamma (Shared Tuned),t0_gamma,markov_agile,9.811755913935215,505.70490015606083,581.1884787803226,2.201388888888889
+t0_gamma:sft_shared,t0_gamma (Shared Tuned),t0_gamma,missile_illuminator,0.2830105651091663,0.016077245368311753,0.017553126401725634,100.0
+t0_gamma:sft_shared,t0_gamma (Shared Tuned),t0_gamma,multifunction_phased_array,2.958151714463861,30.676703127150734,41.2921500318511,55.177408854166664
+t0_gamma:sft_shared,t0_gamma (Shared Tuned),t0_gamma,shorad_search,1.994557590510371,5.916348949136833,8.373580340148958,86.06119791666666
+t0_gamma:sft_shared,t0_gamma (Shared Tuned),t0_gamma,sinusoidal,1.3134051543942362,69.96715397194028,86.02927906964388,31.8515625
+t0_gamma:sft_shared,t0_gamma (Shared Tuned),t0_gamma,target_tracking,2.0038388867856214,11.59854318652716,15.590605978143836,73.92361111111111
+t0_gamma:sft_shared,t0_gamma (Shared Tuned),t0_gamma,three_d_air_surveillance,2.206501125542789,47.65498716096083,66.4081699447815,54.065755208333336
+t0_gamma:sft_shared,t0_gamma (Shared Tuned),t0_gamma,track_while_scan,2.3882692217299075,17.799648036857445,22.010243961302912,61.292643229166664
+t0_gamma:sft_shared,t0_gamma (Shared Tuned),t0_gamma,triangular_sliding,0.5931308856166359,30.086526712278527,36.78653041898376,50.009548611111114

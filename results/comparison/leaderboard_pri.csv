@@ -1,0 +1,2 @@
+model_id,model_label,paradigm,windows,radars,mean_rel_mae_pct,mean_mae,mean_rmse,mean_hit_rate_pct
+t0_gamma:sft_shared,t0_gamma (Shared Tuned),t0_gamma,5,15,1.9656353406341964,55.73436136422142,67.96424256170829,67.65033637152777

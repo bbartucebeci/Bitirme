@@ -1,0 +1,16 @@
+model_id,model_label,paradigm,benchmark,mean_rel_mae_pct,mean_mae,mean_rmse,mean_hit_rate_pct
+t0_gamma:sft_shared,t0_gamma (Shared Tuned),t0_gamma,active_missile_seeker,,264.60918107668556,302.33161029179894,0.22916666666666666
+t0_gamma:sft_shared,t0_gamma (Shared Tuned),t0_gamma,airborne_fire_control,,200.23918567021687,229.39079423268635,0.37565104166666663
+t0_gamma:sft_shared,t0_gamma (Shared Tuned),t0_gamma,early_warning,,0.7137471202140053,0.8760359428943202,93.31510416666667
+t0_gamma:sft_shared,t0_gamma (Shared Tuned),t0_gamma,gun_fire_control,,132.77436427990597,151.64112759208095,45.13818359375
+t0_gamma:sft_shared,t0_gamma (Shared Tuned),t0_gamma,height_finder,,0.4363561630249023,0.5249294434557237,97.03678385416666
+t0_gamma:sft_shared,t0_gamma (Shared Tuned),t0_gamma,iff_interrogator,,0.3206257883707682,0.39837045008859906,98.87109375
+t0_gamma:sft_shared,t0_gamma (Shared Tuned),t0_gamma,markov_agile,,68.42190425124433,78.16214013499919,36.75933159722222
+t0_gamma:sft_shared,t0_gamma (Shared Tuned),t0_gamma,missile_illuminator,,0.7323524729410807,0.8400204026178137,90.55794270833333
+t0_gamma:sft_shared,t0_gamma (Shared Tuned),t0_gamma,multifunction_phased_array,,140.366668976148,160.03433795770007,0.3798828125
+t0_gamma:sft_shared,t0_gamma (Shared Tuned),t0_gamma,shorad_search,,160.76152566750844,183.80982624292375,0.373046875
+t0_gamma:sft_shared,t0_gamma (Shared Tuned),t0_gamma,sinusoidal,,62.92018460773759,72.03282986700465,38.36263020833333
+t0_gamma:sft_shared,t0_gamma (Shared Tuned),t0_gamma,target_tracking,,130.4107154475318,148.82292647466,45.51963975694444
+t0_gamma:sft_shared,t0_gamma (Shared Tuned),t0_gamma,three_d_air_surveillance,,2.214251043399175,2.731425433699042,71.50162760416666
+t0_gamma:sft_shared,t0_gamma (Shared Tuned),t0_gamma,track_while_scan,,0.9143750460942586,1.0304367902067422,86.14388020833334
+t0_gamma:sft_shared,t0_gamma (Shared Tuned),t0_gamma,triangular_sliding,,66.22973503559828,75.72515877840539,37.38324652777778

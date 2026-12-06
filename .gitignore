@@ -13,6 +13,7 @@ datasets/
 /results/old_results/chronos2/zero_shot/old_complex_pri/
 /results/old_results/dataset_gallery/old_complex_pri/selection.json
 /models/old_models/lora_sft/chronos2/
+/models/t0_gamma/**/*.pt
 interleaved datasets/
 
 # Development checks and publication previews remain local.
