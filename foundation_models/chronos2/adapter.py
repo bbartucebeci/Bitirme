@@ -10,6 +10,7 @@ from typing import Any, List, Optional, Sequence
 
 import numpy as np
 
+from foundation_models.common.plotting import save_loss_curve
 from foundation_models.common.runner import sha256, write_json
 
 FAMILY = "chronos2"
@@ -68,6 +69,7 @@ def fit_adapter(
     job_dir: Path,
 ) -> Path:
     import torch
+    from transformers import EarlyStoppingCallback, TrainerCallback
 
     np.random.seed(args.seed)
     torch.manual_seed(args.seed)
@@ -75,14 +77,71 @@ def fit_adapter(
         torch.cuda.manual_seed_all(args.seed)
 
     channels = 5 if task == "multivariate" else 1
-    seqs_per_batch = math.ceil(args.train_batch_size / channels)
-    steps = args.steps or int(args.epochs) * math.ceil(len(train) / seqs_per_batch)
+    seqs_per_batch = max(1, math.ceil(args.train_batch_size / channels))
+    steps_per_epoch = max(1, math.ceil(len(train) / seqs_per_batch))
+    max_epochs = int(args.epochs)
+    planned_steps = max_epochs * steps_per_epoch
+    max_steps_arg = getattr(args, "steps", None)
+    steps = max(1, min(planned_steps, int(max_steps_arg)) if max_steps_arg is not None else planned_steps)
+    eval_steps_arg = getattr(args, "eval_steps", None)
+    eval_interval = min(int(eval_steps_arg) if eval_steps_arg else steps_per_epoch, steps)
+    patience = int(getattr(args, "patience", 2) or 0)
+    patience_evals = max(1, math.ceil(patience * steps_per_epoch / eval_interval)) if patience > 0 else 0
+
+    class _EpochHistoryCallback(TrainerCallback):
+        """Captures per-evaluation train/val loss history and early-stopping state before checkpoint rotation."""
+
+        def __init__(self, target_steps: int):
+            self.target_steps = int(target_steps)
+            self._pending_train_losses: List[float] = []
+            self.train_losses: List[float] = []
+            self.val_losses: List[float] = []
+            self.best_val_loss: Optional[float] = None
+            self.best_epoch: int = 0
+            self.stopped_step: int = 0
+            self.early_stopped: bool = False
+
+        def on_log(self, _args, state, control, logs=None, **kwargs):
+            if logs and "loss" in logs:
+                self._pending_train_losses.append(float(logs["loss"]))
+
+        def on_evaluate(self, _args, state, control, metrics=None, **kwargs):
+            if not metrics or "eval_loss" not in metrics:
+                return
+            val_loss = float(metrics["eval_loss"])
+            train_loss = (
+                float(np.mean(self._pending_train_losses))
+                if self._pending_train_losses
+                else (self.train_losses[-1] if self.train_losses else val_loss)
+            )
+            self._pending_train_losses.clear()
+            self.train_losses.append(train_loss)
+            self.val_losses.append(val_loss)
+            if self.best_val_loss is None or val_loss < self.best_val_loss:
+                self.best_val_loss = val_loss
+                self.best_epoch = len(self.val_losses)
+
+        def on_train_end(self, _args, state, control, **kwargs):
+            self.stopped_step = int(getattr(state, "global_step", 0) or 0)
+            self.early_stopped = bool(getattr(control, "should_training_stop", False)) or (
+                0 < self.stopped_step < self.target_steps
+            )
+
+    history_cb = _EpochHistoryCallback(steps)
+    callbacks: List[Any] = []
+    if patience_evals > 0:
+        callbacks.append(EarlyStoppingCallback(early_stopping_patience=patience_evals))
+    callbacks.append(history_cb)
 
     attempt = job_dir / datetime.now(timezone.utc).strftime("attempt_%Y%m%d_%H%M%S_%f_UTC")
     attempt.mkdir(parents=True, exist_ok=True)
     pipeline = load_pipeline(model_id=args.model_id, device=args.device)
 
-    print(f"[TRAIN] chronos2 {job_dir.name}: steps={steps}, train={len(train)}, val={len(val)}", flush=True)
+    print(
+        f"[TRAIN] chronos2 {job_dir.name}: max_epochs={max_epochs}, patience={patience} ({patience_evals} evals), "
+        f"steps={steps}, steps_per_epoch={steps_per_epoch}, eval_interval={eval_interval}, train={len(train)}, val={len(val)}",
+        flush=True,
+    )
     pipeline.fit(
         inputs=list(train),
         validation_inputs=list(val),
@@ -107,11 +166,12 @@ def fit_adapter(
         batch_size=args.train_batch_size,
         output_dir=attempt,
         finetuned_ckpt_name="best_model",
+        callbacks=callbacks,
         seed=args.seed,
         data_seed=args.seed,
-        eval_steps=min(args.eval_steps, steps),
-        save_steps=min(args.eval_steps, steps),
-        logging_steps=min(10, steps),
+        eval_steps=eval_interval,
+        save_steps=eval_interval,
+        logging_steps=eval_interval,
         report_to="none",
     )
 
@@ -122,21 +182,39 @@ def fit_adapter(
     runtime = {
         "train_series": len(train),
         "val_series": len(val),
+        "max_epochs": max_epochs,
+        "patience": patience,
+        "steps_per_epoch": steps_per_epoch,
+        "eval_steps": eval_interval,
         "steps": steps,
         "sequences_per_batch": seqs_per_batch,
         "lr": args.lr,
         "lora_r": args.lora_r,
         "lora_alpha": args.lora_alpha,
         "seed": args.seed,
+        "early_stopped": bool(history_cb.early_stopped),
     }
+    if history_cb.val_losses:
+        runtime.update(
+            epochs=len(history_cb.val_losses),
+            best_epoch=history_cb.best_epoch,
+            best_validation_loss=history_cb.best_val_loss,
+            train_losses=history_cb.train_losses,
+            val_losses=history_cb.val_losses,
+            optimization_steps=history_cb.stopped_step or steps,
+        )
+        save_loss_curve(
+            job_dir / "loss_curve.png",
+            history_cb.train_losses or history_cb.val_losses,
+            history_cb.val_losses,
+            f"{task} L{length}_H{horizon} Training Loss",
+        )
     states = [json.loads(p.read_text(encoding="utf-8")) for p in attempt.glob("checkpoint-*/trainer_state.json")]
     if states:
         state = max(states, key=lambda s: s["global_step"])
-        runtime.update(
-            best_validation_loss=state.get("best_metric"),
-            selected_checkpoint=state.get("best_model_checkpoint"),
-            optimization_steps=state["global_step"],
-        )
+        runtime.setdefault("best_validation_loss", state.get("best_metric"))
+        runtime["selected_checkpoint"] = state.get("best_model_checkpoint")
+        runtime.setdefault("optimization_steps", state["global_step"])
     write_json(job_dir / "training_runtime.json", runtime)
     write_json(
         job_dir / "training_complete.json",

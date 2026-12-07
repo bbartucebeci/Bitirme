@@ -34,7 +34,7 @@ Bitirme/
 │   ├── scripts/                  # tune_models.py, run_model.py (5 windows), compare_classic.py
 │   └── tests/test_classic_methods.py
 ├── foundation_models/
-│   ├── common/                   # dataset.py, metrics.py, plotting.py, runner.py, torch_train.py
+│   ├── common/                   # dataset.py, metrics.py, plotting.py, runner.py, torch_train.py (max 10 epochs, patience=2)
 │   ├── chronos2/                 # Amazon Chronos-2 zero-shot + PEFT LoRA SFT (lr=1e-4)
 │   ├── timesfm/                  # Google TimesFM 3.0 zero-shot + PEFT LoRA SFT (lr=1e-4)
 │   ├── toto2/                    # Datadog Toto 2.0 zero-shot + full PyTorch FT (lr=1e-5, wd=1e-2)
@@ -73,4 +73,4 @@ Bitirme/
    python foundation_models/tests/test_foundation_models.py
    ```
 
-4. **Follow [BENCHMARK_PROTOCOL.md](BENCHMARK_PROTOCOL.md#13-parallel-team-execution-output-dump-map--merge-protocol)** to run Classical and Foundation Model tracks (`zero_shot`, `train --max-train-per-combination 100 --evaluate`, shared generalist default across 3 tasks × 5 windows) in parallel and generate `results/comparison/`.
+4. **Follow [BENCHMARK_PROTOCOL.md](BENCHMARK_PROTOCOL.md#13-parallel-team-execution-output-dump-map--merge-protocol)** to run Classical and Foundation Model tracks (`zero_shot`, `train --max-train-per-combination 100 --evaluate`, shared generalist default across 3 tasks × 5 windows with `max 10 epochs` and `2-epoch val early stopping`) in parallel and generate `results/comparison/`.

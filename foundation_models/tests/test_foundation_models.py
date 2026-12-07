@@ -23,6 +23,8 @@ from dataset_generator.generate_datasets import build_single_dataset, load_confi
 from foundation_models import compare_all
 from foundation_models.chronos2 import adapter as chronos_adapter, evaluate as chronos_eval, train as chronos_train, zero_shot as chronos_zs
 from foundation_models.common.dataset import balance
+from foundation_models.common.runner import DEFAULT_EARLY_STOPPING_PATIENCE, DEFAULT_MAX_EPOCHS
+from foundation_models.common.torch_train import fit_torch_adapter
 from foundation_models.t0_gamma import adapter as t0_adapter, evaluate as t0_eval, train as t0_train, zero_shot as t0_zs
 from foundation_models.t0_gamma.adapter import T0GammaPipelineWrapper
 from foundation_models.timesfm import adapter as timesfm_adapter, evaluate as timesfm_eval, train as timesfm_train, zero_shot as timesfm_zs
@@ -40,7 +42,15 @@ class FakeChronosPipeline:
         return None, [np.repeat(np.asarray(x)[:, -1:], prediction_length, axis=1) for x in inputs]
 
     def fit(self, inputs, validation_inputs, prediction_length, context_length, output_dir, **kwargs):
-        FakeChronosPipeline.fits.append({"train": len(inputs), "val": len(validation_inputs), "L": context_length, "H": prediction_length})
+        FakeChronosPipeline.fits.append(
+            {
+                "train": len(inputs),
+                "val": len(validation_inputs),
+                "L": context_length,
+                "H": prediction_length,
+                **kwargs,
+            }
+        )
         best = output_dir / "best_model"
         best.mkdir(parents=True, exist_ok=True)
         (best / "adapter_config.json").write_text("{}", encoding="utf-8")
@@ -205,7 +215,96 @@ def test_all_four_families_and_compare_all() -> None:
             assert (comp_dir / f"{stem}.png").is_file()
 
 
+def test_early_stopping_and_epoch_defaults() -> None:
+    from transformers import EarlyStoppingCallback
+
+    assert DEFAULT_MAX_EPOCHS == 10
+    assert DEFAULT_EARLY_STOPPING_PATIENCE == 2
+
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_path = Path(tmp)
+
+        # 1. PyTorch SFT loop (TimesFM / Toto-2 / t0-gamma): stop at epoch 3 (best=1 + patience=2) out of max 10
+        model = TinyLinearForecaster()
+        pipeline = SimpleNamespace(device=torch.device("cpu"))
+        eval_calls = {"n": 0}
+        saved_scales: list[float] = []
+
+        def _forward_norm(pipe, nx: torch.Tensor, horizon: int) -> torch.Tensor:
+            if model.training:
+                return model.predict_last(nx, horizon)
+            eval_calls["n"] += 1
+            # Strictly increasing val loss across epochs 1, 2, 3 -> best at epoch 1, stop at epoch 3
+            return nx[:, :, -1:].expand(-1, -1, horizon) + float(eval_calls["n"])
+
+        def _save_fn(pipe, out_dir: Path) -> None:
+            out_dir.mkdir(parents=True, exist_ok=True)
+            saved_scales.append(float(model.scale.detach().item()))
+            torch.save(model.state_dict(), out_dir / "model.pt")
+
+        rng = np.random.default_rng(SEED)
+        train_series = [rng.normal(100.0, 5.0, size=(1, 24)).astype(np.float32) for _ in range(8)]
+        val_series = [rng.normal(100.0, 5.0, size=(1, 24)).astype(np.float32) for _ in range(4)]
+        torch_job = tmp_path / "torch_es"
+        best_dir = fit_torch_adapter(
+            args=SimpleNamespace(epochs=10, patience=2, steps=None, train_batch_size=4, lr=1e-2, seed=SEED),
+            pipeline=pipeline,
+            trainable_module=model,
+            forward_norm_fn=_forward_norm,
+            save_fn=_save_fn,
+            train_series=train_series,
+            val_series=val_series,
+            task="PRI",
+            length=16,
+            horizon=8,
+            job_dir=torch_job,
+        )
+        rt = json.loads((torch_job / "training_runtime.json").read_text(encoding="utf-8"))
+        assert rt["max_epochs"] == 10 and rt["patience"] == 2
+        assert rt["epochs"] == 3 and len(rt["val_losses"]) == 3
+        assert rt["best_epoch"] == 1 and rt["early_stopped"] is True
+        assert len(saved_scales) == 1
+        loaded_state = torch.load(best_dir / "model.pt", map_location="cpu")
+        assert abs(float(loaded_state["scale"].item()) - saved_scales[0]) < 1e-6
+
+        # 2. Chronos-2 adapter: 10 max epochs, epoch-aligned eval_steps, EarlyStoppingCallback(patience=2)
+        FakeChronosPipeline.fits.clear()
+        c2_job = tmp_path / "chronos_es"
+        c2_train_data = [np.ones((1, 24), dtype=np.float32) for _ in range(32)]
+        c2_val_data = [np.ones((1, 24), dtype=np.float32) for _ in range(8)]
+        with patch.object(chronos_adapter, "load_pipeline", lambda model_id=None, device="auto", checkpoint_dir=None: FakeChronosPipeline("c2")):
+            chronos_adapter.fit_adapter(
+                args=SimpleNamespace(
+                    model_id="amazon/chronos-2",
+                    device="cpu",
+                    epochs=10,
+                    patience=2,
+                    steps=None,
+                    eval_steps=None,
+                    train_batch_size=16,
+                    lr=1e-4,
+                    lora_r=16,
+                    lora_alpha=32,
+                    seed=SEED,
+                ),
+                train=c2_train_data,
+                val=c2_val_data,
+                task="PRI",
+                length=16,
+                horizon=8,
+                job_dir=c2_job,
+            )
+        fit_call = FakeChronosPipeline.fits[-1]
+        assert fit_call["num_steps"] == 20
+        assert fit_call["eval_steps"] == 2 and fit_call["save_steps"] == 2
+        es_cbs = [cb for cb in fit_call["callbacks"] if isinstance(cb, EarlyStoppingCallback)]
+        assert len(es_cbs) == 1 and es_cbs[0].early_stopping_patience == 2
+        c2_rt = json.loads((c2_job / "training_runtime.json").read_text(encoding="utf-8"))
+        assert c2_rt["max_epochs"] == 10 and c2_rt["patience"] == 2 and c2_rt["steps_per_epoch"] == 2
+
+
 if __name__ == "__main__":
     test_balance_equalizes_pools()
+    test_early_stopping_and_epoch_defaults()
     test_all_four_families_and_compare_all()
     print("[ALL TESTS PASSED] foundation_models/tests/test_foundation_models.py")

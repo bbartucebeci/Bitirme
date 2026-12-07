@@ -41,6 +41,8 @@ from foundation_models.common.plotting import save_example_forecast_plot
 
 TASKS: Tuple[str, ...] = ("PRI", "Frequency", "multivariate")
 SHARED = "shared"
+DEFAULT_MAX_EPOCHS = 10
+DEFAULT_EARLY_STOPPING_PATIENCE = 2
 SELECTION_METRIC: Dict[str, Tuple[str, str]] = {
     "PRI": ("rel_mae_pri", "min"),
     "multivariate": ("rel_mae_pri", "min"),
@@ -407,10 +409,11 @@ def run_train_main(adapter_mod: Any, argv: Optional[List[str]] = None) -> Path |
     parser.add_argument("--models", nargs="+", choices=(SHARED, "specialists"), default=[SHARED])
     parser.add_argument("--specialist-benchmarks", nargs="+")
     parser.add_argument("--max-train-per-combination", type=int)
-    parser.add_argument("--epochs", type=int, default=3)
+    parser.add_argument("--epochs", type=int, default=DEFAULT_MAX_EPOCHS, help="Maximum training epochs (default: 10)")
+    parser.add_argument("--patience", type=int, default=DEFAULT_EARLY_STOPPING_PATIENCE, help="Early-stopping patience in epochs on val loss (<=0 disables)")
     parser.add_argument("--steps", type=int, default=None)
     parser.add_argument("--train-batch-size", type=int, default=16)
-    parser.add_argument("--eval-steps", type=int, default=500)
+    parser.add_argument("--eval-steps", type=int, default=None, help="Optional Chronos-2 step interval override; defaults to 1 epoch so patience is measured in epochs")
     default_lr = float(getattr(adapter_mod, "DEFAULT_LR", 1e-5))
     parser.add_argument("--lr", type=float, default=default_lr)
     parser.add_argument("--lora-r", type=int, default=16)

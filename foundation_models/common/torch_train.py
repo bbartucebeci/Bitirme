@@ -56,7 +56,7 @@ def fit_torch_adapter(
     job_dir: Path,
     weight_decay: float = 1e-4,
 ) -> Path:
-    """Trains a PyTorch / PEFT model with emitter-masked L1 loss, causal RevIN, warmup+cosine LR, and val-best checkpointing."""
+    """Trains a PyTorch / PEFT model with emitter-masked L1 loss, causal RevIN, warmup+cosine LR, max epochs, and epoch-level val/ early stopping."""
     import torch
     from torch.utils.data import DataLoader, TensorDataset
 
@@ -85,8 +85,10 @@ def fit_torch_adapter(
     params = [p for p in trainable_module.parameters() if p.requires_grad]
     optimizer = torch.optim.AdamW(params, lr=args.lr, weight_decay=float(weight_decay))
 
+    max_epochs = int(args.epochs)
+    patience = int(getattr(args, "patience", 2) or 0)
     max_steps = getattr(args, "steps", None)
-    planned_steps = int(args.epochs) * max(1, len(tr_loader))
+    planned_steps = max_epochs * max(1, len(tr_loader))
     total_steps = max(1, min(planned_steps, int(max_steps)) if max_steps is not None else planned_steps)
     warmup_steps = max(1, int(0.05 * total_steps)) if total_steps > 2 else 0
 
@@ -105,14 +107,17 @@ def fit_torch_adapter(
     train_losses: List[float] = []
     val_losses: List[float] = []
     best_val = float("inf")
+    best_epoch = 0
+    epochs_without_improvement = 0
+    early_stopped = False
     global_step = 0
 
     print(
-        f"[TRAIN] {job_dir}: epochs={args.epochs}, steps_cap={max_steps}, lr={args.lr}, wd={weight_decay}, train={len(tr_ctx)}, val={len(va_ctx)}",
+        f"[TRAIN] {job_dir}: max_epochs={max_epochs}, patience={patience}, steps_cap={max_steps}, lr={args.lr}, wd={weight_decay}, train={len(tr_ctx)}, val={len(va_ctx)}",
         flush=True,
     )
 
-    for _epoch in range(1, int(args.epochs) + 1):
+    for _epoch in range(1, max_epochs + 1):
         trainable_module.train()
         ep_loss, ep_batches = 0.0, 0
         for bx, by, bm in tr_loader:
@@ -142,9 +147,24 @@ def fit_torch_adapter(
         va_mean = va_loss / max(va_batches, 1)
         train_losses.append(tr_mean)
         val_losses.append(va_mean)
-        if va_mean < best_val:
+        if math.isfinite(va_mean) and va_mean < best_val:
             best_val = va_mean
+            best_epoch = _epoch
+            epochs_without_improvement = 0
             save_fn(pipeline, best_dir)
+        else:
+            epochs_without_improvement += 1
+        print(
+            f"[EPOCH {_epoch}/{max_epochs}] {job_dir.name}: train_loss={tr_mean:.6f}, val_loss={va_mean:.6f}, best_val={best_val:.6f} (epoch {best_epoch}), no_improve={epochs_without_improvement}/{patience}",
+            flush=True,
+        )
+        if patience > 0 and epochs_without_improvement >= patience:
+            early_stopped = True
+            print(
+                f"[EARLY STOP] {job_dir.name}: stopped at epoch {_epoch}/{max_epochs} (best_val={best_val:.6f} at epoch {best_epoch}, patience={patience})",
+                flush=True,
+            )
+            break
         if max_steps is not None and global_step >= max_steps:
             break
 
@@ -158,6 +178,10 @@ def fit_torch_adapter(
             "train_series": len(train_series),
             "val_series": len(val_series),
             "epochs": len(train_losses),
+            "max_epochs": max_epochs,
+            "patience": patience,
+            "best_epoch": best_epoch,
+            "early_stopped": early_stopped,
             "optimization_steps": global_step,
             "best_val_loss": best_val,
             "train_losses": train_losses,
