@@ -43,16 +43,36 @@ def predict_median(pipeline: Any, contexts: List[np.ndarray], horizon: int, batc
     """Returns physical-unit point forecasts of shape `(channels, horizon)` per context."""
     if not contexts:
         return []
-    _, medians = pipeline.predict_quantiles(
-        inputs=contexts,
-        prediction_length=horizon,
-        quantile_levels=[0.5],
-        batch_size=batch_size,
-        context_length=contexts[0].shape[1],
-    )
+    import torch
+
+    dev = getattr(getattr(pipeline, "model", None), "device", None)
+    is_cuda = bool(dev is not None and getattr(dev, "type", None) == "cuda")
+    use_bf16 = bool(is_cuda and torch.cuda.is_bf16_supported())
+    if is_cuda:
+        torch.backends.cuda.matmul.allow_tf32 = True
+        torch.backends.cudnn.allow_tf32 = True
+
+    with torch.inference_mode():
+        if use_bf16:
+            with torch.amp.autocast("cuda", dtype=torch.bfloat16):
+                _, medians = pipeline.predict_quantiles(
+                    inputs=contexts,
+                    prediction_length=horizon,
+                    quantile_levels=[0.5],
+                    batch_size=batch_size,
+                    context_length=contexts[0].shape[1],
+                )
+        else:
+            _, medians = pipeline.predict_quantiles(
+                inputs=contexts,
+                prediction_length=horizon,
+                quantile_levels=[0.5],
+                batch_size=batch_size,
+                context_length=contexts[0].shape[1],
+            )
     forecasts: List[np.ndarray] = []
     for ctx, med in zip(contexts, medians, strict=True):
-        arr = med.detach().cpu().numpy() if hasattr(med, "detach") else np.asarray(med)
+        arr = med.float().detach().cpu().numpy() if hasattr(med, "detach") else np.asarray(med)
         if arr.shape != (ctx.shape[0], horizon):
             raise ValueError(f"Chronos returned {arr.shape}; expected {(ctx.shape[0], horizon)}")
         forecasts.append(arr.astype(np.float32, copy=False))
@@ -137,9 +157,18 @@ def fit_adapter(
     attempt.mkdir(parents=True, exist_ok=True)
     pipeline = load_pipeline(model_id=args.model_id, device=args.device)
 
+    is_cuda = (args.device == "cuda") or (args.device == "auto" and torch.cuda.is_available())
+    use_bf16 = bool(is_cuda and torch.cuda.is_bf16_supported())
+    if is_cuda:
+        torch.backends.cuda.matmul.allow_tf32 = True
+        torch.backends.cudnn.allow_tf32 = True
+    optim_name = "adamw_torch_fused" if is_cuda else "adamw_torch"
+    eval_bs = max(int(args.train_batch_size), int(getattr(args, "batch_size", 64) or 64))
+
     print(
         f"[TRAIN] chronos2 {job_dir.name}: max_epochs={max_epochs}, patience={patience} ({patience_evals} evals), "
-        f"steps={steps}, steps_per_epoch={steps_per_epoch}, eval_interval={eval_interval}, train={len(train)}, val={len(val)}",
+        f"steps={steps}, steps_per_epoch={steps_per_epoch}, eval_interval={eval_interval}, "
+        f"precision={'bf16_amp' if use_bf16 else 'fp32'}, optim={optim_name}, eval_bs={eval_bs}, train={len(train)}, val={len(val)}",
         flush=True,
     )
     pipeline.fit(
@@ -172,6 +201,10 @@ def fit_adapter(
         eval_steps=eval_interval,
         save_steps=eval_interval,
         logging_steps=eval_interval,
+        bf16=use_bf16,
+        tf32=is_cuda,
+        optim=optim_name,
+        per_device_eval_batch_size=eval_bs,
         report_to="none",
     )
 
@@ -189,6 +222,8 @@ def fit_adapter(
         "steps": steps,
         "sequences_per_batch": seqs_per_batch,
         "lr": args.lr,
+        "precision": "bf16_amp" if use_bf16 else "fp32",
+        "optim": optim_name,
         "lora_r": args.lora_r,
         "lora_alpha": args.lora_alpha,
         "seed": args.seed,

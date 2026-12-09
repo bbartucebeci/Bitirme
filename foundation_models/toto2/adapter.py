@@ -70,15 +70,26 @@ def predict_median(pipeline: Toto2PipelineWrapper, contexts: List[np.ndarray], h
         return []
     import torch
 
+    is_cuda = pipeline.device.type == "cuda"
+    use_bf16 = bool(is_cuda and torch.cuda.is_bf16_supported())
+    if is_cuda:
+        torch.backends.cuda.matmul.allow_tf32 = True
+        torch.backends.cudnn.allow_tf32 = True
+
     step = max(1, int(batch_size))
     out: List[np.ndarray] = []
     with torch.inference_mode():
         for begin in range(0, len(contexts), step):
             chunk = contexts[begin : begin + step]
             arr = np.stack([np.asarray(c, dtype=np.float32) for c in chunk], axis=0)
-            tensor = torch.from_numpy(arr).to(pipeline.device)
-            med = _toto_forward(pipeline.model, tensor, horizon, allow_grad=False).detach().cpu().numpy()
-            out.extend(med[i].astype(np.float32, copy=False) for i in range(len(chunk)))
+            tensor = torch.from_numpy(arr).to(pipeline.device, non_blocking=is_cuda)
+            if use_bf16:
+                with torch.amp.autocast("cuda", dtype=torch.bfloat16):
+                    med = _toto_forward(pipeline.model, tensor, horizon, allow_grad=False)
+            else:
+                med = _toto_forward(pipeline.model, tensor, horizon, allow_grad=False)
+            med_np = med.float().detach().cpu().numpy()
+            out.extend(med_np[i].astype(np.float32, copy=False) for i in range(len(chunk)))
     return out
 
 

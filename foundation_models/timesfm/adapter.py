@@ -118,8 +118,23 @@ def load_pipeline(
 def predict_median(pipeline: Any, contexts: List[np.ndarray], horizon: int, batch_size: int) -> List[np.ndarray]:
     if not contexts:
         return []
+    import torch
+
+    model = getattr(pipeline, "model", None)
+    dev = next((p.device for p in model.parameters()), torch.device("cpu")) if model is not None else torch.device("cpu")
+    is_cuda = dev.type == "cuda"
+    use_bf16 = bool(is_cuda and torch.cuda.is_bf16_supported())
+    if is_cuda:
+        torch.backends.cuda.matmul.allow_tf32 = True
+        torch.backends.cudnn.allow_tf32 = True
+
     prepared = [np.asarray(c, dtype=np.float32) for c in contexts]
-    outputs = list(pipeline.predict_batch(contexts=prepared, horizon=horizon))
+    with torch.inference_mode():
+        if use_bf16:
+            with torch.amp.autocast("cuda", dtype=torch.bfloat16):
+                outputs = list(pipeline.predict_batch(contexts=prepared, horizon=horizon))
+        else:
+            outputs = list(pipeline.predict_batch(contexts=prepared, horizon=horizon))
     forecasts: List[np.ndarray] = []
     for ctx, out in zip(prepared, outputs, strict=True):
         arr = np.asarray(out.forecast, dtype=np.float32)
