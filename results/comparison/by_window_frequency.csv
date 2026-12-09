@@ -1,0 +1,6 @@
+model_id,model_label,paradigm,window,radars,mean_rel_mae_pct,mean_mae,mean_rmse,mean_hit_rate_pct
+t0_gamma:sft_shared,t0_gamma (Shared Tuned),t0_gamma,L128_H32,15,,82.09934937330033,96.12591083328678,50.89952256944444
+t0_gamma:sft_shared,t0_gamma (Shared Tuned),t0_gamma,L256_H32,15,,81.71847994287533,96.53059879547719,52.466796875
+t0_gamma:sft_shared,t0_gamma (Shared Tuned),t0_gamma,L512_H16,15,,81.94008413269563,94.56795736774987,49.86487268518518
+t0_gamma:sft_shared,t0_gamma (Shared Tuned),t0_gamma,L512_H32,15,,81.76671585162481,97.13727119142072,51.95269097222222
+t0_gamma:sft_shared,t0_gamma (Shared Tuned),t0_gamma,L512_H64,15,,81.53835330580395,97.44909834459962,54.45661530671296
