@@ -1,0 +1,5 @@
+model_id,model_label,paradigm,error_level,mean_rel_mae_pct,mean_mae,mean_rmse,mean_hit_rate_pct
+toto2:sft_shared,toto2 (Shared Tuned),toto2,clean,1.7043274432542288,46.444419113335236,54.4580480654833,72.61686921296295
+toto2:sft_shared,toto2 (Shared Tuned),toto2,error_lv1,2.1632965630720307,57.256445779865125,69.19497292493037,64.50555555555556
+toto2:sft_shared,toto2 (Shared Tuned),toto2,error_lv2,2.811877360314714,75.50936359287971,91.12345996347524,57.987832754629636
+toto2:sft_shared,toto2 (Shared Tuned),toto2,error_lv3,3.6257163756104016,96.3466163340807,114.50601151566569,51.98699363425926
