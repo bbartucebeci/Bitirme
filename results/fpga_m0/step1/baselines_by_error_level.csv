@@ -1,0 +1,5 @@
+error_level,last_value,context_median,rolling_median_classic
+clean,6.03,5.519,6.264
+error_lv1,7.015,5.523,6.334
+error_lv2,8.467,5.56,6.375
+error_lv3,11.676,5.654,6.502
