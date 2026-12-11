@@ -11,8 +11,9 @@ The full plan is `PULSAR_M0_MLP_plan.md` (kept outside the repo).
 | 1 Data pipeline, baselines | done | scorer reproduces published numbers exactly; best trivial baseline 5.56 % |
 | 2 FP32 students | done | MLP 3.79 %, patch-MLP 3.83 %, linear 5.11 % (test); MLP chosen for hardware |
 | 3 INT8 QAT | done | all 4 variants within 0.5 % of FP32; po2 / 8-bit input chosen |
-| 4 HLS kernel | done | bit-exact C-sim (1,000 windows) and co-sim; 2.10 us at 448 MAC/cycle; parallelism to be chosen |
-| 5-6 | not started | |
+| 4 HLS kernel | done | bit-exact C-sim (1,000 windows) and co-sim; 2.10 us at 448 MAC/cycle; p448 chosen |
+| 5 Vivado + board | bitstream done, board run pending | timing met at 250 MHz; PYNQ script passes against a software model of the PL |
+| 6 Write-up | not started | |
 
 ## Step 0: survey
 
@@ -261,6 +262,65 @@ peak. That is worth doing for the real student, not for M0.
 
 | Option | Latency | Fabric used | Trade-off |
 |---|---|---|---|
-| **p448 (recommended)** | 2.10 us | 17 % DSP, 35 % LUT, 88 % BRAM | Meets 3 us and 350k/s with margin; leaves room for DMA and interconnect |
+| **p448 (chosen 12 Dec 2026)** | 2.10 us | 17 % DSP, 35 % LUT, 88 % BRAM | Meets 3 us and 350k/s with margin; leaves room for DMA and interconnect |
 | p1792 | 0.83 us | 71 % DSP, 97 % LUT | 2.5x faster, but very likely to fail place and route; nothing left for the rest of the design |
 | p64 | 6.72 us | 4 % DSP, 15 % LUT | Smallest, safest first bitstream, but misses the 3 us target |
+
+### Update (12 Dec 2026): batched kernel
+
+`mlp_top` now takes `n_windows` over AXI-Lite (offset 0x10) and processes that many windows back to back.
+TLAST is set only on the last output beat of the last window. Without this, the DMA's receive
+transfer would end after every window, and the board could only run one window per Python call.
+
+| Check | Result |
+|---|---|
+| C-sim: 1,000 single-window calls + one batched call over all 1,000 | 64,000 / 64,000 outputs bit-exact, TLAST only at the end: **PASS** |
+| Co-sim (p448): 20 single + one batch of 20 | bit-exact: **PASS**; single window 527 cycles (2.11 us), batch 10,252 cycles for 20 windows = **2.05 us / window, 488k windows/s** |
+
+## Step 5: Vivado block design and bitstream (board run pending)
+
+```
+fpga_m0\hls\run.bat p448 csynth export                       # HLS IP
+set M0_BUILD_DIR=C:\m0b                                      # short path: deep paths break Zynq IP generation on Windows
+vivado -mode batch -source fpga_m0\vivado\build_m0.tcl       # ~22 min
+python -m fpga_m0.board.make_bundle --vivado-build C:\m0b    # -> fpga_m0/board/bundle/
+```
+
+The block design (`fpga_m0/vivado/build_m0.tcl`):
+- **Control:** the PS (KV260 SOM preset) reaches the AXI DMA, the `mlp_top` control registers and an
+  AXI Timer over HPM0_FPD through one SmartConnect.
+- **Data:** the DMA has 128-bit MM2S/S2MM channels to the kernel streams and goes to DDR through
+  S_AXI_HP0_FPD (second SmartConnect).
+- **Latency counter:** the kernel's ap_done interrupt drives the timer's capture input, giving the
+  latency counter in PL cycles. This replaces the AXI-Lite cycle counter deferred from Step 4.
+- One clock, `pl_clk0` = 250 MHz.
+
+| Check | Result | Criterion |
+|---|---|---|
+| Timing at 250 MHz (place and route) | WNS **+0.057 ns**, WHS +0.012 ns, 0 failing endpoints | met: **PASS** |
+| Fits the XCK26 | LUT 15,255 (13 %), FF 15,753 (7 %), DSP 448 (36 %), BRAM tiles 142 / 144 (**99 %**), URAM 0 | **PASS**, but BRAM is full |
+| Bitstream + hardware handoff | `results/fpga_m0/step5/m0.bit`, `m0.hwh` | **PASS** |
+| Board script vs. software model of the PL (`--mock`) | ARM preprocessing reproduces the golden uint8 inputs; batch bit-exact; rel-MAE 4.2208 % = expected | **PASS** (not a hardware result) |
+| On-board run | needs the KV260 | pending |
+
+Notes:
+- The kernel itself uses 9,900 LUT, 448 DSP and 266 BRAM18 (`results/fpga_m0/step5/utilization_hier.rpt`).
+  Vivado maps every int8 x uint8 multiply to its own DSP, so it uses 448 rather than the 224 that HLS estimated.
+- BRAM is the limit: almost all of it holds the weight ROMs, cut into 32 x 8 = 256 banks so 256 weights
+  can be read per cycle. 76k weights fit; a larger student needs URAM, fewer banks, or weights in DDR.
+- The 4.22 % is a plain mean over the 1,000 sampled golden windows, so it is not comparable to the
+  hierarchical 3.78 %. The board must reproduce it exactly, because the outputs are bit-exact.
+- Estimated on-chip power: 3.96 W in total, most of it the PS.
+
+### Running on the KV260 (when available)
+
+1. Flash the Kria Ubuntu 22.04 image to a microSD card, connect Ethernet to a router, log in over the USB
+   serial console (115200 baud), then install Kria-PYNQ:
+   `git clone https://github.com/Xilinx/Kria-PYNQ && cd Kria-PYNQ && sudo bash install.sh -b KV260`.
+2. Copy `fpga_m0/board/bundle/` to the board (scp or Jupyter upload) and run `sudo -E python3 run_m0.py`.
+   It prints `M0 BOARD CHECK: PASS/FAIL` and writes `board_results.json` with:
+   - bit-exactness
+   - wall-clock throughput of one 1,000-window batch
+   - per-window latency from the timer (cycles from the ap_start write to ap_done, so it includes one
+     AXI-Lite write; expected ~530 cycles = ~2.1 us)
+   - rel-MAE

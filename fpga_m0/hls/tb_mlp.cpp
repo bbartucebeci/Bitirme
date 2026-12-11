@@ -1,4 +1,6 @@
 // Testbench: streams golden input windows through mlp_top and compares every int32 output bit-exactly.
+// Pass 1 calls the kernel once per window (n_windows = 1); pass 2 sends all windows in one call
+// (n_windows = n) and checks that TLAST appears only on the very last output beat.
 // Usage: tb <data_dir> [num_windows]   (data from fpga_m0/hls/export_tb_data.py)
 #include <cstdint>
 #include <cstdio>
@@ -33,8 +35,7 @@ int main(int argc, char** argv) {
 
     long mismatches = 0;
     int bad_windows = 0;
-    for (int w = 0; w < n; w++) {
-        hls::stream<m0_pkt> in("in"), out("out");
+    auto push_window = [&](hls::stream<m0_pkt>& in, int w) {
         for (int b = 0; b < M0_IN_BEATS; b++) {
             m0_pkt pkt;
             for (int k = 0; k < M0_IN_PER_BEAT; k++) {
@@ -45,13 +46,16 @@ int main(int argc, char** argv) {
             pkt.last = (b == M0_IN_BEATS - 1);
             in.write(pkt);
         }
-        mlp_top(in, out);
+    };
+    // Returns false on a framing error (TLAST in the wrong place).
+    auto check_window = [&](hls::stream<m0_pkt>& out, int w, bool last_expected) -> bool {
         int window_bad = 0;
         for (int b = 0; b < M0_OUT_BEATS; b++) {
             m0_pkt pkt = out.read();
-            if (pkt.last != (b == M0_OUT_BEATS - 1)) {
-                std::printf("FAIL: TLAST wrong in window %d beat %d\n", w, b);
-                return 1;
+            bool want_last = last_expected && (b == M0_OUT_BEATS - 1);
+            if (bool(pkt.last) != want_last) {
+                std::printf("FAIL: TLAST=%d in window %d beat %d, expected %d\n", int(pkt.last), w, b, int(want_last));
+                return false;
             }
             for (int k = 0; k < M0_OUT_PER_BEAT; k++) {
                 int idx = b * M0_OUT_PER_BEAT + k;
@@ -65,12 +69,32 @@ int main(int argc, char** argv) {
             }
         }
         bad_windows += window_bad;
+        return true;
+    };
+
+    for (int w = 0; w < n; w++) {  // pass 1: one window per call
+        hls::stream<m0_pkt> in("in"), out("out");
+        push_window(in, w);
+        mlp_top(in, out, 1);
+        if (!check_window(out, w, true)) return 1;
         if (!out.empty()) {
             std::printf("FAIL: extra output beats in window %d\n", w);
             return 1;
         }
     }
-    std::printf("RESULT windows=%d outputs=%d mismatched_outputs=%ld mismatched_windows=%d -> %s\n", n, n * M0_OUT,
+    {  // pass 2: all windows in one call
+        hls::stream<m0_pkt> in("in_batch"), out("out_batch");
+        for (int w = 0; w < n; w++) push_window(in, w);
+        mlp_top(in, out, n);
+        for (int w = 0; w < n; w++) {
+            if (!check_window(out, w, w == n - 1)) return 1;
+        }
+        if (!out.empty() || !in.empty()) {
+            std::printf("FAIL: leftover beats after batched call\n");
+            return 1;
+        }
+    }
+    std::printf("RESULT windows=%d (single calls + one batched call) outputs=%d mismatched_outputs=%ld mismatched_windows=%d -> %s\n", n, 2 * n * M0_OUT,
                 mismatches, bad_windows, mismatches == 0 ? "BIT-EXACT PASS" : "FAIL");
     return mismatches == 0 ? 0 : 1;
 }

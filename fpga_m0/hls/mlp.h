@@ -11,7 +11,7 @@
 #define M0_OUT 32
 
 // AXI4-Stream beats: 128-bit in (16 input bytes per beat, 32 beats per window),
-// 128-bit out (4 int32 outputs per beat, 8 beats per window, TLAST on the last).
+// 128-bit out (4 int32 outputs per beat, 8 beats per window, TLAST on the last beat of the last window).
 #define M0_BEAT_BITS 128
 #define M0_IN_PER_BEAT (M0_BEAT_BITS / 8)
 #define M0_OUT_PER_BEAT (M0_BEAT_BITS / 32)
@@ -41,4 +41,4 @@
 
 typedef ap_axiu<M0_BEAT_BITS, 0, 0, 0> m0_pkt;
 
-void mlp_top(hls::stream<m0_pkt>& in, hls::stream<m0_pkt>& out);
+void mlp_top(hls::stream<m0_pkt>& in, hls::stream<m0_pkt>& out, ap_uint<32> n_windows);

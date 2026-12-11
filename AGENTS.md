@@ -75,6 +75,15 @@ Unified zero-shot, fine-tuning, and cross-paradigm comparison suite (`SEED = 42`
 - `tests/test_foundation_models.py`: Consolidated mocked unit test suite verifying `balance()`, `max_epochs=10` & `patience=2` early stopping across PyTorch/Chronos-2, all 4 families (`zero_shot -> train -> evaluate`), PyTorch gradient updates, and `compare_all.py`. Run via `python foundation_models/tests/test_foundation_models.py`.
 - **External dependency**: `foundation_models/common/dataset.py` and `foundation_models/compare_all.py` import helpers from `classic_methods.common`. Keep `discover_datasets`, `extract_emitter_mask`, and `PARAM_SPECS` signatures intact.
 
+### `fpga_m0/` (branch `fpga-m0`)
+M0 FPGA prototype: a small PRI student trained on ground truth and deployed on the KV260 (`SEED = 42`; status and results in `fpga_m0/README.md`).
+- `data.py`: L512/H32 boundary windows from `foundation_models.common.dataset.load_split`, cached to `fpga_m0/cache/` (`python -m fpga_m0.data`). `scoring.py`: hierarchical PRI rel-MAE identical to the published aggregation. `baselines.py`: trivial baselines + Step 1 checks.
+- `models.py`: ratio-to-median input (`median_ratio`, clip [0, 4], centred `(x - 1) * 4`), `Linear`, `MLP` (512-128-64-32, chosen), `PatchMLP`. `train.py`: FP32 training (masked L1, radar-balanced) -> `results/fpga_m0/step2/`.
+- `qat.py`: Brevitas INT8 QAT (`po2`/`float` scales, 8/16-bit input), integer-only reference `int_forward`, golden vectors + C header -> `results/fpga_m0/step3/<variant>/export/` (`po2_in8` chosen).
+- `hls/`: Vitis HLS 2024.2 kernel `mlp_top` (AXI4-Stream in/out, AXI-Lite `n_windows`), testbench, `run.bat <p64|p448|p1792> csim csynth cosim export`, `export_tb_data.py`. Reports in `results/fpga_m0/step4/` (`p448` chosen).
+- `vivado/build_m0.tcl`: KV260 block design (PS + AXI DMA + `mlp_top` + AXI Timer latency counter) and bitstream -> `fpga_m0/vivado/build/` (gitignored); reports in `results/fpga_m0/step5/`.
+- `board/`: `run_m0.py` (PYNQ script: ARM preprocessing, batched bit-exact run, latency, rel-MAE), `mock_pl.py` (software PL for `--mock` on the PC), `make_bundle.py` (copies bitstream + golden data to `board/bundle/`).
+
 ### `models/`
 - `old_models/lora_sft/`: Archived legacy LoRA adapters (`chronos2/` gitignored, `timesfm/`). *(Active SFT checkpoints save under `models/<family>/`: compact LoRA adapters for `chronos2`/`timesfm` are committed to GitHub and backed up to `C:\Users\User\Desktop\MÖ\<family>_sft_weights\`; large full-FT `.pt` weights for `t0_gamma`/`toto2` are archived locally under `C:\Users\User\Desktop\MÖ\<family>_sft_weights\` while metadata and `loss_curve.png` remain tracked in `models/<family>/`.)*
 

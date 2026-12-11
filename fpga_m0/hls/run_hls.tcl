@@ -1,7 +1,7 @@
 # Vitis HLS 2024.2 flow for the M0 MLP kernel.
 #   set M0_CFG=p448 & set M0_STEPS=csim csynth cosim & vitis_hls -f run_hls.tcl
 #   M0_CFG:   p64 | p448 | p1792   (multiply-adds per clock cycle, summed over the three layers)
-#   M0_STEPS: any of csim csynth cosim
+#   M0_STEPS: any of csim csynth cosim export
 # Builds into fpga_m0/hls/build/<config>/ (gitignored).
 
 set here [file dirname [file normalize [info script]]]
@@ -32,4 +32,5 @@ create_clock -period 4 -name default   ;# 250 MHz
 if {"csim" in $steps}   { csim_design -argv "$here/data 1000" }
 if {"csynth" in $steps} { csynth_design }
 if {"cosim" in $steps}  { cosim_design -argv "$here/data 20" -trace_level none }
+if {"export" in $steps} { export_design -format ip_catalog -rtl verilog -vendor bilkent.edu.tr -library pulsar -version 1.0 }
 exit

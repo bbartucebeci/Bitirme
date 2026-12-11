@@ -2,6 +2,8 @@
 //   acc = B[o] + sum_i W[o][i] * x[i]                         (int32)
 //   a   = min(255, round_half_even(max(acc, 0) / 2^SHIFT[o]))  (uint8, hidden layers)
 //   y   = acc                                                 (int32, output layer)
+// One call processes n_windows back-to-back windows; TLAST is set only on the last output beat of the last
+// window, so one DMA receive transfer can collect a whole batch.
 #include "mlp.h"
 
 #include "mlp_weights.h"
@@ -58,9 +60,10 @@ blocks:
     }
 }
 
-void mlp_top(hls::stream<m0_pkt>& in, hls::stream<m0_pkt>& out) {
+void mlp_top(hls::stream<m0_pkt>& in, hls::stream<m0_pkt>& out, ap_uint<32> n_windows) {
 #pragma HLS INTERFACE mode = axis port = in
 #pragma HLS INTERFACE mode = axis port = out
+#pragma HLS INTERFACE mode = s_axilite port = n_windows
 #pragma HLS INTERFACE mode = s_axilite port = return
 
 #pragma HLS ARRAY_PARTITION variable = W1 type = cyclic factor = L1_PO dim = 1
@@ -84,6 +87,9 @@ void mlp_top(hls::stream<m0_pkt>& in, hls::stream<m0_pkt>& out) {
 #pragma HLS ARRAY_PARTITION variable = a2 type = cyclic factor = L3_PI
 #pragma HLS ARRAY_PARTITION variable = y type = cyclic factor = M0_OUT_PER_BEAT
 
+windows:
+    for (ap_uint<32> w = 0; w < n_windows; w++) {
+#pragma HLS LOOP_TRIPCOUNT min = 1 max = 1 avg = 1
 read_input:
     for (int b = 0; b < M0_IN_BEATS; b++) {
 #pragma HLS PIPELINE II = 1
@@ -108,7 +114,8 @@ write_output:
         }
         pkt.keep = -1;
         pkt.strb = -1;
-        pkt.last = (b == M0_OUT_BEATS - 1);
+        pkt.last = (b == M0_OUT_BEATS - 1) && (w == n_windows - 1);
         out.write(pkt);
     }
+}
 }
