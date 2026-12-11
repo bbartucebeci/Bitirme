@@ -41,7 +41,7 @@ pass `--classic-root ../1024_seq_new/results/classical_methods` to the baseline 
 |---|---|---|
 | Python venv | 3.12 (Anaconda base), `../venv-m0` outside the repo | Python 3.13 has no numpy < 2 wheels |
 | numpy / pandas | 1.26.4 / 2.3.3 | |
-| PyTorch (CUDA), Brevitas, ONNX Runtime | installing into the venv | system Anaconda torch is 2.7.0 CPU-only |
+| PyTorch / Brevitas / ONNX Runtime | 2.11.0+cu128 (CUDA works) / 0.13.4 / 1.32.0 | system Anaconda torch is 2.7.0 CPU-only; use the venv |
 | GPU | RTX 3050 Laptop 6 GB, driver 610.91 | the plan's RTX 5060 desktop is a different machine |
 | Vivado / Vitis HLS | **2024.2** (also 2023.2) | 2024.2 has Zynq UltraScale+ parts and KV260/K26 board files; 2023.2 lacks the parts |
 
