@@ -1,0 +1,16 @@
+radar_type,rel_mae_pri
+active_missile_seeker,2.43
+airborne_fire_control,2.7827
+early_warning,4.0272
+gun_fire_control,2.5594
+height_finder,2.8011
+iff_interrogator,0.2356
+markov_agile,10.0323
+missile_illuminator,0.7459
+multifunction_phased_array,3.8304
+shorad_search,5.5435
+sinusoidal,8.3288
+target_tracking,2.6909
+three_d_air_surveillance,5.508
+track_while_scan,2.5366
+triangular_sliding,2.6035

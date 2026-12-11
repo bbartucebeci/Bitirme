@@ -9,8 +9,9 @@ The full plan is `PULSAR_M0_MLP_plan.md` (kept outside the repo).
 |---|---|---|
 | 0 Repo survey, environment | done | see below |
 | 1 Data pipeline, baselines | done | scorer reproduces published numbers exactly; best trivial baseline 5.56 % |
-| 2 FP32 students | done | MLP 3.79 %, patch-MLP 3.83 %, linear 5.11 % (test); hardware candidate to be chosen |
-| 3-6 | not started | |
+| 2 FP32 students | done | MLP 3.79 %, patch-MLP 3.83 %, linear 5.11 % (test); MLP chosen for hardware |
+| 3 INT8 QAT | done | all 4 variants within 0.5 % of FP32; quantization scheme to be chosen |
+| 4-6 | not started | |
 
 ## Step 0: survey
 
@@ -163,6 +164,52 @@ Observations:
 
 | Option | Test | MACs | HLS structure | Trade-off |
 |---|---|---|---|---|
-| **MLP (recommended)** | 3.79 % | 75,776 | three plain dense layers | Most accurate (the plan's default rule); the simplest structure to prove the chain with |
+| **MLP (chosen 11 Dec 2026)** | 3.79 % | 75,776 | three plain dense layers | Most accurate (the plan's default rule); the simplest structure to prove the chain with |
 | Patch-MLP | 3.83 % | 40,960 | one small layer applied 32 times, then two dense layers | Same accuracy within 0.04 points, half the MACs, better at lv3; slightly more HLS code |
 | Linear | 5.11 % | 16,384 | one dense layer | Trivial hardware, but barely beats the median baseline |
+
+## Step 3: INT8 quantization-aware training (Brevitas)
+
+```
+python -m fpga_m0.qat --variants po2_in16 po2_in8 float_in16 float_in8    # ~11 min on the RTX 3050
+```
+
+Fine-tuned from the Step 2 MLP (lr 1e-4, cosine, up to 40 epochs, val selection). The input
+normalization `(x - 1) * 4` is folded into layer 1. Weights are int8 per output channel; activations
+are uint8 per tensor; biases are int32. The output is the raw int32 of the last layer (the ARM multiplies
+by a per-channel scale and the window median). `fpga_m0/qat.py::int_forward` is the integer-only
+reference: it does exactly what the HLS kernel will do, using round-half-to-even like Brevitas.
+
+Variants: requantization by **shift only** (`po2`: every scale is a power of two) or by a **16-bit
+multiplier + shift** (`float`: free scales); input **8-bit** (step 1/64) or **16-bit** (step 2^-14).
+
+| Variant | Test INT | / FP32 (3.79 %) | clean | lv3 | Layer-1 accumulator | Matches Brevitas |
+|---|---|---|---|---|---|---|
+| po2, 8-bit input | 3.782 % | 0.998 | 2.93 | 4.77 | 18 bits | exact (0 mismatched codes) |
+| po2, 16-bit input | 3.774 % | 0.995 | 2.89 | 4.78 | 26 bits | exact |
+| float, 8-bit input | 3.777 % | 0.996 | 2.92 | 4.78 | 18 bits | 0.015 % of codes off by 1 |
+| float, 16-bit input | 3.771 % | 0.995 | 2.89 | 4.78 | 26 bits | 0.07 % of codes off by 1 |
+
+| Check | Result | Criterion |
+|---|---|---|
+| INT8 rel-MAE <= 1.05 x FP32 | all variants 0.995-0.998 x (best 3.771 %) | <= 3.98 %: **PASS** (all four) |
+| Integer reference matches Brevitas | po2: exact on 2,000 test windows; float: 0.015-0.07 % of activation codes differ by 1 | **PASS** for po2, not exact for float |
+
+The QAT models are marginally *better* than FP32 because the fine-tune is extra training at a low
+learning rate. All four variants are within 0.011 points of each other, which is noise at this level.
+
+My earlier concern was wrong: 8-bit inputs cost only 0.008 points against 16-bit, because the
+model's own error (about 3.8 %) is far larger than the input step. The 16-bit first layer is not needed.
+
+Golden vectors per variant (`results/fpga_m0/step3/<variant>/export/`): 1,000 seeded test windows.
+`golden_x_int` holds the inputs, `golden_a1`, `golden_a2` the hidden activations, `golden_y_int` the
+int32 outputs, plus `golden_median_us` for denormalization. `mlp_weights.h` is the C header (W/B
+per layer, MULT/SHIFT per channel); `quant_params.json` holds all scales.
+
+### Decision: quantization scheme for hardware [DECIDE]
+
+| Option | Accuracy | Hardware | Verification |
+|---|---|---|---|
+| **po2, 8-bit input (recommended)** | 3.782 % | int8 x uint8 multiplies everywhere (2 per DSP possible), 18-bit layer-1 accumulator, requant = one rounding right-shift | bit-exact vs. Brevitas |
+| po2, 16-bit input | 3.774 % | 16 x 8-bit multiplies in layer 1, 26-bit accumulator, shifts | bit-exact |
+| float, 8-bit input | 3.777 % | as option 1 plus a 16-bit multiply per channel at each requant | golden = integer reference (Brevitas differs by 1 LSB on 0.015 % of codes) |

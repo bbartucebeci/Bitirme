@@ -1,0 +1,5 @@
+variant,best_epoch,train_seconds,val_int_rel_mae_pri,test_int_rel_mae_pri,fp32_test_rel_mae_pri,ratio_to_fp32,test_clean,test_error_lv1,test_error_lv2,test_error_lv3,requant_shift_range,golden_windows,golden_rel_mae_pri,layer1_max_abs_acc_bits,bias_max_abs_bits,chk_input_codes_equal,chk_a1_code_mismatch_frac,chk_a2_code_mismatch_frac,chk_output_max_abs_diff_ratio
+po2_in16,31,216.6,3.7864,3.7741,3.7915,0.9954,2.8906,3.3995,4.0222,4.7842,"[6, 17]",1000,4.205434157718069,26,28,True,0.0,0.0,0.0
+po2_in8,1,63.6,3.7943,3.7824,3.7915,0.9976,2.9305,3.4073,4.0198,4.772,"[6, 9]",1000,4.220759474723185,18,21,True,0.0,0.0,0.0
+float_in16,40,202.7,3.7858,3.7707,3.7915,0.9945,2.885,3.3966,4.0195,4.7817,"[20, 31]",1000,4.198457143306732,26,29,True,0.00072265625,0.000765625,0.004841779881251229
+float_in8,16,132.9,3.7906,3.7771,3.7915,0.9962,2.9157,3.3986,4.0171,4.7769,"[20, 23]",1000,4.207913032751412,18,21,True,0.00015234375,8.59375e-05,0.0012883137660385513
