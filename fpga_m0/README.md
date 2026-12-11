@@ -9,7 +9,7 @@ The full plan is `PULSAR_M0_MLP_plan.md` (kept outside the repo).
 |---|---|---|
 | 0 Repo survey, environment | done | see below |
 | 1 Data pipeline, baselines | done | scorer reproduces published numbers exactly; best trivial baseline 5.56 % |
-| 2 FP32 students | next | waiting on the normalization decision |
+| 2 FP32 students | done | MLP 3.79 %, patch-MLP 3.83 %, linear 5.11 % (test); hardware candidate to be chosen |
 | 3-6 | not started | |
 
 ## Step 0: survey
@@ -95,3 +95,74 @@ replaced by a running robust estimate; that is the GRU's problem, not M0's.
 **Precision note for Step 3.** Targets need about 0.2-2 % accuracy, but INT8 over the input range
 0-4 has a 1.6 % step. Proposal: 16-bit input to the first layer (a DSP48E2 multiplies 27 x 18 bits
 natively, so it costs no extra DSPs, only the 2-per-DSP INT8 packing), INT8 everywhere else.
+
+**Decision (11 Dec 2026): option B, ratio to median.** Implemented in `fpga_m0/models.py::median_ratio`
+(clip to [0, 4]). The models see `(x - 1) * 4`: without centring, the plain MLP collapsed to "repeat
+the median" (flat loss from epoch 2, 29/128 dead first-layer units). The shift and scale fold exactly
+into the first layer's weights and bias, so they cost nothing in hardware.
+
+## Step 2: FP32 students on ground truth (alpha = 1)
+
+```
+python -m fpga_m0.train --epochs 300 --patience 30     # ~3 min on the RTX 3050
+```
+
+Setup: emitter-masked L1 on the 32 future PRIs in ratio space, radar-type-balanced weights, AdamW
+(lr 1e-3, wd 1e-4), batch 256, 5 % warm-up + cosine, seed 42. Best epoch and early stopping use
+**validation** rel-MAE only; test was scored once per model. Curves: `results/fpga_m0/step2/<model>/curves.png`.
+
+| Model | Params | MACs / prediction | Best epoch | Val | **Test** | clean | lv1 | lv2 | lv3 |
+|---|---|---|---|---|---|---|---|---|---|
+| Linear 512 -> 32 | 16,416 | 16,384 | 1 | 5.17 | **5.11** | 4.42 | 4.84 | 5.27 | 5.90 |
+| MLP 512 -> 128 -> 64 -> 32 | 76,000 | 75,776 | 53 | 3.81 | **3.79** | 2.94 | 3.42 | 4.03 | 4.78 |
+| Patch-MLP (32 x 16 -> 8, 256 -> 128 -> 32) | 37,160 | 40,960 | 39 | 3.86 | **3.83** | 3.39 | 3.56 | 3.87 | 4.50 |
+
+| Check | Result | Criterion |
+|---|---|---|
+| At least one model beats the trivial baseline | MLP 3.79 % vs context median 5.56 % | beat 5.56 %: **PASS** |
+| Within parameter budget | 76,000 max | <= 500k: **PASS** |
+| Within starting MAC budget | 75,776 max | <= ~100k: **PASS** |
+| Beats ETS (bonus) | 3.79 % | 3.36 %: not met |
+
+Test rel-MAE % by radar type:
+
+| Radar type | Linear | MLP | Patch-MLP | ETS | T0-gamma SFT |
+|---|---|---|---|---|---|
+| active_missile_seeker | 5.85 | 2.45 | **2.42** | 4.58 | 0.21 |
+| airborne_fire_control | 5.82 | 2.81 | **2.69** | 6.10 | 0.27 |
+| early_warning | 4.53 | 4.04 | 3.98 | **1.87** | 1.06 |
+| gun_fire_control | 3.08 | 2.56 | 2.46 | **2.39** | 2.40 |
+| height_finder | 3.98 | 2.83 | 3.30 | **0.13** | 0.20 |
+| iff_interrogator | 1.14 | 0.26 | 0.10 | **0.01** | 0.02 |
+| markov_agile | 10.15 | 10.02 | 10.02 | **9.97** | 9.84 |
+| missile_illuminator | 1.38 | 0.74 | **0.63** | 0.72 | 0.17 |
+| multifunction_phased_array | 5.47 | **3.82** | **3.82** | 5.61 | 2.54 |
+| shorad_search | 7.24 | 5.57 | **5.47** | 3.88 | 1.12 |
+| sinusoidal | 9.50 | **8.36** | 9.49 | 2.78 | 0.52 |
+| target_tracking | 4.06 | 2.71 | **2.62** | 3.91 | 1.76 |
+| three_d_air_surveillance | 7.49 | 5.54 | **5.51** | 5.71 | 1.26 |
+| track_while_scan | 3.05 | 2.54 | **2.45** | 2.38 | 2.38 |
+| triangular_sliding | 3.91 | 2.62 | 2.50 | **0.32** | 0.24 |
+
+(ETS and T0-gamma columns copied from `scratch/compare_fm_vs_classic/comparison.md`; bold = best of
+the three students and ETS.)
+
+Observations:
+
+- The students beat ETS on the agile/switching radars (seeker, airborne FC, MFPA, target tracking)
+  but lose badly where a single period dominates (height finder, IFF, triangular sliding, sinusoidal,
+  early warning). There, ETS is near-exact and the MLPs add about 0.1-3 % noise. This is the
+  "hybrid student" risk from the FPGA plan showing up at small scale.
+- The linear model's training loss rises after epoch 1. Re-running it at lr 1e-4 gives 5.09 % test
+  (vs. 5.11 %), so it is limited by capacity, not by the optimizer.
+- Only one window per training sequence is used (63,840 windows). Sliding the window inside each
+  training sequence would give up to 33x more data. This is the cheapest accuracy lever, but it is
+  out of scope for M0.
+
+### Decision: which candidate goes to hardware [DECIDE]
+
+| Option | Test | MACs | HLS structure | Trade-off |
+|---|---|---|---|---|
+| **MLP (recommended)** | 3.79 % | 75,776 | three plain dense layers | Most accurate (the plan's default rule); the simplest structure to prove the chain with |
+| Patch-MLP | 3.83 % | 40,960 | one small layer applied 32 times, then two dense layers | Same accuracy within 0.04 points, half the MACs, better at lv3; slightly more HLS code |
+| Linear | 5.11 % | 16,384 | one dense layer | Trivial hardware, but barely beats the median baseline |
