@@ -10,8 +10,9 @@ The full plan is `PULSAR_M0_MLP_plan.md` (kept outside the repo).
 | 0 Repo survey, environment | done | see below |
 | 1 Data pipeline, baselines | done | scorer reproduces published numbers exactly; best trivial baseline 5.56 % |
 | 2 FP32 students | done | MLP 3.79 %, patch-MLP 3.83 %, linear 5.11 % (test); MLP chosen for hardware |
-| 3 INT8 QAT | done | all 4 variants within 0.5 % of FP32; quantization scheme to be chosen |
-| 4-6 | not started | |
+| 3 INT8 QAT | done | all 4 variants within 0.5 % of FP32; po2 / 8-bit input chosen |
+| 4 HLS kernel | done | bit-exact C-sim (1,000 windows) and co-sim; 2.10 us at 448 MAC/cycle; parallelism to be chosen |
+| 5-6 | not started | |
 
 ## Step 0: survey
 
@@ -210,6 +211,56 @@ per layer, MULT/SHIFT per channel); `quant_params.json` holds all scales.
 
 | Option | Accuracy | Hardware | Verification |
 |---|---|---|---|
-| **po2, 8-bit input (recommended)** | 3.782 % | int8 x uint8 multiplies everywhere (2 per DSP possible), 18-bit layer-1 accumulator, requant = one rounding right-shift | bit-exact vs. Brevitas |
+| **po2, 8-bit input (chosen 12 Dec 2026)** | 3.782 % | int8 x uint8 multiplies everywhere (2 per DSP possible), 18-bit layer-1 accumulator, requant = one rounding right-shift | bit-exact vs. Brevitas |
 | po2, 16-bit input | 3.774 % | 16 x 8-bit multiplies in layer 1, 26-bit accumulator, shifts | bit-exact |
 | float, 8-bit input | 3.777 % | as option 1 plus a 16-bit multiply per channel at each requant | golden = integer reference (Brevitas differs by 1 LSB on 0.015 % of codes) |
+
+## Step 4: Vitis HLS kernel (`fpga_m0/hls/`)
+
+```
+python -m fpga_m0.hls.export_tb_data --variant po2_in8    # golden data + weights header
+cd fpga_m0/hls && run.bat p448 csim csynth cosim          # Vitis HLS 2024.2, part xck26-sfvc784-2LV-c
+```
+
+- `mlp.cpp` contains `mlp_top`: a 128-bit AXI4-Stream input (32 beats = 512 uint8 ratios), a 128-bit
+  AXI4-Stream output (8 beats = 32 int32, TLAST on the last beat), and AXI-Lite control
+  (ap_start/ap_done). The weights are compiled in as ROMs from `mlp_weights.h`. Each layer is
+  output-stationary: per cycle, PO output channels x PI inputs; requantization is a
+  round-half-to-even right shift, then clamp to 255.
+- `tb_mlp.cpp` streams the golden windows and compares every int32 output.
+- Clock target: 4 ns (250 MHz). All three configs close timing in HLS (estimated 2.87-2.89 ns).
+
+| Config (PO x PI per layer) | Peak MAC/cycle | C-sim (1,000 windows) | Latency | Throughput | DSP | LUT | FF | BRAM18 |
+|---|---|---|---|---|---|---|---|---|
+| p64 (16x4, 8x4, 8x2) | 64 | bit-exact | 1,679 cyc = **6.72 us** | 149k/s | 56 (4 %) | 17,991 (15 %) | 7,347 (3 %) | 111 (38 %) |
+| **p448** (32x8, 16x8, 16x4) | 448 | bit-exact | 536 cyc = **2.14 us** (co-sim: 526 cyc = 2.10 us) | 466k/s | 224 (17 %) | 41,935 (35 %) | 16,416 (7 %) | 256 (88 %) |
+| p1792 (64x16, 32x16, 32x8) | 1,792 | bit-exact | 208 cyc = **0.83 us** | 1.2M/s | 896 (71 %) | 114,420 (**97 %**) | 45,499 (19 %) | 0 |
+
+| Check | Result | Criterion |
+|---|---|---|
+| C-sim bit-exact vs integer reference | 32,000 / 32,000 outputs, all three configs | **PASS** |
+| Synthesis report | `results/fpga_m0/step4/csynth_<config>.rpt` | **PASS** |
+| RTL co-simulation (p448, Verilog, xsim) | 20 windows, 640 / 640 outputs bit-exact; 526 cycles | **PASS** |
+| Latency <= 3 us | p448: 2.10 us (co-sim), p1792: 0.83 us; p64 fails at 6.72 us | **PASS** (p448, p1792) |
+| Throughput >= 350k predictions/s | p448: 466k/s (interval 537 cycles, no overlap between windows) | **PASS** |
+| AXI-Lite cycle counter | not in the kernel: HLS C code cannot read the clock. Planned for Step 5 as an AXI Timer in the block design | deferred |
+
+These are HLS estimates; Vivado place and route (Step 5) gives the real timing and LUT numbers. p1792 at
+97 % LUT in HLS is unlikely to route.
+
+MAC ceiling for 3 us (750 cycles at 250 MHz). Fixed costs are 44 cycles (input read 34, output write 10).
+Each output block also pays ~13 cycles of pipeline fill and drain, so p448 achieves 158 effective
+MAC/cycle (35 % of peak). With that structure:
+- p448 fits about **111k MACs** in 3 us.
+- p1792 fits about **350k** (495 effective MAC/cycle), but it is LUT-bound.
+
+Flattening the block loops (so the pipeline never drains between blocks) would raise efficiency toward
+peak. That is worth doing for the real student, not for M0.
+
+### Decision: parallelism for the board [DECIDE]
+
+| Option | Latency | Fabric used | Trade-off |
+|---|---|---|---|
+| **p448 (recommended)** | 2.10 us | 17 % DSP, 35 % LUT, 88 % BRAM | Meets 3 us and 350k/s with margin; leaves room for DMA and interconnect |
+| p1792 | 0.83 us | 71 % DSP, 97 % LUT | 2.5x faster, but very likely to fail place and route; nothing left for the rest of the design |
+| p64 | 6.72 us | 4 % DSP, 15 % LUT | Smallest, safest first bitstream, but misses the 3 us target |
