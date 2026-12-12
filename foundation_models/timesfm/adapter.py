@@ -75,7 +75,22 @@ class TimesFMLoRAEngine:
         std_val = norm_context.std(dim=-1, keepdim=True)
         is_flat = std_val < 1e-4
         ctx = torch.where(is_flat, norm_context + torch.randn_like(norm_context) * 1e-4, norm_context)
-        out_logits = self.base_model.decode.__wrapped__(self.peft_model, ctx, horizon=horizon)
+        try:
+            from timesfm3.torch import cpm_revin_refine as _crr
+        except ImportError:
+            _crr = None
+        if _crr is None:
+            out_logits = self.base_model.decode.__wrapped__(self.peft_model, ctx, horizon=horizon)
+            return out_logits[:, :, :horizon, 4]
+        orig_refine = _crr.cpm_iterative_revin_refine
+        def _detached_refine(raw_logits, *args, **kwargs):
+            with torch.no_grad():
+                return orig_refine(raw_logits.detach(), *args, **kwargs)
+        _crr.cpm_iterative_revin_refine = _detached_refine
+        try:
+            out_logits = self.base_model.decode.__wrapped__(self.peft_model, ctx, horizon=horizon)
+        finally:
+            _crr.cpm_iterative_revin_refine = orig_refine
         return out_logits[:, :, :horizon, 4]
 
     def save_lora_checkpoint(self, save_dir: Path) -> None:
