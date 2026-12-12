@@ -1,0 +1,16 @@
+model_id,model_label,paradigm,benchmark,mean_rel_mae_pct,mean_mae,mean_rmse,mean_hit_rate_pct
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,active_missile_seeker,0.3889541405298216,0.22136907199242456,0.3910087146335801,99.5791015625
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,airborne_fire_control,0.6564708014142788,6.647871105074882,10.982751608018297,94.705078125
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,early_warning,1.1304941497044019,65.31657743036746,82.82305808257588,59.500325520833336
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,gun_fire_control,2.399379504416048,4.854112934482595,6.051762037772287,81.931640625
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,height_finder,0.3484130710088563,10.760470453103384,18.187725268598445,79.7294921875
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,iff_interrogator,0.022228394061883698,1.3097609567642212,1.421895327668329,99.130859375
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,markov_agile,9.941712815922441,512.4125581159857,588.5819616843594,1.7625868055555554
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,missile_illuminator,0.1446770558124022,0.0083513586192081,0.00863622441678364,100.0
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,multifunction_phased_array,2.687765265145642,28.24419895847949,36.52727588518057,58.425455729166664
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,shorad_search,1.3305041832819637,3.953779092691838,5.4407269881116616,91.857421875
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,sinusoidal,0.950363542094982,50.053274887551865,59.66713818741134,32.71137152777778
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,target_tracking,1.8816380645635882,10.958159656888908,14.128016255219586,75.17632378472223
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,three_d_air_surveillance,1.5030193368336637,31.761368305087093,43.00120356078104,65.115234375
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,track_while_scan,2.3806977306830297,17.73939974670609,21.947661603102993,61.232747395833336
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,triangular_sliding,0.44940417961053936,22.759256821506554,27.89786343935463,48.89019097222222

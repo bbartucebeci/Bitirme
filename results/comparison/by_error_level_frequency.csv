@@ -1,0 +1,5 @@
+model_id,model_label,paradigm,error_level,mean_rel_mae_pct,mean_mae,mean_rmse,mean_hit_rate_pct
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,clean,,81.07113969823718,93.22248461975377,56.178385416666664
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,error_lv1,,81.53840966075218,93.66987585829668,54.264395254629626
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,error_lv2,,81.66860930444686,93.82493243722065,52.26838831018518
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,error_lv3,,82.33184906861406,94.56063298668188,45.39382233796296

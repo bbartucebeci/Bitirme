@@ -1,0 +1,16 @@
+model_id,model_label,paradigm,benchmark,mean_rel_mae_pct,mean_mae,mean_rmse,mean_hit_rate_pct
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,active_missile_seeker,0.3393701153535884,0.1876866603821205,0.3340938561841191,99.64290364583334
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,airborne_fire_control,0.5802655027632129,5.437097354357442,8.978228630336622,95.74934895833334
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,early_warning,1.0733384619918929,62.25296577473481,79.22637800418946,61.109375
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,gun_fire_control,2.395168045374727,4.847167798019946,6.045263870363103,81.92236328125
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,height_finder,0.30004720289634135,9.319881615837414,16.13526325031396,83.16861979166666
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,iff_interrogator,0.017877797961041986,1.0527575922012329,1.155965823036225,99.65104166666667
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,markov_agile,9.753543645482273,503.2005698739158,581.1044546279643,2.1909722222222223
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,missile_illuminator,0.16563333404336275,0.009114503452243874,0.009383515997933464,100.0
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,multifunction_phased_array,2.6663220459671377,28.084843801784643,36.121595833982084,58.985026041666664
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,shorad_search,1.1851468074482459,3.507614805847406,4.8626431270834285,92.69889322916666
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,sinusoidal,0.7071554028238729,36.84701563699378,44.35234416247863,43.27126736111111
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,target_tracking,1.8328859042720826,10.678652689531445,13.710372743304834,75.33485243055556
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,three_d_air_surveillance,1.4961262306676277,32.014895900984605,43.34041469800441,68.8740234375
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,track_while_scan,2.377139415040124,17.71821759323279,21.927941467293696,61.255859375
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,triangular_sliding,0.37027053540218907,18.769294510980448,23.132962105112775,56.88194444444444

@@ -1,0 +1,16 @@
+model_id,model_label,paradigm,benchmark,mean_rel_mae_pct,mean_mae,mean_rmse,mean_hit_rate_pct
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,active_missile_seeker,,263.77475642522177,302.98745177268984,0.00130208333333333
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,airborne_fire_control,,199.9663352394104,229.91605316162108,0.00260416666666666
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,early_warning,,0.6283161079014341,0.765542996226189,95.57649739583333
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,gun_fire_control,,131.96042780717215,151.53465421691848,47.95556640625
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,height_finder,,0.3610625028610229,0.44446591584865625,98.3798828125
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,iff_interrogator,,0.318715238571167,0.39614749743292726,98.84635416666667
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,markov_agile,,67.59652477628654,77.45611386846336,40.42317708333333
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,missile_illuminator,,0.4889787705739339,0.5842390290663266,95.90690104166666
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,multifunction_phased_array,,139.67138533274334,160.51252540985743,0.00325520833333333
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,shorad_search,,160.10794911702473,184.0485524113973,0.0019531249999999948
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,sinusoidal,,62.62908176140653,71.95921397029629,41.54665798611111
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,target_tracking,,129.94587994151647,149.36336927636242,47.9833984375
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,three_d_air_surveillance,,1.7813050454854966,2.1500236769703527,78.71256510416666
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,track_while_scan,,0.5628685108820597,0.6655310786888003,93.88997395833334
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,triangular_sliding,,64.99394241813157,74.50833785048427,41.16362847222222
