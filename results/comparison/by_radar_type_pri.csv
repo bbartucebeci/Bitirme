@@ -1,0 +1,211 @@
+model_id,model_label,paradigm,benchmark,mean_rel_mae_pct,mean_mae,mean_rmse,mean_hit_rate_pct
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,active_missile_seeker,0.3393701153535884,0.1876866603821205,0.3340938561841191,99.64290364583334
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,airborne_fire_control,0.5802655027632129,5.437097354357442,8.978228630336622,95.74934895833334
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,early_warning,1.0733384619918929,62.25296577473481,79.22637800418946,61.109375
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,gun_fire_control,2.395168045374727,4.847167798019946,6.045263870363103,81.92236328125
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,height_finder,0.30004720289634135,9.319881615837414,16.13526325031396,83.16861979166666
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,iff_interrogator,0.017877797961041986,1.0527575922012329,1.155965823036225,99.65104166666667
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,markov_agile,9.753543645482273,503.2005698739158,581.1044546279643,2.1909722222222223
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,missile_illuminator,0.16563333404336275,0.009114503452243874,0.009383515997933464,100.0
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,multifunction_phased_array,2.6663220459671377,28.084843801784643,36.121595833982084,58.985026041666664
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,shorad_search,1.1851468074482459,3.507614805847406,4.8626431270834285,92.69889322916666
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,sinusoidal,0.7071554028238729,36.84701563699378,44.35234416247863,43.27126736111111
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,target_tracking,1.8328859042720826,10.678652689531445,13.710372743304834,75.33485243055556
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,three_d_air_surveillance,1.4961262306676277,32.014895900984605,43.34041469800441,68.8740234375
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,track_while_scan,2.377139415040124,17.71821759323279,21.927941467293696,61.255859375
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,triangular_sliding,0.37027053540218907,18.769294510980448,23.132962105112775,56.88194444444444
+chronos2:zero_shot,chronos2 (Zero-Shot),chronos2,active_missile_seeker,1.8154560367180412,1.153751677023247,1.5726335403616516,96.49348958333334
+chronos2:zero_shot,chronos2 (Zero-Shot),chronos2,airborne_fire_control,4.291733240436085,43.90729497616489,56.844769965687306,56.955729166666664
+chronos2:zero_shot,chronos2 (Zero-Shot),chronos2,early_warning,2.224254603115297,128.73592014968398,155.11692824519076,52.12841796875
+chronos2:zero_shot,chronos2 (Zero-Shot),chronos2,gun_fire_control,2.429688779530783,4.91302258066833,6.156116926848529,81.84342447916666
+chronos2:zero_shot,chronos2 (Zero-Shot),chronos2,height_finder,1.2840672085069194,39.0415978427728,55.914326268239634,68.9052734375
+chronos2:zero_shot,chronos2 (Zero-Shot),chronos2,iff_interrogator,0.06938270081258802,4.0920707543691,5.818632704036331,91.43880208333333
+chronos2:zero_shot,chronos2 (Zero-Shot),chronos2,markov_agile,10.005767218948037,515.529737383061,581.2372253122595,1.5501302083333335
+chronos2:zero_shot,chronos2 (Zero-Shot),chronos2,missile_illuminator,0.6369588472962902,0.037028587902896065,0.04055163565979451,100.0
+chronos2:zero_shot,chronos2 (Zero-Shot),chronos2,multifunction_phased_array,4.638132355335374,47.91749355993544,60.29057583980263,38.814453125
+chronos2:zero_shot,chronos2 (Zero-Shot),chronos2,shorad_search,4.367678017054605,12.997606210969389,16.28066813765637,68.26302083333334
+chronos2:zero_shot,chronos2 (Zero-Shot),chronos2,sinusoidal,3.4958240066134882,184.48953824530045,215.793669418734,22.06488715277778
+chronos2:zero_shot,chronos2 (Zero-Shot),chronos2,target_tracking,3.1308847114042777,17.931501290185583,22.602665124850546,64.17426215277779
+chronos2:zero_shot,chronos2 (Zero-Shot),chronos2,three_d_air_surveillance,4.729201268621322,100.26325936039288,124.39003192319224,34.07161458333333
+chronos2:zero_shot,chronos2 (Zero-Shot),chronos2,track_while_scan,2.4197013970361856,18.0545043322444,22.42371554462268,61.11751302083333
+chronos2:zero_shot,chronos2 (Zero-Shot),chronos2,triangular_sliding,1.8133127496937227,92.51230701880323,107.3319099586457,30.865017361111114
+classic:arima,"ARIMA (Box-Jenkins, AIC)",classic,active_missile_seeker,4.6149325,2.5249075000000003,2.9794225,91.2085
+classic:arima,"ARIMA (Box-Jenkins, AIC)",classic,airborne_fire_control,6.313285,64.37471500000001,78.22855,38.802
+classic:arima,"ARIMA (Box-Jenkins, AIC)",classic,early_warning,1.9319675,111.09807874999998,135.9743325,74.507625
+classic:arima,"ARIMA (Box-Jenkins, AIC)",classic,gun_fire_control,2.3980887500000003,4.8520525,6.0771075,81.9225
+classic:arima,"ARIMA (Box-Jenkins, AIC)",classic,height_finder,0.14379999999999998,4.6161575,11.29422,97.60925
+classic:arima,"ARIMA (Box-Jenkins, AIC)",classic,iff_interrogator,0.015790000000000002,0.9361349999999999,1.6945450000000002,97.06
+classic:arima,"ARIMA (Box-Jenkins, AIC)",classic,markov_agile,9.917205,511.59825666666666,572.8471900000001,1.3388333333333333
+classic:arima,"ARIMA (Box-Jenkins, AIC)",classic,missile_illuminator,0.84317,0.037635,0.06149,100.0
+classic:arima,"ARIMA (Box-Jenkins, AIC)",classic,multifunction_phased_array,5.80159,58.69535,71.5984125,30.31525
+classic:arima,"ARIMA (Box-Jenkins, AIC)",classic,shorad_search,4.05048,12.071855,14.922550000000001,72.54625
+classic:arima,"ARIMA (Box-Jenkins, AIC)",classic,sinusoidal,2.8554733333333333,146.36907666666667,185.98594666666668,30.906166666666667
+classic:arima,"ARIMA (Box-Jenkins, AIC)",classic,target_tracking,3.945451666666666,22.191103333333334,26.985014166666666,55.868166666666674
+classic:arima,"ARIMA (Box-Jenkins, AIC)",classic,three_d_air_surveillance,5.869625,125.61289,151.1982425,36.779250000000005
+classic:arima,"ARIMA (Box-Jenkins, AIC)",classic,track_while_scan,2.3983,17.8031275,22.11028,61.064750000000004
+classic:arima,"ARIMA (Box-Jenkins, AIC)",classic,triangular_sliding,0.30373666666666665,14.321629999999999,32.88652166666667,94.44116666666666
+classic:exponential_smoothing,Exponential Smoothing (AICc ETS),classic,active_missile_seeker,4.723107499999999,2.6036775,3.282295,87.916
+classic:exponential_smoothing,Exponential Smoothing (AICc ETS),classic,airborne_fire_control,6.380825,65.470685,84.26905500000001,59.98100000000001
+classic:exponential_smoothing,Exponential Smoothing (AICc ETS),classic,early_warning,1.8792300000000002,108.32752250000001,129.44017875,69.105875
+classic:exponential_smoothing,Exponential Smoothing (AICc ETS),classic,gun_fire_control,2.39539875,4.8475,6.04295125,81.91325
+classic:exponential_smoothing,Exponential Smoothing (AICc ETS),classic,height_finder,0.13796999999999998,4.1705925,8.045665,92.6645
+classic:exponential_smoothing,Exponential Smoothing (AICc ETS),classic,iff_interrogator,0.013194999999999998,0.82818,1.1160599999999998,97.779
+classic:exponential_smoothing,Exponential Smoothing (AICc ETS),classic,markov_agile,9.97654,514.4667966666667,574.5225333333334,1.1843333333333335
+classic:exponential_smoothing,Exponential Smoothing (AICc ETS),classic,missile_illuminator,0.8022400000000001,0.034855,0.035745,100.0
+classic:exponential_smoothing,Exponential Smoothing (AICc ETS),classic,multifunction_phased_array,5.7574,58.13310249999999,73.899275,40.9195
+classic:exponential_smoothing,Exponential Smoothing (AICc ETS),classic,shorad_search,3.961495,11.904365,15.308262500000001,77.45475
+classic:exponential_smoothing,Exponential Smoothing (AICc ETS),classic,sinusoidal,2.95595,152.28523166666668,187.19182166666667,13.017000000000001
+classic:exponential_smoothing,Exponential Smoothing (AICc ETS),classic,target_tracking,3.9688166666666667,22.374898333333334,28.183903333333337,61.830083333333334
+classic:exponential_smoothing,Exponential Smoothing (AICc ETS),classic,three_d_air_surveillance,5.79482,124.8356225,155.126395,48.7725
+classic:exponential_smoothing,Exponential Smoothing (AICc ETS),classic,track_while_scan,2.3756275,17.700385,21.901477500000002,61.19225
+classic:exponential_smoothing,Exponential Smoothing (AICc ETS),classic,triangular_sliding,0.34569666666666665,17.10591833333333,26.683053333333334,81.47133333333333
+classic:hidden_markov_model,Hidden Markov Model (Baum-Welch + Viterbi),classic,active_missile_seeker,3.285915,1.9710275,2.4588875000000003,92.96425
+classic:hidden_markov_model,Hidden Markov Model (Baum-Welch + Viterbi),classic,airborne_fire_control,6.927605,74.412285,86.27774000000001,42.691
+classic:hidden_markov_model,Hidden Markov Model (Baum-Welch + Viterbi),classic,early_warning,4.38226875,255.16816125,312.55661625000005,51.90237499999999
+classic:hidden_markov_model,Hidden Markov Model (Baum-Welch + Viterbi),classic,gun_fire_control,2.44156,4.92738,6.2728825,81.6855
+classic:hidden_markov_model,Hidden Markov Model (Baum-Welch + Viterbi),classic,height_finder,2.2047825,65.8678125,84.1531525,57.3165
+classic:hidden_markov_model,Hidden Markov Model (Baum-Welch + Viterbi),classic,iff_interrogator,0.08301,4.55863,12.897140000000002,99.2115
+classic:hidden_markov_model,Hidden Markov Model (Baum-Welch + Viterbi),classic,markov_agile,10.8289,560.2941133333334,691.925835,23.018166666666666
+classic:hidden_markov_model,Hidden Markov Model (Baum-Welch + Viterbi),classic,missile_illuminator,1.01563,0.051415,0.054105,100.0
+classic:hidden_markov_model,Hidden Markov Model (Baum-Welch + Viterbi),classic,multifunction_phased_array,5.890585,60.03573,72.26496999999999,33.78225
+classic:hidden_markov_model,Hidden Markov Model (Baum-Welch + Viterbi),classic,shorad_search,7.30977,21.7629175,26.017905000000003,42.94225
+classic:hidden_markov_model,Hidden Markov Model (Baum-Welch + Viterbi),classic,sinusoidal,8.074743333333334,426.66160499999995,531.4958316666667,4.890333333333333
+classic:hidden_markov_model,Hidden Markov Model (Baum-Welch + Viterbi),classic,target_tracking,4.037389166666666,22.5365475,27.371465,56.63733333333333
+classic:hidden_markov_model,Hidden Markov Model (Baum-Welch + Viterbi),classic,three_d_air_surveillance,8.0278575,172.83536999999998,205.6895125,23.60575
+classic:hidden_markov_model,Hidden Markov Model (Baum-Welch + Viterbi),classic,track_while_scan,2.4172599999999997,18.0186275,22.8734125,60.97175
+classic:hidden_markov_model,Hidden Markov Model (Baum-Welch + Viterbi),classic,triangular_sliding,8.408451666666668,435.20596333333333,539.10738,16.463166666666666
+classic:kalman_filter,Kalman Filter Bank,classic,active_missile_seeker,5.7439,3.050795,3.74046,86.76050000000001
+classic:kalman_filter,Kalman Filter Bank,classic,airborne_fire_control,8.526250000000001,82.18489,102.67031999999999,51.134
+classic:kalman_filter,Kalman Filter Bank,classic,early_warning,1.64170625,95.14097375,116.05423249999998,72.36675
+classic:kalman_filter,Kalman Filter Bank,classic,gun_fire_control,2.4254625,4.9014325,6.1102075,81.77975
+classic:kalman_filter,Kalman Filter Bank,classic,height_finder,0.07176,2.0714825,4.7435975,97.0715
+classic:kalman_filter,Kalman Filter Bank,classic,iff_interrogator,0.006635,0.39692500000000003,0.7355400000000001,99.6745
+classic:kalman_filter,Kalman Filter Bank,classic,markov_agile,10.157431666666666,523.1324833333333,604.4270166666668,2.2895
+classic:kalman_filter,Kalman Filter Bank,classic,missile_illuminator,1.3342800000000001,0.071265,0.07758000000000001,100.0
+classic:kalman_filter,Kalman Filter Bank,classic,multifunction_phased_array,6.87739,70.85481999999999,87.97979000000001,35.91
+classic:kalman_filter,Kalman Filter Bank,classic,shorad_search,4.9599375000000006,14.7097575,18.2971725,74.1885
+classic:kalman_filter,Kalman Filter Bank,classic,sinusoidal,3.0523533333333335,157.72499499999998,187.21284666666665,13.459333333333333
+classic:kalman_filter,Kalman Filter Bank,classic,target_tracking,4.723349166666667,26.705014999999996,32.97746166666666,58.93608333333333
+classic:kalman_filter,Kalman Filter Bank,classic,three_d_air_surveillance,6.598915,142.8966825,174.7830775,44.786500000000004
+classic:kalman_filter,Kalman Filter Bank,classic,track_while_scan,2.3961275,17.849712500000003,22.0907175,61.211749999999995
+classic:kalman_filter,Kalman Filter Bank,classic,triangular_sliding,0.15165166666666668,7.4503933333333325,11.960913333333334,90.5255
+classic:period_estimation,Period Estimation (P_max=24),classic,active_missile_seeker,6.07674,3.3508975,3.647795,88.50925
+classic:period_estimation,Period Estimation (P_max=24),classic,airborne_fire_control,9.014154999999999,91.311395,99.81665000000001,23.737000000000002
+classic:period_estimation,Period Estimation (P_max=24),classic,early_warning,1.96202875,112.87624124999999,130.59194625,75.998125
+classic:period_estimation,Period Estimation (P_max=24),classic,gun_fire_control,2.39206,4.8398125,6.035477500000001,81.94325
+classic:period_estimation,Period Estimation (P_max=24),classic,height_finder,0.030144999999999998,0.8114574999999998,1.4734099999999999,99.2015
+classic:period_estimation,Period Estimation (P_max=24),classic,iff_interrogator,0.000365,0.01849,0.01849,100.0
+classic:period_estimation,Period Estimation (P_max=24),classic,markov_agile,9.99654,515.2631,614.8896583333333,18.759166666666665
+classic:period_estimation,Period Estimation (P_max=24),classic,missile_illuminator,0.7626649999999999,0.034925,0.034925,100.0
+classic:period_estimation,Period Estimation (P_max=24),classic,multifunction_phased_array,7.1695975,73.677835,83.61086250000001,21.271
+classic:period_estimation,Period Estimation (P_max=24),classic,shorad_search,5.240545,15.066239999999999,16.57311,58.1355
+classic:period_estimation,Period Estimation (P_max=24),classic,sinusoidal,6.613293333333333,344.63317166666667,384.235885,7.347833333333334
+classic:period_estimation,Period Estimation (P_max=24),classic,target_tracking,4.841986666666666,27.10964333333333,30.851347499999996,48.40708333333333
+classic:period_estimation,Period Estimation (P_max=24),classic,three_d_air_surveillance,7.306805,155.1896425,170.60303,31.020999999999997
+classic:period_estimation,Period Estimation (P_max=24),classic,track_while_scan,2.371595,17.67381,21.872419999999998,61.26649999999999
+classic:period_estimation,Period Estimation (P_max=24),classic,triangular_sliding,0.06930499999999999,2.8853633333333333,3.3959916666666663,97.88083333333334
+classic:rolling_median,Rolling Median (W=32),classic,active_missile_seeker,7.465185,4.047665,4.55004,81.21000000000001
+classic:rolling_median,Rolling Median (W=32),classic,airborne_fire_control,11.355419999999999,110.022765,124.992345,33.253
+classic:rolling_median,Rolling Median (W=32),classic,early_warning,3.9519125,229.6360075,265.2160425,50.48325
+classic:rolling_median,Rolling Median (W=32),classic,gun_fire_control,2.46425375,4.9858325,6.1985225,81.300375
+classic:rolling_median,Rolling Median (W=32),classic,height_finder,4.09485,122.3989425,141.3392525,51.23175
+classic:rolling_median,Rolling Median (W=32),classic,iff_interrogator,0.0011,0.055755,0.055755,100.0
+classic:rolling_median,Rolling Median (W=32),classic,markov_agile,9.995573333333333,515.9645916666666,615.33235,18.854333333333333
+classic:rolling_median,Rolling Median (W=32),classic,missile_illuminator,1.32642,0.07021,0.07021,100.0
+classic:rolling_median,Rolling Median (W=32),classic,multifunction_phased_array,8.4477025,84.8914475,98.286885,27.032
+classic:rolling_median,Rolling Median (W=32),classic,shorad_search,10.222585,28.9312375,32.8161425,31.665
+classic:rolling_median,Rolling Median (W=32),classic,sinusoidal,9.552326666666668,499.29657333333336,557.5092866666666,2.0549999999999997
+classic:rolling_median,Rolling Median (W=32),classic,target_tracking,5.601541666666667,31.413306666666664,36.44956583333333,52.78425
+classic:rolling_median,Rolling Median (W=32),classic,three_d_air_surveillance,10.2224375,218.41556,248.71341999999999,16.64425
+classic:rolling_median,Rolling Median (W=32),classic,track_while_scan,2.4343250000000003,18.13261,22.41673,61.20575
+classic:rolling_median,Rolling Median (W=32),classic,triangular_sliding,7.929705,402.68001,471.5683066666667,7.850333333333333
+t0_gamma:sft_shared,t0_gamma (Shared Tuned),t0_gamma,active_missile_seeker,0.41015499683955436,0.2167576507176272,0.38635629888173373,99.60286458333334
+t0_gamma:sft_shared,t0_gamma (Shared Tuned),t0_gamma,airborne_fire_control,0.5846961559365552,5.895395385896166,10.466247151805243,95.60546875
+t0_gamma:sft_shared,t0_gamma (Shared Tuned),t0_gamma,early_warning,1.1849768765079347,69.2041473142306,89.11433838476383,58.08740234375
+t0_gamma:sft_shared,t0_gamma (Shared Tuned),t0_gamma,gun_fire_control,2.4092531860123882,4.876852454468608,6.078850235462707,81.86376953125
+t0_gamma:sft_shared,t0_gamma (Shared Tuned),t0_gamma,height_finder,0.20559809577463722,6.23506439169248,10.609607203467549,87.23274739583334
+t0_gamma:sft_shared,t0_gamma (Shared Tuned),t0_gamma,iff_interrogator,0.02855556701194258,1.6636911582946776,1.7537385506417167,98.00065104166666
+t0_gamma:sft_shared,t0_gamma (Shared Tuned),t0_gamma,markov_agile,9.81689115654369,506.26130952921176,596.0201066446305,3.6838107638888884
+t0_gamma:sft_shared,t0_gamma (Shared Tuned),t0_gamma,missile_illuminator,0.21933052176598555,0.012401772138352146,0.012861015492458095,100.0
+t0_gamma:sft_shared,t0_gamma (Shared Tuned),t0_gamma,multifunction_phased_array,2.752154024081994,29.13810684971201,37.871015921676104,58.913736979166664
+t0_gamma:sft_shared,t0_gamma (Shared Tuned),t0_gamma,shorad_search,1.405362854235357,4.118219933484991,5.73364756761274,91.095703125
+t0_gamma:sft_shared,t0_gamma (Shared Tuned),t0_gamma,sinusoidal,0.6153675657384039,32.116473870741,39.25031553871308,43.607421875
+t0_gamma:sft_shared,t0_gamma (Shared Tuned),t0_gamma,target_tracking,1.873707785990001,10.866147032164864,14.05007357945037,75.33550347222221
+t0_gamma:sft_shared,t0_gamma (Shared Tuned),t0_gamma,three_d_air_surveillance,1.5820689492501672,34.09271627416213,46.80965733514788,64.95963541666666
+t0_gamma:sft_shared,t0_gamma (Shared Tuned),t0_gamma,track_while_scan,2.3875826265381317,17.79796204984188,22.03198299471815,61.223307291666664
+t0_gamma:sft_shared,t0_gamma (Shared Tuned),t0_gamma,triangular_sliding,0.26750694170078715,13.470526115232044,16.909250743666455,65.77473958333334
+t0_gamma:zero_shot,t0_gamma (Zero-Shot),t0_gamma,active_missile_seeker,1.881709344271717,1.1054122859728523,1.5237163132510745,96.09602864583333
+t0_gamma:zero_shot,t0_gamma (Zero-Shot),t0_gamma,airborne_fire_control,3.737344561939897,40.08420405946672,52.85144775511852,66.181640625
+t0_gamma:zero_shot,t0_gamma (Zero-Shot),t0_gamma,early_warning,2.151051783225922,124.5875619006157,154.72960943906816,51.5849609375
+t0_gamma:zero_shot,t0_gamma (Zero-Shot),t0_gamma,gun_fire_control,2.4520779357457276,4.956602339111269,6.2241118278856025,81.65673828125
+t0_gamma:zero_shot,t0_gamma (Zero-Shot),t0_gamma,height_finder,1.094047815100047,33.82887517511845,54.870408080524044,69.83170572916666
+t0_gamma:zero_shot,t0_gamma (Zero-Shot),t0_gamma,iff_interrogator,0.058486862057498104,3.566744251251221,7.384548695761789,93.26692708333334
+t0_gamma:zero_shot,t0_gamma (Zero-Shot),t0_gamma,markov_agile,9.952929850353128,512.7331082270542,579.5335722809368,1.5930989583333333
+t0_gamma:zero_shot,t0_gamma (Zero-Shot),t0_gamma,missile_illuminator,0.9241489623661525,0.05467232133727516,0.06843532388828782,100.0
+t0_gamma:zero_shot,t0_gamma (Zero-Shot),t0_gamma,multifunction_phased_array,4.430310519342275,45.64224818455676,58.666310499036925,44.0400390625
+t0_gamma:zero_shot,t0_gamma (Zero-Shot),t0_gamma,shorad_search,4.000272264759824,11.851787259094419,15.176706897918677,70.35123697916667
+t0_gamma:zero_shot,t0_gamma (Zero-Shot),t0_gamma,sinusoidal,2.5927813336973946,135.88393483799365,164.39925578844526,25.53146701388889
+t0_gamma:zero_shot,t0_gamma (Zero-Shot),t0_gamma,target_tracking,2.9521185215530834,16.866314029370745,21.62319201692295,66.06336805555556
+t0_gamma:zero_shot,t0_gamma (Zero-Shot),t0_gamma,three_d_air_surveillance,4.458422602599012,96.2391527540485,122.19996691859095,38.6494140625
+t0_gamma:zero_shot,t0_gamma (Zero-Shot),t0_gamma,track_while_scan,2.425753162786846,18.065482506205637,22.394300451315434,61.13118489583333
+t0_gamma:zero_shot,t0_gamma (Zero-Shot),t0_gamma,triangular_sliding,1.28754235921828,65.55421280642351,79.68285553103519,34.505642361111114
+timesfm:sft_shared,timesfm (Shared Tuned),timesfm,active_missile_seeker,0.6659286242224085,0.36694757127901534,0.6146558241163423,99.4580078125
+timesfm:sft_shared,timesfm (Shared Tuned),timesfm,airborne_fire_control,0.9460587063349888,9.201114252979556,15.899050172027199,87.11979166666666
+timesfm:sft_shared,timesfm (Shared Tuned),timesfm,early_warning,2.0825554078568125,121.1366299446424,146.94954664110872,52.459635416666664
+timesfm:sft_shared,timesfm (Shared Tuned),timesfm,gun_fire_control,2.4150847455942968,4.887190799303353,6.088187900694193,81.890625
+timesfm:sft_shared,timesfm (Shared Tuned),timesfm,height_finder,0.6232450592814975,19.169672734538715,32.0778019359743,74.1328125
+timesfm:sft_shared,timesfm (Shared Tuned),timesfm,iff_interrogator,0.03842738671832062,2.264838916460673,2.48150606717405,94.90364583333333
+timesfm:sft_shared,timesfm (Shared Tuned),timesfm,markov_agile,9.878664466333237,509.15242057985733,591.1330633310477,2.756510416666667
+timesfm:sft_shared,timesfm (Shared Tuned),timesfm,missile_illuminator,0.2736170406201935,0.016120193335227635,0.016868529278241694,100.0
+timesfm:sft_shared,timesfm (Shared Tuned),timesfm,multifunction_phased_array,2.9348612081975647,30.700166176520288,40.494390966324914,54.264322916666664
+timesfm:sft_shared,timesfm (Shared Tuned),timesfm,shorad_search,2.327526359124488,7.040557205006481,9.277285687467472,81.412109375
+timesfm:sft_shared,timesfm (Shared Tuned),timesfm,sinusoidal,1.360463043492443,70.58653190354507,84.49025045090873,31.793836805555554
+timesfm:sft_shared,timesfm (Shared Tuned),timesfm,target_tracking,2.001248632295037,11.613945113445322,15.238850296535961,73.59559461805556
+timesfm:sft_shared,timesfm (Shared Tuned),timesfm,three_d_air_surveillance,2.7572403540173918,60.248252446552115,78.52111425229968,49.22037760416667
+timesfm:sft_shared,timesfm (Shared Tuned),timesfm,track_while_scan,2.3948978714589337,17.853618265092372,22.071320923608532,61.2548828125
+timesfm:sft_shared,timesfm (Shared Tuned),timesfm,triangular_sliding,0.5530354404353742,27.983866550094554,35.22683197554925,53.434244791666664
+timesfm:zero_shot,timesfm (Zero-Shot),timesfm,active_missile_seeker,2.207314185520989,1.3282129152701236,1.7065720615976414,95.810546875
+timesfm:zero_shot,timesfm (Zero-Shot),timesfm,airborne_fire_control,4.170911285054382,43.2274064283073,55.510935177256655,58.035807291666664
+timesfm:zero_shot,timesfm (Zero-Shot),timesfm,early_warning,2.582901090953219,149.88657733579475,177.07229805125263,48.418619791666664
+timesfm:zero_shot,timesfm (Zero-Shot),timesfm,gun_fire_control,2.452572983351432,4.9583810006951285,6.186793790824037,81.76171875
+timesfm:zero_shot,timesfm (Zero-Shot),timesfm,height_finder,1.682854962917553,50.438086098829906,70.52396571213288,62.202799479166664
+timesfm:zero_shot,timesfm (Zero-Shot),timesfm,iff_interrogator,0.06886971054159817,4.052144474983216,5.107390636809141,89.17252604166666
+timesfm:zero_shot,timesfm (Zero-Shot),timesfm,markov_agile,9.963905325336908,513.7835898568233,577.245297794342,1.3049045138888888
+timesfm:zero_shot,timesfm (Zero-Shot),timesfm,missile_illuminator,0.7071359625205862,0.04038922848335154,0.05004360323713623,100.0
+timesfm:zero_shot,timesfm (Zero-Shot),timesfm,multifunction_phased_array,4.673534862278236,48.26611899120423,60.51038100230856,39.863932291666664
+timesfm:zero_shot,timesfm (Zero-Shot),timesfm,shorad_search,4.506091844242217,13.45622716858983,16.53840612848134,64.71354166666666
+timesfm:zero_shot,timesfm (Zero-Shot),timesfm,sinusoidal,3.385158186337094,176.98632477573224,204.88172439361196,17.10177951388889
+timesfm:zero_shot,timesfm (Zero-Shot),timesfm,target_tracking,3.120071542211684,17.760997303947807,22.415261020383987,63.645073784722214
+timesfm:zero_shot,timesfm (Zero-Shot),timesfm,three_d_air_surveillance,5.034779688733228,108.04848809132973,132.0853630494016,30.716796875
+timesfm:zero_shot,timesfm (Zero-Shot),timesfm,track_while_scan,2.4304419410784948,18.101630847801765,22.407111168019025,61.060546875
+timesfm:zero_shot,timesfm (Zero-Shot),timesfm,triangular_sliding,1.66506331133372,84.40158948802285,98.22397025111648,33.88346354166667
+toto2:sft_shared,toto2 (Shared Tuned),toto2,active_missile_seeker,1.4974583158812864,0.8731162772226767,1.231894012453049,97.6025390625
+toto2:sft_shared,toto2 (Shared Tuned),toto2,airborne_fire_control,2.398359867415137,24.52967184399565,35.2220559120543,72.48177083333334
+toto2:sft_shared,toto2 (Shared Tuned),toto2,early_warning,2.174022824843335,126.25346881667772,151.42298333245162,51.908854166666664
+toto2:sft_shared,toto2 (Shared Tuned),toto2,gun_fire_control,2.420673325388409,4.896094235604008,6.101305598108884,81.92643229166666
+toto2:sft_shared,toto2 (Shared Tuned),toto2,height_finder,0.90339364721187,28.124221792618435,43.937795956455034,71.79622395833333
+toto2:sft_shared,toto2 (Shared Tuned),toto2,iff_interrogator,0.039036905924570854,2.3412540610631307,2.9028193328732352,95.44466145833334
+toto2:sft_shared,toto2 (Shared Tuned),toto2,markov_agile,9.888184816244197,509.6717580741644,576.3363962305917,1.6006944444444442
+toto2:sft_shared,toto2 (Shared Tuned),toto2,missile_illuminator,0.46242163061613395,0.026552465584439515,0.032877608414346435,100.0
+toto2:sft_shared,toto2 (Shared Tuned),toto2,multifunction_phased_array,3.692115549158166,38.14926179109452,50.01941641358659,47.1455078125
+toto2:sft_shared,toto2 (Shared Tuned),toto2,shorad_search,3.1628816472959542,9.55147639233619,12.37372537564331,75.126953125
+toto2:sft_shared,toto2 (Shared Tuned),toto2,sinusoidal,2.2229039370721866,116.9323867579798,140.17045032468107,23.75824652777778
+toto2:sft_shared,toto2 (Shared Tuned),toto2,target_tracking,2.505940423262978,14.394151123182642,18.79269203399774,68.81206597222221
+toto2:sft_shared,toto2 (Shared Tuned),toto2,three_d_air_surveillance,3.684691101878375,79.48910620133083,101.43426862039603,39.15104166666667
+toto2:sft_shared,toto2 (Shared Tuned),toto2,track_while_scan,2.3974006792521876,17.85406974111994,22.08007542525869,61.116861979166664
+toto2:sft_shared,toto2 (Shared Tuned),toto2,triangular_sliding,1.1950818619978683,60.2515785016285,72.75059058386418,38.74283854166667
+toto2:zero_shot,toto2 (Zero-Shot),toto2,active_missile_seeker,2.1015780088646485,1.2470044302986936,1.6517109379925388,95.90299479166667
+toto2:zero_shot,toto2 (Zero-Shot),toto2,airborne_fire_control,3.6849430143829713,37.81691224515438,50.25252617137002,64.76106770833334
+toto2:zero_shot,toto2 (Zero-Shot),toto2,early_warning,2.400351677377261,139.35796748836836,167.16030529306823,51.15120442708333
+toto2:zero_shot,toto2 (Zero-Shot),toto2,gun_fire_control,2.4462905015489906,4.950359995452066,6.248652701649589,81.85677083333334
+toto2:zero_shot,toto2 (Zero-Shot),toto2,height_finder,1.1177742490618832,34.1363771891594,50.899119383432215,68.9033203125
+toto2:zero_shot,toto2 (Zero-Shot),toto2,iff_interrogator,0.06621043547904551,4.4224071105321245,9.887619001280594,95.82942708333333
+toto2:zero_shot,toto2 (Zero-Shot),toto2,markov_agile,9.951387821547716,512.5297758300437,577.2489368184408,1.48046875
+toto2:zero_shot,toto2 (Zero-Shot),toto2,missile_illuminator,0.8074864129130244,0.046341135886808195,0.05835551625064299,100.0
+toto2:zero_shot,toto2 (Zero-Shot),toto2,multifunction_phased_array,4.41103801740477,45.324699681050454,57.733534077450166,43.46875
+toto2:zero_shot,toto2 (Zero-Shot),toto2,shorad_search,4.046205532059597,12.174744900974135,15.247110256439191,69.0361328125
+toto2:zero_shot,toto2 (Zero-Shot),toto2,sinusoidal,2.7086224969730965,142.0936309040255,168.34233872446544,19.528428819444443
+toto2:zero_shot,toto2 (Zero-Shot),toto2,target_tracking,2.9781494987880612,16.947599985558124,21.687925377163985,65.76291232638889
+toto2:zero_shot,toto2 (Zero-Shot),toto2,three_d_air_surveillance,4.623755919530405,99.55954992085695,123.20460043567543,34.828125
+toto2:zero_shot,toto2 (Zero-Shot),toto2,track_while_scan,2.4053303499946495,17.907165796409053,22.277576560264958,61.142252604166664
+toto2:zero_shot,toto2 (Zero-Shot),toto2,triangular_sliding,1.5621078444816587,78.55333925320042,93.64242495363786,27.19097222222222

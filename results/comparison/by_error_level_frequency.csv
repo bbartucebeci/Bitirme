@@ -1,0 +1,57 @@
+model_id,model_label,paradigm,error_level,mean_rel_mae_pct,mean_mae,mean_rmse,mean_hit_rate_pct
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,clean,,81.07113969823718,93.22248461975377,56.178385416666664
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,error_lv1,,81.53840966075218,93.66987585829668,54.264395254629626
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,error_lv2,,81.66860930444686,93.82493243722065,52.26838831018518
+chronos2:sft_shared,chronos2 (Shared Tuned),chronos2,error_lv3,,82.33184906861406,94.56063298668188,45.39382233796296
+chronos2:zero_shot,chronos2 (Zero-Shot),chronos2,clean,,81.28276419352933,91.50894841587902,56.46673900462964
+chronos2:zero_shot,chronos2 (Zero-Shot),chronos2,error_lv1,,84.54207563225208,96.16511088679403,48.12970196759259
+chronos2:zero_shot,chronos2 (Zero-Shot),chronos2,error_lv2,,89.89074652881644,103.67463786073415,42.42126736111111
+chronos2:zero_shot,chronos2 (Zero-Shot),chronos2,error_lv3,,94.23920397710468,108.32959874752109,35.062282986111114
+classic:arima,"ARIMA (Box-Jenkins, AIC)",classic,clean,0.8022205555555556,80.86068922222222,90.34146622222222,60.00891111111111
+classic:arima,"ARIMA (Box-Jenkins, AIC)",classic,error_lv1,1.048667888888889,89.98160177777777,100.687578,28.01965555555556
+classic:arima,"ARIMA (Box-Jenkins, AIC)",classic,error_lv2,1.383223111111111,100.79639755555556,113.85087299999999,17.24523333333333
+classic:arima,"ARIMA (Box-Jenkins, AIC)",classic,error_lv3,1.9591312222222224,120.16974288888889,134.6157198888889,9.528611111111111
+classic:exponential_smoothing,Exponential Smoothing (AICc ETS),classic,clean,0.802552,80.89105722222223,90.36126399999999,60.01044444444445
+classic:exponential_smoothing,Exponential Smoothing (AICc ETS),classic,error_lv1,1.1349065555555555,93.10584077777777,104.40923644444445,25.748566666666665
+classic:exponential_smoothing,Exponential Smoothing (AICc ETS),classic,error_lv2,1.4747577777777776,105.02775211111111,117.90613933333334,14.772477777777777
+classic:exponential_smoothing,Exponential Smoothing (AICc ETS),classic,error_lv3,1.9740842222222224,121.31633711111111,136.4673301111111,9.2917
+classic:hidden_markov_model,Hidden Markov Model (Baum-Welch + Viterbi),classic,clean,0.8077554444444445,81.39345222222222,98.94359855555555,69.55831111111111
+classic:hidden_markov_model,Hidden Markov Model (Baum-Welch + Viterbi),classic,error_lv1,1.0446943333333334,92.9860918888889,121.06162888888888,64.30475555555556
+classic:hidden_markov_model,Hidden Markov Model (Baum-Welch + Viterbi),classic,error_lv2,1.1921346666666666,99.72425222222223,137.26078544444442,61.148700000000005
+classic:hidden_markov_model,Hidden Markov Model (Baum-Welch + Viterbi),classic,error_lv3,1.343184,106.43494755555555,152.97804844444443,52.149633333333334
+classic:kalman_filter,Kalman Filter Bank,classic,clean,0.8099092222222223,81.65277366666666,93.53665222222222,60.23376666666667
+classic:kalman_filter,Kalman Filter Bank,classic,error_lv1,0.8782836666666666,84.159534,98.76638855555555,54.62346666666667
+classic:kalman_filter,Kalman Filter Bank,classic,error_lv2,0.9966444444444444,88.01261855555555,104.64227355555556,44.182855555555555
+classic:kalman_filter,Kalman Filter Bank,classic,error_lv3,1.203728111111111,94.76862277777778,114.18884533333333,29.160288888888886
+classic:period_estimation,Period Estimation (P_max=24),classic,clean,0.8014765555555556,80.76842966666668,98.05945455555556,69.5383
+classic:period_estimation,Period Estimation (P_max=24),classic,error_lv1,1.0481468888888887,92.59004155555556,112.22042344444444,59.66475555555555
+classic:period_estimation,Period Estimation (P_max=24),classic,error_lv2,1.1315284444444444,96.54788155555555,116.90696311111111,56.55324444444444
+classic:period_estimation,Period Estimation (P_max=24),classic,error_lv3,1.1481871111111113,97.22951466666667,117.77776066666668,49.857688888888894
+classic:rolling_median,Rolling Median (W=32),classic,clean,1.1428157777777779,97.57987166666668,115.95167844444445,51.72195555555555
+classic:rolling_median,Rolling Median (W=32),classic,error_lv1,1.143294888888889,97.58412755555555,115.95356155555555,52.11471111111111
+classic:rolling_median,Rolling Median (W=32),classic,error_lv2,1.14842,97.62474366666666,116.61474911111111,53.294922222222226
+classic:rolling_median,Rolling Median (W=32),classic,error_lv3,1.1557767777777779,97.79653177777779,116.96176477777776,50.125011111111114
+t0_gamma:sft_shared,t0_gamma (Shared Tuned),t0_gamma,clean,,81.31729406862237,96.3870195634351,58.78038194444444
+t0_gamma:sft_shared,t0_gamma (Shared Tuned),t0_gamma,error_lv1,,81.59744735310585,96.26195003943714,54.62196180555556
+t0_gamma:sft_shared,t0_gamma (Shared Tuned),t0_gamma,error_lv2,,81.85031962927734,96.26936792033773,51.089756944444446
+t0_gamma:sft_shared,t0_gamma (Shared Tuned),t0_gamma,error_lv3,,82.48532503403447,96.53033170281738,43.220298032407406
+t0_gamma:zero_shot,t0_gamma (Zero-Shot),t0_gamma,clean,,81.10250381376015,90.9118601184409,57.24558738425926
+t0_gamma:zero_shot,t0_gamma (Zero-Shot),t0_gamma,error_lv1,,83.6972228551783,94.78497682943488,48.77868923611111
+t0_gamma:zero_shot,t0_gamma (Zero-Shot),t0_gamma,error_lv2,,89.04599509145815,101.64312213011499,42.90303819444445
+t0_gamma:zero_shot,t0_gamma (Zero-Shot),t0_gamma,error_lv3,,93.90396035775873,107.82648283008402,36.71999421296296
+timesfm:sft_shared,timesfm (Shared Tuned),timesfm,clean,,81.11359745458982,92.47051486404483,59.64489293981482
+timesfm:sft_shared,timesfm (Shared Tuned),timesfm,error_lv1,,81.68864738051207,93.09434501184923,54.33318865740741
+timesfm:sft_shared,timesfm (Shared Tuned),timesfm,error_lv2,,82.11655451672054,93.59108271196153,49.81148726851852
+timesfm:sft_shared,timesfm (Shared Tuned),timesfm,error_lv3,,83.37379041419977,94.94413854214991,41.427517361111114
+timesfm:zero_shot,timesfm (Zero-Shot),timesfm,clean,,80.93697726261946,90.82521082430036,59.5556712962963
+timesfm:zero_shot,timesfm (Zero-Shot),timesfm,error_lv1,,83.9972005941338,94.88298269545729,49.0502025462963
+timesfm:zero_shot,timesfm (Zero-Shot),timesfm,error_lv2,,88.17647658476234,100.74495634536224,42.09586226851852
+timesfm:zero_shot,timesfm (Zero-Shot),timesfm,error_lv3,,92.73936169343634,105.71247170180634,33.825954861111114
+toto2:sft_shared,toto2 (Shared Tuned),toto2,clean,,81.02595508675553,91.1399589160938,58.31255787037036
+toto2:sft_shared,toto2 (Shared Tuned),toto2,error_lv1,,82.17262833803782,92.61375077044444,52.00274884259259
+toto2:sft_shared,toto2 (Shared Tuned),toto2,error_lv2,,83.3747520377349,94.25193430931867,47.73158275462963
+toto2:sft_shared,toto2 (Shared Tuned),toto2,error_lv3,,85.80230495542177,97.21982058260397,40.93857060185186
+toto2:zero_shot,toto2 (Zero-Shot),toto2,clean,,81.40702993742845,91.6618823996734,54.1615306712963
+toto2:zero_shot,toto2 (Zero-Shot),toto2,error_lv1,,83.63924437820138,97.03965876109991,49.83640046296296
+toto2:zero_shot,toto2 (Zero-Shot),toto2,error_lv2,,87.81523369856123,102.73592193534833,44.688151041666664
+toto2:zero_shot,toto2 (Zero-Shot),toto2,error_lv3,,92.25185805304183,106.32509238658018,38.88347800925926
