@@ -1,0 +1,16 @@
+{
+  "method_slug": "exponential_smoothing",
+  "method": "Exponential Smoothing (AICc ETS)",
+  "target_param": "PRI",
+  "seed": 42,
+  "context_len": 512,
+  "horizon_len": 64,
+  "window_mode": "boundary",
+  "sample_mode": "random",
+  "datasets_root": "C:\\Users\\Administrator\\Desktop\\bilkent_dersler\\EEE\\eee493\\vscode\\1024_seq_new\\datasets\\single_radar",
+  "conditions": 152,
+  "mean_mae": 93.5778,
+  "mean_rel_mae_pct": 4.3275,
+  "mean_rmse": 110.7375,
+  "mean_hit_rate_pct": 57.15
+}

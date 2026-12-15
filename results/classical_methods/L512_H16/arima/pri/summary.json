@@ -1,0 +1,16 @@
+{
+  "method_slug": "arima",
+  "method": "ARIMA (Box-Jenkins, AIC)",
+  "target_param": "PRI",
+  "seed": 42,
+  "context_len": 512,
+  "horizon_len": 16,
+  "window_mode": "boundary",
+  "sample_mode": "random",
+  "datasets_root": "C:\\Users\\Administrator\\Desktop\\bilkent_dersler\\EEE\\eee493\\vscode\\1024_seq_new\\datasets\\single_radar",
+  "conditions": 152,
+  "mean_mae": 73.5333,
+  "mean_rel_mae_pct": 2.9669,
+  "mean_rmse": 87.5158,
+  "mean_hit_rate_pct": 63.9
+}

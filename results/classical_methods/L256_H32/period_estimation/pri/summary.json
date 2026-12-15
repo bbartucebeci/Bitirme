@@ -1,0 +1,16 @@
+{
+  "method_slug": "period_estimation",
+  "method": "Period Estimation (P_max=24)",
+  "target_param": "PRI",
+  "seed": 42,
+  "context_len": 256,
+  "horizon_len": 32,
+  "window_mode": "boundary",
+  "sample_mode": "random",
+  "datasets_root": "C:\\Users\\Administrator\\Desktop\\bilkent_dersler\\EEE\\eee493\\vscode\\1024_seq_new\\datasets\\single_radar",
+  "conditions": 152,
+  "mean_mae": 99.3134,
+  "mean_rel_mae_pct": 4.268,
+  "mean_rmse": 114.608,
+  "mean_hit_rate_pct": 58.73
+}
