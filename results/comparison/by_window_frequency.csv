@@ -1,0 +1,6 @@
+model_id,model_label,paradigm,window,radars,mean_rel_mae_pct,mean_mae,mean_rmse,mean_hit_rate_pct
+timesfm:sft_shared,timesfm (Shared Tuned),timesfm,L128_H32,15,,82.15095634271702,93.57982123366664,51.11291956018518
+timesfm:sft_shared,timesfm (Shared Tuned),timesfm,L256_H32,15,,82.04537127864859,93.55008170991658,51.30978732638889
+timesfm:sft_shared,timesfm (Shared Tuned),timesfm,L512_H16,15,,82.37601617318613,93.02436020702011,50.629340277777786
+timesfm:sft_shared,timesfm (Shared Tuned),timesfm,L512_H32,15,,82.18811952053672,94.15771567135097,51.53624131944444
+timesfm:sft_shared,timesfm (Shared Tuned),timesfm,L512_H64,15,,81.60527389243934,93.31312259055262,51.93306929976852

@@ -1,0 +1,5 @@
+model_id,model_label,paradigm,error_level,mean_rel_mae_pct,mean_mae,mean_rmse,mean_hit_rate_pct
+timesfm:sft_shared,timesfm (Shared Tuned),timesfm,clean,,81.11359745458982,92.47051486404483,59.64489293981482
+timesfm:sft_shared,timesfm (Shared Tuned),timesfm,error_lv1,,81.68864738051207,93.09434501184923,54.33318865740741
+timesfm:sft_shared,timesfm (Shared Tuned),timesfm,error_lv2,,82.11655451672054,93.59108271196153,49.81148726851852
+timesfm:sft_shared,timesfm (Shared Tuned),timesfm,error_lv3,,83.37379041419977,94.94413854214991,41.427517361111114

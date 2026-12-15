@@ -1,0 +1,2 @@
+model_id,model_label,paradigm,windows,radars,mean_rel_mae_pct,mean_mae,mean_rmse,mean_hit_rate_pct
+timesfm:sft_shared,timesfm (Shared Tuned),timesfm,5,15,,82.07314744150555,93.52502028250139,51.30427155671297

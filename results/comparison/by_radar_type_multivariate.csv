@@ -1,0 +1,16 @@
+model_id,model_label,paradigm,benchmark,mean_rel_mae_pct,mean_mae,mean_rmse,mean_hit_rate_pct
+timesfm:sft_shared,timesfm (Shared Tuned),timesfm,active_missile_seeker,0.7103085976945642,0.4025576080521568,0.6726971734019712,99.33333333333333
+timesfm:sft_shared,timesfm (Shared Tuned),timesfm,airborne_fire_control,0.9997039022497198,9.965151332368453,16.77413704110387,85.90625
+timesfm:sft_shared,timesfm (Shared Tuned),timesfm,early_warning,2.102168463838652,122.0201232578357,148.05664259801225,51.857584635416664
+timesfm:sft_shared,timesfm (Shared Tuned),timesfm,gun_fire_control,2.4135808822650384,4.882721772914132,6.082592844236367,81.87858072916666
+timesfm:sft_shared,timesfm (Shared Tuned),timesfm,height_finder,0.6936039003624324,21.301420272390047,34.51828389614666,70.60774739583334
+timesfm:sft_shared,timesfm (Shared Tuned),timesfm,iff_interrogator,0.03720633583175881,2.2011669492721557,2.425636402638271,95.0703125
+timesfm:sft_shared,timesfm (Shared Tuned),timesfm,markov_agile,9.863786733596806,508.5818083198865,585.9470696383053,2.431857638888889
+timesfm:sft_shared,timesfm (Shared Tuned),timesfm,missile_illuminator,0.24646559959503414,0.014413173883222014,0.015515648822862774,100.0
+timesfm:sft_shared,timesfm (Shared Tuned),timesfm,multifunction_phased_array,2.936445440035736,30.79543956868661,40.47435977897064,53.701497395833336
+timesfm:sft_shared,timesfm (Shared Tuned),timesfm,shorad_search,2.374339020764856,7.207221319737533,9.456772721261174,80.96549479166667
+timesfm:sft_shared,timesfm (Shared Tuned),timesfm,sinusoidal,1.442014529400887,75.47226657304499,90.47505190487745,28.388888888888886
+timesfm:sft_shared,timesfm (Shared Tuned),timesfm,target_tracking,2.0316088906864467,11.802235583720936,15.44024411558872,73.15049913194444
+timesfm:sft_shared,timesfm (Shared Tuned),timesfm,three_d_air_surveillance,2.851705367471848,61.48483751962582,80.08231762475955,46.399088541666664
+timesfm:sft_shared,timesfm (Shared Tuned),timesfm,track_while_scan,2.3907453895597786,17.815973381698132,22.031483395808355,61.255533854166664
+timesfm:sft_shared,timesfm (Shared Tuned),timesfm,triangular_sliding,0.6084389160801723,30.876726456118956,38.77737075544894,50.3046875

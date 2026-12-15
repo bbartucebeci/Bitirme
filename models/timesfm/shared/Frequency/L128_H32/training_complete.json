@@ -1,0 +1,8 @@
+{
+  "checkpoint": "C:\\Users\\User\\Desktop\\Bitirme-air-defense-benchmark\\models\\timesfm\\shared\\Frequency\\L128_H32\\attempt_20261212_204336_553827_UTC\\best_model",
+  "sha256": {
+    "adapter_config.json": "389f34894cb32d9ff3f85e0dcccda3ec5b1e8418ab702195c319097899165569",
+    "adapter_model.safetensors": "817232f22a011252d8952231eddc7c0c6860075f63a4474e4499ab258e6d4fb3",
+    "README.md": "9559dc07c27d4d0523ff0d3882dc389c94173b04eadebc9a8d4ae16dd7d4ff75"
+  }
+}
