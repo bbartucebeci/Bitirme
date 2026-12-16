@@ -1,0 +1,8 @@
+{
+  "checkpoint": "C:\\Users\\User\\Desktop\\Bitirme-air-defense-benchmark\\models\\chronos2\\shared\\multivariate\\L512_H64\\attempt_20261211_104102_275760_UTC\\best_model",
+  "sha256": {
+    "adapter_config.json": "4cdb0d18b17505032589a96f968ee9ecf2d1e885deb7a8a73bd1b3fef8443742",
+    "adapter_model.safetensors": "a9011b52d58f94ccff6fc84441debbd6107558425eb6b7d3bf23caa4d6184548",
+    "README.md": "5a68a6aa4c1e94e6ed00bf07919c5954de517efcad06196440d8be516519b0c0"
+  }
+}

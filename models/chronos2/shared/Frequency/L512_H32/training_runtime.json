@@ -1,0 +1,34 @@
+{
+  "train_series": 151200,
+  "val_series": 21600,
+  "max_epochs": 10,
+  "patience": 2,
+  "steps_per_epoch": 9450,
+  "eval_steps": 9450,
+  "steps": 94500,
+  "sequences_per_batch": 16,
+  "lr": 0.0001,
+  "precision": "bf16_amp",
+  "optim": "adamw_torch_fused",
+  "lora_r": 16,
+  "lora_alpha": 32,
+  "seed": 719424405,
+  "early_stopped": true,
+  "epochs": 4,
+  "best_epoch": 2,
+  "best_validation_loss": 3.28143310546875,
+  "train_losses": [
+    3.3279635830026457,
+    3.2854497354497356,
+    3.2644988012566136,
+    3.191297329695767
+  ],
+  "val_losses": [
+    3.285860061645508,
+    3.28143310546875,
+    3.312018871307373,
+    3.344475269317627
+  ],
+  "optimization_steps": 37800,
+  "selected_checkpoint": "C:\\Users\\User\\Desktop\\Bitirme-air-defense-benchmark\\models\\chronos2\\shared\\Frequency\\L512_H32\\attempt_20261211_001456_475225_UTC\\checkpoint-18900"
+}
