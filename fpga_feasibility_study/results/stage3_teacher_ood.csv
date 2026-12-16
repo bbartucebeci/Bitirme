@@ -1,0 +1,13 @@
+teacher,task,window,ood_eq_mean,ood_eq_hit_pct,ood_p95,ood_seqs,ood_mv_freq_hit_pct
+chronos2,PRI,L512_H32,1.5521,73.211,9.1484,4560,
+chronos2,Frequency,L512_H32,81.188,52.73,311.1317,4560,
+chronos2,multivariate,L512_H32,1.6456,70.442,9.3469,4560,52.491
+t0_gamma,PRI,L512_H32,1.6144,73.314,9.3158,4560,
+t0_gamma,Frequency,L512_H32,81.1152,51.854,313.0058,4560,
+t0_gamma,multivariate,L512_H32,1.6314,72.861,9.3385,4560,54.695
+timesfm,PRI,L512_H32,1.9526,67.934,9.3475,4560,
+timesfm,Frequency,L512_H32,81.3542,51.659,312.3236,4560,
+timesfm,multivariate,L512_H32,1.9756,66.586,9.2731,4560,51.862
+toto2,PRI,L512_H32,2.234,63.429,9.3817,4560,
+toto2,Frequency,L512_H32,82.3034,50.04,310.2622,4560,
+toto2,multivariate,L512_H32,2.2484,63.061,9.3937,4560,49.463

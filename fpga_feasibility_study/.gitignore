@@ -1,0 +1,14 @@
+# Track all study CSV result tables (override root *.csv ignore)
+!results/*.csv
+
+# Regenerable caches, OOD dataset slice, local checkpoints, logs, and bytecode
+# (Archived locally on the company workstation under:
+#  C:\Users\User\Desktop\MÖ\FPGA Model Feasiblity Study\)
+cache/
+data/
+checkpoints/
+results/*.log
+scripts/__pycache__/
+*.pyc
+*.npz
+*.pt

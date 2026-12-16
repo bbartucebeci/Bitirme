@@ -16,7 +16,8 @@
 4. `foundation_models/` → Modular zero-shot & fine-tuned Time-Series Foundation Models (`chronos2/`, `timesfm/`, `toto2/`, `t0_gamma/` — each with `adapter.py`, `zero_shot.py`, `train.py`, `evaluate.py`), shared `foundation_models/common/` (`dataset.py`, `metrics.py`, `plotting.py`, `runner.py`, `torch_train.py`), central `compare_all.py`, and consolidated mocked tests (`tests/test_foundation_models.py`).
 5. `models/` → Legacy LoRA weights archived under `models/old_models/lora_sft/`.
 6. `results/` → Active gallery figures (`results/dataset_gallery/single_radar/`), classical tuning/test results (`results/classical_methods/`), and archived legacy outputs/comparisons (`results/old_results/`).
-7. Local workspace-only folders (gitignored or deliverable binaries): `datasets/`, `documents/`, `scratch/`.
+7. `fpga_feasibility_study/` → Phase 7 TSFM Teacher Selection & FPGA-Friendly Student Feasibility Study (`AGENTS.md`, `TEACHER_SELECTION_STUDY.md`, `PHASE7_COMPLETE_REPORT.md`, `scripts/`, `results/`, `plots/`, `committee/`; `SEED = 42`, zero `test/` leakage).
+8. Local workspace-only folders (gitignored or deliverable binaries): `datasets/`, `documents/`, `scratch/`.
 
 ---
 
@@ -82,3 +83,12 @@ Unified zero-shot, fine-tuning, and cross-paradigm comparison suite (`SEED = 42`
 - `results/dataset_gallery/single_radar/`: Active 5-PDW regime gallery plots (`152` figures + `selection.json`) for the validated `600`-seq `datasets/single_radar/` (`91,200` sequences).
 - `results/classical_methods/`: Cleared pending `600`-seq tuning & 5-window classical benchmark runs (`classic_tuned_params.json` remains calibrated in `configs/` until re-tuned).
 - `results/old_results/`: Archived legacy outputs & tables (`chronos2/`, `timesfm/`, `tirex2/`, `toto2/`, `t0_gamma/`, `comparison/`, legacy `dataset_gallery/`, and merged `new_complex_pri/`).
+
+### `fpga_feasibility_study/` *(branch `fpga-feasibility-study`)*
+- Complete Phase 7 **TSFM Teacher Selection & FPGA-Friendly Student Feasibility Study** (`SEED = 42`, deterministic `30/30` `val_dev`/`val_holdout` split, zero `test/` leakage):
+  - Reports & specs: `AGENTS.md`, `TEACHER_SELECTION_STUDY.md`, `PHASE7_COMPLETE_REPORT.md`, `project_brief.md`, `rubric.md`, `literature_brief.md`, `evidence_pack.md`, `addendum.md`.
+  - Code, data & audit trail: `scripts/` (`10` `.py` scripts), `results/` (`21` CSVs + `2` JSONs), `plots/` (`7` PNG figures), `committee/` (`6` verbatim Round 1–2 memos).
+- **Excluded binaries (archived locally on the company computer under `C:\Users\User\Desktop\MÖ\FPGA Model Feasiblity Study\`)**:
+  - `checkpoints/core/` (`144` FP32 student `.pt` checkpoints, `30.77 MiB`)
+  - `cache/` (`27` pre-cached `.npz` data/teacher prediction arrays, `2,464.58 MiB`)
+  - `data/single_radar_extra/` (`4,865` seeded OOD dataset files, `539.91 MiB`)

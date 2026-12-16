@@ -1,0 +1,9 @@
+teacher,task,window,metric,eq_radar_mean,eq_radar_hit_pct,p50,p90,p95,p99,clean_mean,error_lv3_mean,clean_to_lv3_deg_pct,mv_freq_hit_pct
+chronos2,PRI,L512_H32,rel_mae_pri,1.5633,73.619,0.2013,6.5678,9.2697,11.7429,1.3235,1.9726,49.05,
+chronos2,multivariate,L512_H32,rel_mae_pri,1.6509,70.859,0.2935,6.6658,9.5094,12.0723,1.3712,2.0988,53.07,52.45
+t0_gamma,PRI,L512_H32,rel_mae_pri,1.6128,73.455,0.234,6.6812,9.3424,11.7269,1.3792,1.9839,43.84,
+t0_gamma,multivariate,L512_H32,rel_mae_pri,1.6418,72.86,0.268,6.6727,9.4043,11.8729,1.3815,2.0513,48.49,55.008
+timesfm,PRI,L512_H32,rel_mae_pri,1.9829,67.204,0.5227,7.142,9.3914,11.809,1.3574,2.6531,95.45,
+timesfm,multivariate,L512_H32,rel_mae_pri,2.0131,66.518,0.5726,7.2012,9.4775,11.8191,1.3749,2.7114,97.2,52.12
+toto2,PRI,L512_H32,rel_mae_pri,2.2349,63.625,0.8298,7.5076,9.4273,11.8504,1.4535,3.2607,124.34,
+toto2,multivariate,L512_H32,rel_mae_pri,2.255,63.268,0.8466,7.4927,9.4151,11.8344,1.4642,3.3183,126.64,49.78

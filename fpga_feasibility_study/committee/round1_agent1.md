@@ -1,0 +1,19 @@
+# Agent 1 (ESM Accuracy & OOD Robustness) — Round 1 Review
+
+### 1. Ranked Teacher Selection
+**Full Ordering:** `chronos2` > `t0_gamma` > `top2_ensemble` > `timesfm` > `toto2` > `gt_only`.
+
+1. **Top-1: `chronos2`** — Best overall distillation target across `val_holdout`, `W8A8` QAT, and OOD. Standalone `val_holdout`: PRI `1.5633%` (`73.619%` hit, `p95=9.2697%`, `clean→lv3 +49.05%`), Freq `79.7451 MHz` (`52.963%` hit, `p95=314.2 MHz`), MV `1.6509%` (`70.859%` hit). OOD (`single_radar_extra`): PRI `1.5521%` (`73.211%` hit, `p95=9.1484%`), Freq `81.188 MHz` (`52.730%`), MV `1.6456%`. Smoothest Lipschitz response on 3/4 perturbations (`dropout_10pct=0.473%`, `dropout_5pct=0.303%`, `toa_jitter_2pct=0.100%`; `clutter_spike=1.399%`), producing cleaner student targets. In 3-seed `S4` confirmation, `chronos2` wins all 3 tasks: PRI `2.819±0.059%` (`noisy=3.043%`), Freq `49.855%` hit (`+8.29 pp` over `gt_only`), MV `3.027±0.035%` (`55.171%` hit). Under `W8A8` QAT, `chronos2` delivers the strongest Frequency lift (`S4: 37.437%` / `31.131%` noisy vs `gt_only 32.891%` / `25.179%`; `S2: 42.018%` / `37.000%` noisy) and best `S4` MV (`3.111%` holdout; `3.068%` / `50.395%` hit OOD).
+2. **Runner-Up: `t0_gamma`** — Best standalone MV (`1.6418%`, `72.860%` hit, `p95=9.4043%`; OOD `1.6314%`, `72.861%` PRI / `54.695%` Freq hit), lowest `clean→lv3` noise slope (`+43.84%` PRI, `+48.49%` MV), and best clutter-spike smoothness (`1.310%`). Edges `chronos2` on `S4` `W8A8` PRI (`2.928%` vs `2.961%`; OOD `2.874%` vs `2.894%`), but trails sharply on `W8A8` Frequency (`34.500%` vs `37.437%` on `S4`; `35.545%` vs `42.018%` on `S2`) and collapses under multi-quantile KD (`4.269%–4.382%` PRI).
+3. **`top2_ensemble`** — Middle ground on Frequency (`35.535%` `S4` `W8A8`), but averaging dilutes `chronos2`'s sharp frequency targets while trailing `t0_gamma` on `S4` PRI (`2.952%` `W8A8`, `2.860%` 3-seed).
+4. **`timesfm`** & **5. `toto2`** — Severe standalone noise degradation (`clean→lv3`: `timesfm +95.45%` PRI / `+97.20%` MV; `toto2 +124.34%` / `+126.64%`), poor OOD (`1.9756%` / `2.2484%` MV), and high clutter sensitivity (`1.858%` / `1.861%`).
+6. **`gt_only`** — Fails on cluttered Frequency (`S4 W8A8: 32.891%`, `noisy 25.179%`, `p95=319.993 MHz`) and lags on `W8A8` MV OOD (`3.151%` vs `3.068%`), confirming genuine KD value.
+
+### 2. Ranked FPGA Student Selection
+1. **Top-1: `S4_patched_tsmixer`** (*TSMixer*, Chen et al., TMLR/arXiv 2023; *TimeDistill*, KDD) — Dominant #1 on PRI and MV across FP32, 3-seed, `W8A8` QAT, and OOD. With `chronos2`, `W8A8` QAT holds `2.961%` PRI (`2.928%` with `t0_gamma`, only `1.024×` FP32 — well below the `1.5×` gate) and `3.111%` MV (`1.025×` FP32). Best `W8A8` OOD PRI (`2.894%`, `51.276%` hit, `p95=9.636%`) and MV (`3.068%`, `50.395%` hit, `p95=9.636%`), plus strongest `pow2_shift` (`3.284%–3.324%`) and `L256` (`3.020%–3.039%`) resilience. Only trade-off: trails `S2`/`S1` on univariate `W8A8` Frequency hit (`37.437%` vs `42.018%`/`40.386%`).
+2. **Runner-Up: `S2_nano_linear_patchtst`** (ReLU kernel variant of *PatchTST*, Nie et al., ICLR 2023) — #1 overall on `W8A8` Frequency (`80.908 MHz`, `42.018%` hit, `37.000%` noisy, `p95=314.324 MHz`) and OOD Frequency (`82.458 MHz`, `41.518%` hit, `p95=310.940 MHz`) under `chronos2`. Ties `S1` on `W8A8` MV (`3.298%`), beats `S1` on OOD PRI `p95` (`9.661%` vs `9.772%`), and eliminates all `40,960` softmax `exp` ops.
+3. **Why S6 / S7 / S8 Fail or Trail**: S6 (`DLinear/NLinear`) collapses (`5.22%–5.27%` PRI, `26%` Freq); S7 (`Dilated DS-TCN`) trails (`3.33%–3.39%` PRI); S8 (`Patched S4D`) suffers negative KD transfer on MV (`3.82%–3.95%` vs `3.71%` `gt_only`).
+
+### 3. Follow-Up Simulation Requests
+1. 3-seed `[42, 43, 44]` `W8A8` QAT confirmation for `(S4, S2) × (chronos2, t0_gamma, gt_only)` across all 3 tasks.
+2. Report `W8A8` `multivariate` Frequency hit rate (`mv_freq_hit_pct`) on `val_holdout` and OOD for `S4` vs `S2`.
