@@ -1,0 +1,6 @@
+{
+  "checkpoint": "C:\\Users\\User\\Desktop\\Bitirme-air-defense-benchmark\\models\\t0_gamma\\shared\\Frequency\\L512_H32\\attempt_20261208_133115_183041_UTC\\best_model",
+  "sha256": {
+    "model.pt": "cae914c7dde5e1a942d75e691a2ff92103a33fe1896b27ea2cd593479e656fe0"
+  }
+}
