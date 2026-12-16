@@ -1,0 +1,34 @@
+{
+  "train_series": 151200,
+  "val_series": 21600,
+  "epochs": 6,
+  "max_epochs": 10,
+  "patience": 2,
+  "best_epoch": 4,
+  "early_stopped": true,
+  "optimization_steps": 56700,
+  "best_val_loss": 0.12680633544921874,
+  "train_losses": [
+    0.13909020802331348,
+    0.12368622633515211,
+    0.11752290271577381,
+    0.11272099247685186,
+    0.1085654865244709,
+    0.10477726366154101
+  ],
+  "val_losses": [
+    0.13205829761646412,
+    0.12833663375289353,
+    0.12689669008608218,
+    0.12680633544921874,
+    0.12692743372034143,
+    0.12750547055844907
+  ],
+  "lr": 0.0001,
+  "weight_decay": 0.0001,
+  "precision": "bf16_amp",
+  "fused_adamw": true,
+  "loss": "masked_l1_revin",
+  "scheduler": "linear_warmup_cosine",
+  "seed": 2900074515
+}
