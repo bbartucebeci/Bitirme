@@ -1,0 +1,10 @@
+{
+  "S1_nano_patchtst": 0.003,
+  "S2_nano_linear_patchtst": 0.003,
+  "S3_factorized_time_variate": 0.003,
+  "S4_patched_tsmixer": 0.003,
+  "S5_patched_gmlp": 0.003,
+  "S6_dlinear_nlinear": 0.0005,
+  "S7_dilated_ds_tcn": 0.003,
+  "S8_patched_s4d": 0.003
+}
