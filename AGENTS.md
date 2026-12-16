@@ -14,10 +14,11 @@
 2. `dataset_generator/` → Physics engine (`radar_generator.py`: `Radar`, `SourceLawRadar`, `AirDefenseRadar`, `AIR_DEFENSE_RADAR_CLASSES`), CSV-driven (`radar_parameters.csv`) balanced combination dataset generation (`datasets/single_radar/<air_defense|experimental>/<radar_type>/<pri_regime>__<freq_mode>/<error_level>/`, `38` combos × `4` error levels × `600` seqs = `91,200` sequences at `512` context + `64` horizon; see root [BENCHMARK_PROTOCOL.md](BENCHMARK_PROTOCOL.md)), extended physics generator (`generate_datasets_extra.py`), `consecutive_future` schema contracts, parallel validators, and gallery plotting.
 3. `classic_methods/` → Self-contained single-radar classical predictors (`models/`), schema-agnostic adapter (`common.py` with `rel_mae_pct`), 3 orchestration scripts (`scripts/`), and unified tests (`tests/`).
 4. `foundation_models/` → Modular zero-shot & fine-tuned Time-Series Foundation Models (`chronos2/`, `chronos3/`, `timesfm/`, `toto2/`, `t0_gamma/` — each with `adapter.py`, `zero_shot.py`, `train.py`, `evaluate.py`), shared `foundation_models/common/` (`dataset.py`, `metrics.py`, `plotting.py`, `runner.py`, `torch_train.py`), central `compare_all.py`, and consolidated mocked tests (`tests/test_foundation_models.py`).
-5. `models/` → Legacy LoRA weights archived under `models/old_models/lora_sft/`.
-6. `results/` → Active gallery figures (`results/dataset_gallery/single_radar/`), classical tuning/test results (`results/classical_methods/`), and archived legacy outputs/comparisons (`results/old_results/`).
+5. `models/` → Active SFT checkpoints (`chronos2/`, `timesfm/`, `toto2/`, `t0_gamma/`) and legacy LoRA weights archived under `models/old_models/lora_sft/`.
+6. `results/` → Active gallery figures (`results/dataset_gallery/single_radar/`), 5-window classical benchmark results (`results/classical_methods/`), TSFM `zero_shot`/`sft` results (`results/foundation_models/`), FPGA M0 artifacts/reports (`results/fpga_m0/`), unified comparisons (`results/comparison/`), and archived legacy outputs (`results/old_results/`).
 7. `fpga_feasibility_study/` → Phase 7 TSFM Teacher Selection & FPGA-Friendly Student Feasibility Study (`AGENTS.md`, `TEACHER_SELECTION_STUDY.md`, `PHASE7_COMPLETE_REPORT.md`, `scripts/`, `results/`, `plots/`, `committee/`; `SEED = 42`, zero `test/` leakage).
-8. Local workspace-only folders (gitignored or deliverable binaries): `datasets/`, `documents/`, `scratch/`.
+8. `fpga_m0/` → KV260 M0 FPGA prototype (data loader, INT8 QAT, Vitis HLS kernel, Vivado block design, PYNQ deployment; reports/exports in `results/fpga_m0/`).
+9. Local workspace-only folders (gitignored or deliverable binaries): `datasets/`, `documents/`, `scratch/`.
 
 ---
 
@@ -77,13 +78,24 @@ Unified zero-shot, fine-tuning, and cross-paradigm comparison suite (`SEED = 42`
 - `tests/test_foundation_models.py`: Consolidated mocked unit test suite verifying `balance()`, `max_epochs=10` & `patience=2` early stopping across PyTorch/Chronos-2, all 5 families (`zero_shot -> train -> evaluate`, plus `chronos3` `cross_learning=False` and `fit_adapter` `NotImplementedError`), PyTorch gradient updates, and `compare_all.py`. Run via `python foundation_models/tests/test_foundation_models.py`.
 - **External dependency**: `foundation_models/common/dataset.py` and `foundation_models/compare_all.py` import helpers from `classic_methods.common`. Keep `discover_datasets`, `extract_emitter_mask`, and `PARAM_SPECS` signatures intact.
 
+### `fpga_m0/` (branch `fpga-m0`)
+M0 FPGA prototype: a small PRI student trained on ground truth and deployed on the KV260 (`SEED = 42`; status and results in `fpga_m0/README.md`).
+- `data.py`: L512/H32 boundary windows from `foundation_models.common.dataset.load_split`, cached to `fpga_m0/cache/` (`python -m fpga_m0.data`). `scoring.py`: hierarchical PRI rel-MAE identical to the published aggregation. `baselines.py`: trivial baselines + Step 1 checks.
+- `models.py`: ratio-to-median input (`median_ratio`, clip [0, 4], centred `(x - 1) * 4`), `Linear`, `MLP` (512-128-64-32, chosen), `PatchMLP`. `train.py`: FP32 training (masked L1, radar-balanced) -> `results/fpga_m0/step2/`.
+- `qat.py`: Brevitas INT8 QAT (`po2`/`float` scales, 8/16-bit input), integer-only reference `int_forward`, golden vectors + C header -> `results/fpga_m0/step3/<variant>/export/` (`po2_in8` chosen).
+- `hls/`: Vitis HLS 2024.2 kernel `mlp_top` (AXI4-Stream in/out, AXI-Lite `n_windows`), testbench, `run.bat <p64|p448|p1792> csim csynth cosim export`, `export_tb_data.py`. Reports in `results/fpga_m0/step4/` (`p448` chosen).
+- `vivado/build_m0.tcl`: KV260 block design (PS + AXI DMA + `mlp_top` + AXI Timer latency counter) and bitstream -> `fpga_m0/vivado/build/` (gitignored); reports in `results/fpga_m0/step5/`.
+- `board/`: `run_m0.py` (PYNQ script: ARM preprocessing, batched bit-exact run, latency, rel-MAE), `mock_pl.py` (software PL for `--mock` on the PC), `make_bundle.py` (copies bitstream + golden data to `board/bundle/`).
+
 ### `models/`
-- `old_models/lora_sft/`: Archived legacy LoRA adapters (`chronos2/` gitignored, `timesfm/`). *(Active SFT checkpoints save under `models/<family>/`: compact LoRA adapters for `chronos2`/`timesfm` are committed to GitHub and backed up to `C:\Users\User\Desktop\MÖ\<family>_sft_weights\`; large full-FT `.pt` weights for `t0_gamma`/`toto2` are archived locally under `C:\Users\User\Desktop\MÖ\<family>_sft_weights\` while metadata and `loss_curve.png` remain tracked in `models/<family>/`.)*
+- `chronos2/`, `timesfm/`, `toto2/`, `t0_gamma/`: Active SFT training runs (`loss_curve.png`, `training_summary.json`, `context_selection.json`, `sft_config.json`, plus LoRA/model checkpoints where tracked).
+- `old_models/lora_sft/`: Archived legacy LoRA adapters (`chronos2/` gitignored, `timesfm/`).
 
 ### `results/`
 - `results/dataset_gallery/single_radar/`: Active 5-PDW regime gallery plots (`152` figures + `selection.json`) for the validated `600`-seq `datasets/single_radar/` (`91,200` sequences).
-- `results/classical_methods/`: Cleared pending `600`-seq tuning & 5-window classical benchmark runs (`classic_tuned_params.json` remains calibrated in `configs/` until re-tuned).
-- `results/foundation_models/`: Active zero-shot results, 5-window summaries, and `plots/*.png` (`2,280` PNGs per family) under `chronos2/zero_shot/`, `chronos3/zero_shot/`, `timesfm/zero_shot/`, `toto2/zero_shot/`, and `t0_gamma/zero_shot/`.
+- `results/classical_methods/`: Active 5-window classical benchmark runs (`L128_H32`, `L256_H32`, `L512_H16`, `L512_H32`, `L512_H64`).
+- `results/foundation_models/`: Active `zero_shot` (`chronos2`, `chronos3`, `timesfm`, `toto2`, `t0_gamma`) and `sft` (`chronos2`, `timesfm`, `toto2`, `t0_gamma`) results, 5-window summaries, and `plots/*.png`.
+- `results/fpga_m0/`: KV260 M0 prototype step 1–5 baselines, FP32/QAT exports, HLS reports, and Vivado reports/bitstream.
 - `results/comparison/`: Active cross-model comparison CSV/MD tables and PNG charts (`leaderboard_*`, `by_window_*`, `by_radar_type_*`, `by_error_level_*`) generated by `foundation_models.compare_all`.
 - `results/old_results/`: Archived legacy outputs & tables (`chronos2/`, `timesfm/`, `tirex2/`, `toto2/`, `t0_gamma/`, `comparison/`, legacy `dataset_gallery/`, and merged `new_complex_pri/`).
 

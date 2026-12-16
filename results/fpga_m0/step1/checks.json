@@ -1,0 +1,30 @@
+{
+  "sizes": {
+    "train": 63840,
+    "val": 9120,
+    "test": 18240
+  },
+  "split_overlap": {
+    "train&val": 0,
+    "train&test": 0,
+    "val&test": 0
+  },
+  "aggregator": {
+    "t0_gamma_sft10_L512_H32_reaggregated": 1.5988403987872188
+  },
+  "val_overall": {
+    "last_value": 8.477499129115412,
+    "context_median": 5.600351704706121,
+    "rolling_median_classic": 6.463295133291381
+  },
+  "classic_windows": {
+    "combos_compared": 152,
+    "max_abs_diff_pp": 4.83805907783956e-05,
+    "mean_abs_diff_pp": 2.529552631392857e-05
+  },
+  "test_overall": {
+    "last_value": 8.297,
+    "context_median": 5.564,
+    "rolling_median_classic": 6.369
+  }
+}

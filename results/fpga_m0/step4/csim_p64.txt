@@ -1,0 +1,1 @@
+RESULT windows=1000 outputs=32000 mismatched_outputs=0 mismatched_windows=0 -> BIT-EXACT PASS

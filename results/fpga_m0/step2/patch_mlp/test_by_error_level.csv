@@ -1,0 +1,5 @@
+error_level,rel_mae_pri
+clean,3.385
+error_lv1,3.5627
+error_lv2,3.8701
+error_lv3,4.5005

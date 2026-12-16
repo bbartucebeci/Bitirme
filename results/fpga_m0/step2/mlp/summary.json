@@ -1,0 +1,22 @@
+{
+  "model": "mlp",
+  "params": 76000,
+  "macs": 75776,
+  "best_epoch": 53,
+  "epochs_run": 83,
+  "val_rel_mae_pri": 3.8061,
+  "test_rel_mae_pri": 3.7915,
+  "train_seconds": 67.1,
+  "test_clean": 2.9445,
+  "test_error_lv1": 3.4179,
+  "test_error_lv2": 4.0285,
+  "test_error_lv3": 4.7752,
+  "hyperparameters": {
+    "epochs": 300,
+    "patience": 30,
+    "batch_size": 256,
+    "lr": 0.001,
+    "weight_decay": 0.0001,
+    "limit": null
+  }
+}

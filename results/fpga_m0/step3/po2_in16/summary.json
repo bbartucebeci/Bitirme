@@ -1,0 +1,27 @@
+{
+  "variant": "po2_in16",
+  "best_epoch": 31,
+  "train_seconds": 216.6,
+  "val_int_rel_mae_pri": 3.7864,
+  "test_int_rel_mae_pri": 3.7741,
+  "fp32_test_rel_mae_pri": 3.7915,
+  "ratio_to_fp32": 0.9954,
+  "test_clean": 2.8906,
+  "test_error_lv1": 3.3995,
+  "test_error_lv2": 4.0222,
+  "test_error_lv3": 4.7842,
+  "requant_shift_range": [
+    6,
+    17
+  ],
+  "brevitas_check": {
+    "input_codes_equal": true,
+    "a1_code_mismatch_frac": 0.0,
+    "a2_code_mismatch_frac": 0.0,
+    "output_max_abs_diff_ratio": 0.0
+  },
+  "golden_windows": 1000,
+  "golden_rel_mae_pri": 4.205434157718069,
+  "layer1_max_abs_acc_bits": 26,
+  "bias_max_abs_bits": 28
+}
