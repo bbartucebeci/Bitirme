@@ -8,6 +8,7 @@
 | t0_gamma (Shared Tuned) | 58.78% | 54.62% | 51.09% | 43.22% |
 | Rolling Median (W=32) | 51.72% | 52.11% | 53.29% | 50.13% |
 | timesfm (Shared Tuned) | 59.64% | 54.33% | 49.81% | 41.43% |
+| chronos3 (Zero-Shot) | 56.66% | 53.13% | 47.87% | 42.12% |
 | toto2 (Shared Tuned) | 58.31% | 52.00% | 47.73% | 40.94% |
 | Kalman Filter Bank | 60.23% | 54.62% | 44.18% | 29.16% |
 | toto2 (Zero-Shot) | 54.16% | 49.84% | 44.69% | 38.88% |

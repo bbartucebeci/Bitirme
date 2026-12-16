@@ -5,6 +5,7 @@
 | chronos2 (Shared Tuned) | 1.39% | 1.49% | 1.70% | 2.15% |
 | t0_gamma (Shared Tuned) | 1.42% | 1.53% | 1.76% | 2.15% |
 | timesfm (Shared Tuned) | 1.44% | 1.84% | 2.29% | 2.77% |
+| chronos3 (Zero-Shot) | 1.78% | 2.15% | 2.66% | 3.35% |
 | toto2 (Shared Tuned) | 1.70% | 2.16% | 2.81% | 3.63% |
 | t0_gamma (Zero-Shot) | 2.06% | 2.64% | 3.28% | 3.87% |
 | toto2 (Zero-Shot) | 2.01% | 2.58% | 3.30% | 4.19% |
