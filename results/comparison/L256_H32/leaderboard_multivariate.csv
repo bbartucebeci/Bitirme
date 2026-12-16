@@ -1,0 +1,2 @@
+model_id,model_label,paradigm,windows,radars,mean_rel_mae_pct,mean_mae,mean_rmse,mean_hit_rate_pct
+chronos2:zero_shot,chronos2 (Zero-Shot),chronos2,1,15,3.541283211562227,84.35789613425926,99.46293693287038,55.40536678240741

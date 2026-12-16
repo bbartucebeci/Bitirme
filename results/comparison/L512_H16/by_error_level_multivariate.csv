@@ -1,0 +1,5 @@
+model_id,model_label,paradigm,error_level,mean_rel_mae_pct,mean_mae,mean_rmse,mean_hit_rate_pct
+chronos2:zero_shot,chronos2 (Zero-Shot),chronos2,clean,1.605396597920833,43.825573194444445,50.38820009259259,74.85734953703704
+chronos2:zero_shot,chronos2 (Zero-Shot),chronos2,error_lv1,2.1930252166059025,59.78975064814815,70.20335393518518,63.31423611111111
+chronos2:zero_shot,chronos2 (Zero-Shot),chronos2,error_lv2,2.8901034452048644,78.8090862962963,92.1442026851852,55.64351851851852
+chronos2:zero_shot,chronos2 (Zero-Shot),chronos2,error_lv3,3.9077984132678227,104.14237393518519,119.38444337962962,46.79253472222222

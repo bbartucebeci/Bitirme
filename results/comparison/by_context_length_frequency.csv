@@ -1,0 +1,13 @@
+model_id,model_label,paradigm,window,error_level,rel_mae_pct,mae,rmse,hit_rate_pct,context_len,horizon
+chronos2:zero_shot,chronos2 (Zero-Shot),chronos2,L128_H32,clean,,81.30236222666723,91.80667473530018,56.93793402777778,128,32
+chronos2:zero_shot,chronos2 (Zero-Shot),chronos2,L256_H32,clean,,81.28449709654959,91.54962213608505,56.50434027777778,256,32
+chronos2:zero_shot,chronos2 (Zero-Shot),chronos2,L512_H32,clean,,81.28465946466834,91.39505030313265,56.348958333333336,512,32
+chronos2:zero_shot,chronos2 (Zero-Shot),chronos2,L128_H32,error_lv1,,84.17818816720336,96.24692311515342,49.368489583333336,128,32
+chronos2:zero_shot,chronos2 (Zero-Shot),chronos2,L256_H32,error_lv1,,84.14915136967544,95.99902432500866,48.65769675925926,256,32
+chronos2:zero_shot,chronos2 (Zero-Shot),chronos2,L512_H32,error_lv1,,84.57629271448762,96.01018748228748,47.64134837962963,512,32
+chronos2:zero_shot,chronos2 (Zero-Shot),chronos2,L128_H32,error_lv2,,90.43221887431763,106.17302361761253,42.699508101851855,128,32
+chronos2:zero_shot,chronos2 (Zero-Shot),chronos2,L256_H32,error_lv2,,90.08453397944018,104.79288351603542,42.5345775462963,256,32
+chronos2:zero_shot,chronos2 (Zero-Shot),chronos2,L512_H32,error_lv2,,89.6826501479193,102.73550951216923,42.3052662037037,512,32
+chronos2:zero_shot,chronos2 (Zero-Shot),chronos2,L128_H32,error_lv3,,95.3539423744215,112.43652066291757,34.91695601851851,128,32
+chronos2:zero_shot,chronos2 (Zero-Shot),chronos2,L256_H32,error_lv3,,94.62038972817086,109.47213497590135,34.889467592592595,256,32
+chronos2:zero_shot,chronos2 (Zero-Shot),chronos2,L512_H32,error_lv3,,94.13570145347603,107.1512574371199,35.19907407407407,512,32

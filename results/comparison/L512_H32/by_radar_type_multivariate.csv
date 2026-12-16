@@ -1,0 +1,16 @@
+model_id,model_label,paradigm,benchmark,mean_rel_mae_pct,mean_mae,mean_rmse,mean_hit_rate_pct
+chronos2:zero_shot,chronos2 (Zero-Shot),chronos2,active_missile_seeker,1.2583792719105087,0.8119479166666668,1.1804875,97.81595833333333
+chronos2:zero_shot,chronos2 (Zero-Shot),chronos2,airborne_fire_control,3.507944335236534,36.68995833333333,47.67593541666667,58.9648125
+chronos2:zero_shot,chronos2 (Zero-Shot),chronos2,early_warning,2.192396956033333,126.78889895833333,152.95639895833332,52.31401041666666
+chronos2:zero_shot,chronos2 (Zero-Shot),chronos2,gun_fire_control,2.4212174330757605,4.897146875000001,6.108333854166666,81.922359375
+chronos2:zero_shot,chronos2 (Zero-Shot),chronos2,height_finder,1.348278520755822,40.63103645833333,55.80701666666667,66.77392708333333
+chronos2:zero_shot,chronos2 (Zero-Shot),chronos2,iff_interrogator,0.0581630382831947,3.367835416666667,3.7450312500000003,90.07816666666666
+chronos2:zero_shot,chronos2 (Zero-Shot),chronos2,markov_agile,9.96826544342111,514.2074451388888,575.4341951388889,1.2065416666666666
+chronos2:zero_shot,chronos2 (Zero-Shot),chronos2,missile_illuminator,0.533612929676544,0.03099791666666665,0.0349770833333333,100.0
+chronos2:zero_shot,chronos2 (Zero-Shot),chronos2,multifunction_phased_array,4.211548124211909,42.93111041666667,54.6145625,39.5410625
+chronos2:zero_shot,chronos2 (Zero-Shot),chronos2,shorad_search,3.9008661859329203,11.737287499999999,14.682476041666668,69.7916875
+chronos2:zero_shot,chronos2 (Zero-Shot),chronos2,sinusoidal,3.1365865664889268,163.97311180555556,192.3727215277778,22.41464583333333
+chronos2:zero_shot,chronos2 (Zero-Shot),chronos2,target_tracking,2.836805403498748,16.220445833333336,20.51896423611111,64.87631944444445
+chronos2:zero_shot,chronos2 (Zero-Shot),chronos2,three_d_air_surveillance,4.347701623141642,92.09062291666666,115.33400104166665,35.52376041666667
+chronos2:zero_shot,chronos2 (Zero-Shot),chronos2,track_while_scan,2.4040182961486867,17.914770833333336,22.155354166666665,61.282614583333334
+chronos2:zero_shot,chronos2 (Zero-Shot),chronos2,triangular_sliding,1.7742021247992399,89.8100298611111,105.23341249999999,30.2535625

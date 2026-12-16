@@ -24,8 +24,8 @@ transformers>=4.38.0
 accelerate>=0.27.0
 peft>=0.9.0
 
-# Amazon Chronos-2 (Zero-Shot + LoRA SFT)
-chronos-forecasting>=2.2.0,<3.0
+# Amazon Chronos-2 (Zero-Shot + LoRA SFT) & Chronos-3 (Zero-Shot)
+chronos-forecasting>=2.2.0,<4.0
 # Google TimesFM 3.0 (Zero-Shot + LoRA SFT)
 timesfm[torch]>=1.3.0
 # Datadog Toto 2.0 (Zero-Shot + PyTorch Fine-Tuning)
