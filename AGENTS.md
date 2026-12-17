@@ -85,10 +85,11 @@ Unified zero-shot, fine-tuning, and cross-paradigm comparison suite (`SEED = 42`
 - `results/old_results/`: Archived legacy outputs & tables (`chronos2/`, `timesfm/`, `tirex2/`, `toto2/`, `t0_gamma/`, `comparison/`, legacy `dataset_gallery/`, and merged `new_complex_pri/`).
 
 ### `fpga_feasibility_study/` *(branch `fpga-feasibility-study`)*
-- Complete Phase 7 **TSFM Teacher Selection & FPGA-Friendly Student Feasibility Study** (`SEED = 42`, deterministic `30/30` `val_dev`/`val_holdout` split, zero `test/` leakage):
-  - Reports & specs: `AGENTS.md`, `TEACHER_SELECTION_STUDY.md`, `PHASE7_COMPLETE_REPORT.md`, `project_brief.md`, `rubric.md`, `literature_brief.md`, `evidence_pack.md`, `addendum.md`.
-  - Code, data & audit trail: `scripts/` (`10` `.py` scripts), `results/` (`21` CSVs + `2` JSONs), `plots/` (`7` PNG figures), `committee/` (`6` verbatim Round 1–2 memos).
+- Complete Phase 7 & 7B **TSFM Teacher Selection & Kria KV260 FPGA Student Feasibility Study** (`SEED = 42`, deterministic `30/30` `val_dev`/`val_holdout` split + single locked `test/` evaluation):
+  - Reports & specs: `AGENTS.md`, `TEACHER_SELECTION_STUDY.md`, `PHASE7_COMPLETE_REPORT.md`, `KV260_REFINEMENT_REPORT.md`, `project_brief.md`, `rubric.md`, `literature_brief.md`, `evidence_pack.md`, `addendum.md`.
+  - Code, data & audit trail: `scripts/` (`13` `.py` scripts including `kv260_quant.py`, `kv260_models.py`, `stage7b_kv260_sweep.py`), `results/` (`27` CSVs + `3` JSONs), `plots/` (`8` PNG figures), `committee/` (`6` verbatim Round 1–2 memos).
 - **Excluded binaries (archived locally on the company computer under `C:\Users\User\Desktop\MÖ\FPGA Model Feasiblity Study\`)**:
-  - `checkpoints/core/` (`144` FP32 student `.pt` checkpoints, `30.77 MiB`)
-  - `cache/` (`27` pre-cached `.npz` data/teacher prediction arrays, `2,464.58 MiB`)
+  - `checkpoints/core/` (`144` Stage 4B `.pt` checkpoints, `30.77 MiB`) & `checkpoints/kv260/` (Phase 7B FP32 + static-QAT `.pt` checkpoints)
+  - `exports/kv260/` (frozen integer `weights_int.npz`, `manifest.json`, and `model.pt` for locked PRI & Frequency `K1_tsmixer_L512` + runners-up)
+  - `cache/` (`29` pre-cached `.npz` data/teacher prediction arrays)
   - `data/single_radar_extra/` (`4,865` seeded OOD dataset files, `539.91 MiB`)

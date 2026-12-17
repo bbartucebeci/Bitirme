@@ -26,3 +26,10 @@ Evaluated strictly on untouched **`val_holdout`** (`30` seqs/condition, `4,560` 
 - Any student architecture that collapses under `W8A8` QAT (`> 1.5×` relative PRI MAE degradation vs FP32) is disqualified from primary FPGA recommendation.
 - Any claim that KD beats `GT-Only` must be backed by `val_holdout` deltas and 3-seed `[42, 43, 44]` mean ± std.
 - Direct FPGA deployment of any full TSFM teacher (`22M–250M` params) is evaluated quantitatively in Stage 1 (§3.1) as an explicit feasibility baseline, not assumed impossible without numbers.
+
+## 4. KV260 Hardware Review Addendum
+- **Target Device**: AMD/Xilinx Kria KV260 (`1,248` DSP48E2, `~2.9 MB` on-chip SRAM, `200 MHz`).
+- **Precision-Accurate DSP Throughput**: `1 MAC/DSP/cycle` for `W8A16` (`27×18` DSP48E2), `2 MACs/DSP/cycle` for `W8A8`.
+- **Compute Budget**: `≤1.0M` MACs per univariate model (`PRI` and `Frequency` run in parallel, each targeting `≤15 µs` at `200 MHz` within `1,248` DSPs).
+- **Mandatory Static Quantization**: All reported quantized student scores must use **static frozen power-of-2 scales** (`eval()` output bit-identical across `B=1` vs `B=64`), quantized biases, quantized affine/BN, and quantized residual additions.
+- **Unbiased Final Benchmark**: Architecture/recipe selection is locked strictly on `val_dev` (verified on `val_holdout` + OOD), followed by **one** final locked run on `test/`.

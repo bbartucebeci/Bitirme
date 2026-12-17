@@ -1,0 +1,5 @@
+task,rank,model,context_len,teacher,scheme,norm_mode,ood_eq_mean,ood_eq_hit_pct,ood_p95,ood_noisy_hit_pct
+PRI,1,K1_tsmixer_L512,512,chronos2,W8A16,pow2_shift,2.5432,60.447,9.3963,58.262
+PRI,2,K2_tsmixer_L256,256,gt_only,W8A16,revin,2.8195,56.722,9.5334,53.157
+Frequency,1,K1_tsmixer_L512,512,chronos2,W8A16,pow2_shift,81.2489,52.254,311.7595,50.379
+Frequency,2,K4_gmlp_L512,512,chronos2,W8A16,revin,81.5268,49.886,312.2307,46.983

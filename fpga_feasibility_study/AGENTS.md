@@ -25,6 +25,7 @@ C:\Users\User\Desktop\MÖ\FPGA Model Feasiblity Study\
 ├── AGENTS.md                        # This file — cold-start guide for any future AI
 ├── TEACHER_SELECTION_STUDY.md       # Full technical report + verbatim committee audit trail
 ├── PHASE7_COMPLETE_REPORT.md        # Standalone consolidated Phase 7 report
+├── KV260_REFINEMENT_REPORT.md       # Phase 7B KV260 static pow2 QAT, 6-model sweep & one-shot test/ report
 ├── project_brief.md                 # Stage 0 scope, anti-leakage protocol, teacher archives
 ├── rubric.md                        # Stage 0 pre-registered selection rubric (70/30 weights)
 ├── literature_brief.md              # Stage 0 single-pass literature synthesis & S1-S8 rationale
@@ -41,7 +42,10 @@ C:\Users\User\Desktop\MÖ\FPGA Model Feasiblity Study\
 │   ├── stage4_kd_sweep.py           # 4A LR calibration, 4B 8x6x3 core matrix, 4C L128/256, 4D ablations, 4E 3-seed
 │   ├── stage5_fpga_qat_audit.py     # PTQ/QAT, norm ablation, pruning + KD recovery, Student OOD, pre-HLS bounds
 │   ├── build_evidence_pack.py       # Generates evidence_pack.md from Stage 1-5 CSVs
-│   └── stage6_followup_addendum.py  # Generates addendum.md (W8A16 hit rates, 3-seed QAT, zero_LN ablation)
+│   ├── stage6_followup_addendum.py  # Generates addendum.md (W8A16 hit rates, 3-seed QAT, zero_LN ablation)
+│   ├── kv260_quant.py               # Phase 7B static frozen pow2 QAT (weights, acts, INT32 bias, affine, add, GRU LUTs) + exporter
+│   ├── kv260_models.py              # Phase 7B 6 LayerNorm-free KV260 models (K1-K6) & honest KV260 bounds (1 MAC/DSP W8A16)
+│   └── stage7b_kv260_sweep.py       # Phase 7B AMDF ablation, 6-model matrix, 3-seed/OOD, export, and single test/ run
 ├── results/                         # All raw CSVs, val_split_manifest.json, student_protocols.json
 ├── plots/                           # All Stage 1-5 figures (PNG, 160 dpi)
 └── committee/                       # Verbatim Round 1 & Round 2 memos from Agents 1, 2, and 3 (Critic)
@@ -49,7 +53,8 @@ C:\Users\User\Desktop\MÖ\FPGA Model Feasiblity Study\
 
 ### Excluded Binaries & Company Computer Storage Locations
 The following directories are **not pushed to GitHub** (ignored via `fpga_feasibility_study/.gitignore`) and are stored locally on the **company computer** under `C:\Users\User\Desktop\MÖ\FPGA Model Feasiblity Study\`:
-- **Student Checkpoints (`144` FP32 `.pt` files, `30.77 MiB`)**: `C:\Users\User\Desktop\MÖ\FPGA Model Feasiblity Study\checkpoints\core\` *(all 8 students × 6 teacher conditions × 3 tasks from Stage 4B; ~214 KB each — reproducible via `scripts/stage4_kd_sweep.py`)*.
+- **Student Checkpoints (`144` Stage 4B `.pt` files, `30.77 MiB` + Phase 7B KV260 FP32/QAT `.pt` checkpoints)**: `C:\Users\User\Desktop\MÖ\FPGA Model Feasiblity Study\checkpoints\core\` and `checkpoints\kv260\` *(reproducible via `scripts/stage4_kd_sweep.py` and `scripts/stage7b_kv260_sweep.py`)*.
+- **Exported KV260 Integer Packages (`model.pt`, `weights_int.npz`, `manifest.json`)**: `C:\Users\User\Desktop\MÖ\FPGA Model Feasiblity Study\exports\kv260\` *(locked PRI #1 & Frequency #1 `K1_tsmixer_L512` + runners-up `K2_tsmixer_L256` & `K4_gmlp_L512`)*.
 - **Pre-Cached Data & Teacher Prediction Arrays (`27` `.npz` files, `2,464.58 MiB`)**: `C:\Users\User\Desktop\MÖ\FPGA Model Feasiblity Study\cache\` *(unique train/val_dev/val_holdout tensors and teacher median/quantile caches — reproducible via `scripts/stage4_cache_teachers.py`)*.
 - **OOD Physics Dataset Slice (`4,865` files, `539.91 MiB`)**: `C:\Users\User\Desktop\MÖ\FPGA Model Feasiblity Study\data\single_radar_extra\` *(seeded `152 × 30 = 4,560` OOD sequences — reproducible in ~12s via `dataset_generator.generate_datasets_extra`)*.
 - **Fine-Tuned Teacher Weight Archives (Read-Only)**: `C:\Users\User\Desktop\MÖ\<family>_sft_weights\<family>\` (`chronos2`, `t0_gamma`, `timesfm`, `toto2`).
