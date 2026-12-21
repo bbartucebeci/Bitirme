@@ -410,10 +410,11 @@ def run_matrix(best_tail: int = 128, best_gated: bool = True, task_filter: str =
 
 
 def _load_ood_arrays(task: str, context_len: int, horizon: int = 32) -> Dict[str, Any]:
-    from foundation_models.common.dataset import discover_conditions, load_split
+    from foundation_models.common.dataset import discover_conditions, load_split, pri_mean_lookup
     conds = discover_conditions(OOD_DATASETS_ROOT)
     ctxs, tgts, msks, rads, combos, errs, pris = [], [], [], [], [], [], []
     for cond in conds:
+        pri_lu = pri_mean_lookup(cond.folder) if task == "PRI" else {}
         for sp in ("train", "val", "test"):
             wins = load_split(cond.folder, sp, task, context_len, horizon).windows
             for w in wins:
@@ -423,7 +424,8 @@ def _load_ood_arrays(task: str, context_len: int, horizon: int = 32) -> Dict[str
                 rads.append(cond.radar_type)
                 combos.append(cond.combo)
                 errs.append(cond.error_level)
-                pris.append(float(np.mean(w.context[0])) if task == "PRI" else 0.0)
+                pm = float(pri_lu.get(str(w.sequence_id), float(np.mean(w.target[0][w.emitter_mask])))) if task == "PRI" else 0.0
+                pris.append(pm)
     return {
         "ctx": np.stack(ctxs, axis=0),
         "tgt": np.stack(tgts, axis=0),
@@ -532,7 +534,7 @@ def run_confirm_and_export(best_tail: int = 128, best_gated: bool = True) -> Dic
 
 def run_final_test_once(best_tail: int = 128, best_gated: bool = True) -> None:
     """Single one-shot evaluation of the 1 locked PRI model and 1 locked Frequency model on untouched test/."""
-    from foundation_models.common.dataset import discover_conditions, load_split
+    from foundation_models.common.dataset import discover_conditions, load_split, pri_mean_lookup
 
     locked = json.loads((RES_DIR / "stage7b_locked_models.json").read_text(encoding="utf-8"))
     conds = discover_conditions(DATASETS_ROOT)
@@ -550,6 +552,7 @@ def run_final_test_once(best_tail: int = 128, best_gated: bool = True) -> None:
         print(f"\n[FINAL TEST — ONE-SHOT] Loading untouched test/ ({len(conds)} conditions x 120 seqs) for {task} L={L}...", flush=True)
         ctxs, tgts, msks, rads, combos, errs, pris = [], [], [], [], [], [], []
         for cond in conds:
+            pri_lu = pri_mean_lookup(cond.folder) if task == "PRI" else {}
             wins = load_split(cond.folder, "test", task, L, 32).windows
             for w in wins:
                 ctxs.append(w.context.astype(np.float32))
@@ -558,7 +561,8 @@ def run_final_test_once(best_tail: int = 128, best_gated: bool = True) -> None:
                 rads.append(cond.radar_type)
                 combos.append(cond.combo)
                 errs.append(cond.error_level)
-                pris.append(float(np.mean(w.context[0])) if task == "PRI" else 0.0)
+                pm = float(pri_lu.get(str(w.sequence_id), float(np.mean(w.target[0][w.emitter_mask])))) if task == "PRI" else 0.0
+                pris.append(pm)
         t_ctx = np.stack(ctxs, axis=0)
         t_tgt = np.stack(tgts, axis=0)
         t_msk = np.stack(msks, axis=0)

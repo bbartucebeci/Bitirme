@@ -33,6 +33,16 @@ KV260_MODEL_NAMES: Tuple[str, ...] = (
     "K6_patched_gru_L512",
 )
 
+# Phase 7C Asymmetric KV260 PRI Scaling Candidates (~1.76M-1.87M MACs; 76-79% pair DSPs with K1 Freq)
+KV260_SCALED_PRI_SPECS: Dict[str, Dict[str, int]] = {
+    "K1_wide": {"context_len": 512, "patch_len": 16, "d_model": 52, "n_blocks": 3},
+    "K1_deep": {"context_len": 512, "patch_len": 16, "d_model": 38, "n_blocks": 5},
+    "K1_wide_deep": {"context_len": 512, "patch_len": 16, "d_model": 44, "n_blocks": 4},
+    "K1_fine_p8": {"context_len": 512, "patch_len": 8, "d_model": 26, "n_blocks": 3},
+    "K1_coarse_p32_wide": {"context_len": 512, "patch_len": 32, "d_model": 76, "n_blocks": 4},
+}
+KV260_SCALED_PRI_NAMES: Tuple[str, ...] = tuple(KV260_SCALED_PRI_SPECS.keys())
+
 
 def compute_amdf_period_hint(
     x: torch.Tensor,
@@ -74,9 +84,16 @@ def compute_amdf_period_hint(
 
 
 class KV260TSMixer(nn.Module):
-    """K1 / K2: LayerNorm-free Patched TSMixer (ReLU + KV260Affine + KV260ResidualAdd)."""
+    """K1 / K2 / Phase 7C Scaled PRI: LayerNorm-free Patched TSMixer (ReLU + KV260Affine + KV260ResidualAdd)."""
 
-    def __init__(self, context_len: int = 512, horizon: int = 32, patch_len: int = 16, d_model: int = 36):
+    def __init__(
+        self,
+        context_len: int = 512,
+        horizon: int = 32,
+        patch_len: int = 16,
+        d_model: int = 36,
+        n_blocks: int = 3,
+    ):
         super().__init__()
         assert context_len % patch_len == 0
         self.context_len = context_len
@@ -84,6 +101,7 @@ class KV260TSMixer(nn.Module):
         self.patch_len = patch_len
         self.n_patches = context_len // patch_len
         self.d_model = d_model
+        self.n_blocks = n_blocks
 
         self.patch_proj = KV260Linear(patch_len, d_model)
         self.blocks = nn.ModuleList([
@@ -97,7 +115,7 @@ class KV260TSMixer(nn.Module):
                 "cm2": KV260Linear(d_model * 2, d_model),
                 "add2": KV260ResidualAdd(),
             })
-            for _ in range(3)
+            for _ in range(n_blocks)
         ])
         self.aff_f = KV260Affine(d_model, channel_dim=-1)
         self.head = KV260Linear(self.n_patches * d_model, horizon)
@@ -285,6 +303,9 @@ def build_kv260_model(name: str, horizon: int = 32, **kwargs) -> nn.Module:
         return KV260PatchedTCN(context_len=512, horizon=horizon)
     if name == "K6_patched_gru_L512":
         return KV260PatchedGRU(context_len=512, horizon=horizon)
+    if name in KV260_SCALED_PRI_SPECS:
+        spec = KV260_SCALED_PRI_SPECS[name]
+        return KV260TSMixer(horizon=horizon, **spec)
     raise ValueError(f"Unknown KV260 model: {name}")
 
 
@@ -389,21 +410,24 @@ def estimate_kv260_bounds(
 def _run_self_test() -> None:
     import pandas as pd
     rows = []
-    for name in KV260_MODEL_NAMES:
+    for name in KV260_MODEL_NAMES + KV260_SCALED_PRI_NAMES:
         m = build_kv260_model(name)
         x = torch.randn(4, 1, m.context_len)
         y = m(x)
         assert y.shape == (4, 1, 32), f"{name} bad shape {y.shape}"
         y.pow(2).mean().backward()
-        b16 = estimate_kv260_bounds(name, scheme="W8A16")
-        b8 = estimate_kv260_bounds(name, scheme="W8A8")
-        assert b16["macs"] <= 1_050_000, f"{name} exceeds 1.05M MACs: {b16['macs']}"
-        assert 2 * b16["dsps_for_15us"] <= KV260_DSP48E2, f"{name} pair exceeds 1,248 KV260 DSPs!"
+        b16 = estimate_kv260_bounds(name, scheme="W8A16", norm_mode="pow2_shift")
+        if name in KV260_MODEL_NAMES:
+            assert b16["macs"] <= 1_050_000, f"{name} exceeds 1.05M MACs: {b16['macs']}"
+            assert 2 * b16["dsps_for_15us"] <= KV260_DSP48E2, f"{name} pair exceeds 1,248 KV260 DSPs!"
+        else:
+            # Asymmetric pair with K1_tsmixer_L512 Frequency (343 DSPs) must stay <= 80% of KV260 (<= 998 DSPs)
+            assert 1_650_000 <= b16["macs"] <= 1_900_000, f"{name} outside 1.65-1.90M MACs: {b16['macs']}"
+            assert (b16["dsps_for_15us"] + 343) <= int(0.80 * KV260_DSP48E2), f"{name} + K1 Freq exceeds 80% KV260 DSPs!"
         rows.append(b16)
-        rows.append(b8)
     df = pd.DataFrame(rows)
     print(df[["model", "scheme", "params", "mmacs", "weight_kb_int8", "bram18k_est", "lat_us_64dsp", "dsps_for_15us", "kv260_dsp_pct_pair"]].to_string(index=False))
-    print("[PASS] kv260_models self-test: all 6 models LayerNorm-free, <=1.05M MACs, fit KV260 15 us pair budget.")
+    print("[PASS] kv260_models self-test: all 6 base + 5 scaled PRI models LayerNorm-free and within KV260 <=15 us budget.")
 
 
 if __name__ == "__main__":

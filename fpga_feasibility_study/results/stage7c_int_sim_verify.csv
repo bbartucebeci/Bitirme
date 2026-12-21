@@ -1,0 +1,4 @@
+tag,task,model,pdw_frac_bits,torch_hold_mean,int_sim_hold_mean,mean_delta,torch_hold_hit_pct,int_sim_hold_hit_pct,hit_delta_pp,pred_mae_diff_phys,pred_p99_diff_phys,golden_vectors
+PRI_scaled_winner,PRI,K1_deep,4,2.0903,2.0953,0.005,64.901,64.896,-0.005,0.20435,2.65527,golden_vectors.npz
+PRI_K1_baseline,PRI,K1_tsmixer_L512,4,2.265,2.2704,0.0054,62.118,62.113,-0.005,0.25324,2.86719,golden_vectors.npz
+Freq_K1_winner,Frequency,K1_tsmixer_L512,2,79.538,79.5439,0.0059,54.204,54.2,-0.004,0.11575,1.01758,golden_vectors.npz

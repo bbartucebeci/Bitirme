@@ -1,0 +1,13 @@
+tag,task,model,error_level,eq_mean,eq_hit_pct,p95
+PRI_scaled_winner,PRI,K1_deep,clean,1.6596,70.755,9.0711
+PRI_scaled_winner,PRI,K1_deep,error_lv1,1.8798,66.771,9.2214
+PRI_scaled_winner,PRI,K1_deep,error_lv2,2.1599,63.625,9.2128
+PRI_scaled_winner,PRI,K1_deep,error_lv3,2.5299,59.345,9.4115
+PRI_K1_baseline,PRI,K1_tsmixer_L512,clean,1.8017,68.064,9.1468
+PRI_K1_baseline,PRI,K1_tsmixer_L512,error_lv1,2.0458,64.263,9.3007
+PRI_K1_baseline,PRI,K1_tsmixer_L512,error_lv2,2.3284,61.105,9.1919
+PRI_K1_baseline,PRI,K1_tsmixer_L512,error_lv3,2.7529,55.971,9.4495
+Freq_K1_winner,Frequency,K1_tsmixer_L512,clean,81.0104,57.55,315.3459
+Freq_K1_winner,Frequency,K1_tsmixer_L512,error_lv1,81.2713,56.37,320.4011
+Freq_K1_winner,Frequency,K1_tsmixer_L512,error_lv2,81.3291,54.82,317.9539
+Freq_K1_winner,Frequency,K1_tsmixer_L512,error_lv3,81.7297,47.761,316.9777

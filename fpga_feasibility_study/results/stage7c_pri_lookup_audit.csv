@@ -1,0 +1,4 @@
+split,old_sample_mean_rel_mae,new_lookup_rel_mae,delta_pp,old_clean,new_clean,old_noisy,new_noisy,old_p95,new_p95,hit_rate_pct
+"val_holdout (4,560)",2.5681,2.5502,-0.0179,2.1626,2.1628,2.7033,2.6794,9.5451,9.4475,60.313
+"ood_single_radar_extra (4,560)",2.5432,2.5257,-0.0175,2.114,2.1138,2.6863,2.6629,9.3963,9.3197,60.447
+"test (18,240)",2.5426,2.5251,-0.0175,2.1327,2.1327,2.6792,2.6559,9.5314,9.4647,60.527
