@@ -87,7 +87,7 @@ def build_unique_data_cache(task: str, length: int, horizon: int) -> Path:
         print(f"[CACHE SKIP] {out_path.name} already exists", flush=True)
         return out_path
 
-    from foundation_models.common.dataset import discover_conditions, load_split
+    from foundation_models.common.dataset import discover_conditions, load_split, pri_mean_lookup
 
     manifest = get_or_create_val_manifest()
     conds = discover_conditions(DATASETS_ROOT)
@@ -100,18 +100,21 @@ def build_unique_data_cache(task: str, length: int, horizon: int) -> Path:
         key = f"{cond.radar_type}__{cond.combo}__{cond.error_level}"
         dev_set = set(manifest[key]["val_dev"])
         hold_set = set(manifest[key]["val_holdout"])
+        pri_lu = pri_mean_lookup(cond.folder) if task in ("PRI", "multivariate") else {}
 
         for w in load_split(cond.folder, "train", task, length, horizon).windows:
+            sid = str(w.sequence_id)
+            pm = float(pri_lu.get(sid, float(np.mean(w.target[0][w.emitter_mask])))) if task in ("PRI", "multivariate") else 0.0
             tr_ctx.append(w.context.astype(np.float32))
             tr_tgt.append(w.target.astype(np.float32))
             tr_mask.append(w.emitter_mask.astype(np.float32))
             tr_rad.append(cond.radar_type)
             tr_err.append(cond.error_level)
-            tr_pri.append(float(np.mean(w.context[0])) if task in ("PRI", "multivariate") else 0.0)
+            tr_pri.append(pm)
 
         for w in load_split(cond.folder, "val", task, length, horizon).windows:
             sid = str(w.sequence_id)
-            pm = float(np.mean(w.context[0])) if task in ("PRI", "multivariate") else 0.0
+            pm = float(pri_lu.get(sid, float(np.mean(w.target[0][w.emitter_mask])))) if task in ("PRI", "multivariate") else 0.0
             if sid in dev_set:
                 vd_ctx.append(w.context.astype(np.float32))
                 vd_tgt.append(w.target.astype(np.float32))

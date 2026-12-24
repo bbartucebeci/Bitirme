@@ -1,0 +1,4 @@
+tag,task,model,teacher,ood_eq_mean,ood_eq_hit_pct,ood_p95,ood_clean,ood_noisy
+PRI_scaled_winner,PRI,K1_deep,chronos2,2.0554,65.216,9.1459,1.637,2.1948
+PRI_K1_baseline,PRI,K1_tsmixer_L512,chronos2,2.2289,62.265,9.1644,1.7932,2.3741
+Freq_K1_winner,Frequency,K1_tsmixer_L512,chronos2,81.0532,53.908,310.9193,80.6442,81.1895

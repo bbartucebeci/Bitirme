@@ -100,10 +100,11 @@ M0 FPGA prototype: a small PRI student trained on ground truth and deployed on t
 - `results/old_results/`: Archived legacy outputs & tables (`chronos2/`, `timesfm/`, `tirex2/`, `toto2/`, `t0_gamma/`, `comparison/`, legacy `dataset_gallery/`, and merged `new_complex_pri/`).
 
 ### `fpga_feasibility_study/` *(branch `fpga-feasibility-study`)*
-- Complete Phase 7 **TSFM Teacher Selection & FPGA-Friendly Student Feasibility Study** (`SEED = 42`, deterministic `30/30` `val_dev`/`val_holdout` split, zero `test/` leakage):
-  - Reports & specs: `AGENTS.md`, `TEACHER_SELECTION_STUDY.md`, `PHASE7_COMPLETE_REPORT.md`, `project_brief.md`, `rubric.md`, `literature_brief.md`, `evidence_pack.md`, `addendum.md`.
-  - Code, data & audit trail: `scripts/` (`10` `.py` scripts), `results/` (`21` CSVs + `2` JSONs), `plots/` (`7` PNG figures), `committee/` (`6` verbatim Round 1–2 memos).
+- Complete Phase 7, 7B & 7C **TSFM Teacher Selection & Kria KV260 FPGA Student Feasibility Study** (`SEED = 42`, deterministic `30/30` `val_dev`/`val_holdout` split, exact `generation.csv` `pri_mean_us` lookup, pure `INT8×INT16→INT32` bit-shift RTL simulation, and locked `test/` evaluation):
+  - Reports & specs: `AGENTS.md`, `TEACHER_SELECTION_STUDY.md`, `PHASE7_COMPLETE_REPORT.md`, `KV260_REFINEMENT_REPORT.md`, `PHASE7C_KV260_FINAL_REPORT.md`, `project_brief.md`, `rubric.md`, `literature_brief.md`, `evidence_pack.md`, `addendum.md`.
+  - Code, data & audit trail: `scripts/` (`15` `.py` scripts including `kv260_quant.py`, `kv260_models.py`, `kv260_int_sim.py`, `stage7b_kv260_sweep.py`, `stage7c_kv260_final.py`), `results/` (CSVs + JSONs), `plots/` (`10` PNG figures), `committee/` (`6` verbatim Round 1–2 memos).
 - **Excluded binaries (archived locally on the company computer under `C:\Users\User\Desktop\MÖ\FPGA Model Feasiblity Study\`)**:
-  - `checkpoints/core/` (`144` FP32 student `.pt` checkpoints, `30.77 MiB`)
-  - `cache/` (`27` pre-cached `.npz` data/teacher prediction arrays, `2,464.58 MiB`)
+  - `checkpoints/core/`, `checkpoints/kv260/`, `checkpoints/kv260_final/` (FP32 + static-QAT `.pt` checkpoints)
+  - `exports/kv260/` & `exports/kv260_final/` (frozen integer `weights_int.npz`, `manifest.json`, `model.pt`, and `100` `golden_vectors.npz` HLS test vectors for final locked **`K1_deep`** PRI + **`K1_tsmixer_L512`** Frequency)
+  - `cache/` (pre-cached `.npz` data, teacher predictions, and exact `pri_lookup_L512_H32.npz`)
   - `data/single_radar_extra/` (`4,865` seeded OOD dataset files, `539.91 MiB`)

@@ -1,0 +1,4 @@
+tag,task,model,teacher,params,mmacs,weight_kb_int8,dsps_for_15us,test_eq_mean,test_eq_hit_pct,int_sim_test_mean,int_sim_test_hit_pct,test_p50,test_p90,test_p95,test_p99,test_clean_mean,test_noisy_mean,test_noisy_hit_pct,n_sequences
+PRI_scaled_winner,PRI,K1_deep,chronos2,90836,1.761,88.71,607,2.0573,65.124,2.0628,65.123,0.5825,7.2968,9.2399,11.514,1.6596,2.1899,63.247,18240
+PRI_K1_baseline,PRI,K1_tsmixer_L512,chronos2,66464,0.995,64.91,343,2.2322,62.351,2.2377,62.359,0.8122,7.3642,9.2782,11.5474,1.8017,2.3757,60.446,18240
+Freq_K1_winner,Frequency,K1_tsmixer_L512,chronos2,66464,0.995,64.91,343,81.3351,54.125,81.3416,54.13,1.1921,272.9624,317.4046,375.1977,81.0104,81.4434,52.984,18240

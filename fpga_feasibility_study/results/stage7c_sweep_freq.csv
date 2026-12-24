@@ -1,0 +1,3 @@
+task,model,teacher,lr,params,mmacs,weight_kb_int8,dsps_for_15us,asym_pair_dsp_pct,fp32_best_ep,fp32_dev_mean,fp32_hold_mean,fp32_hold_hit_pct,qat_best_ep,dev_eq_mean,dev_eq_hit_pct,dev_p95,hold_eq_mean,hold_eq_hit_pct,hold_p50,hold_p90,hold_p95,hold_p99,hold_clean_mean,hold_noisy_mean,hold_noisy_hit_pct,sec
+Frequency,K1_tsmixer_L512,chronos2,0.005,66464,0.995,64.91,343,55.0,59,81.1036,79.4483,55.768,19,81.1928,54.086,317.5346,79.538,54.204,1.1811,269.3348,314.3609,374.8422,78.8556,79.7654,53.116,889.4
+Frequency,K1_tsmixer_L512,gt_only,0.005,66464,0.995,64.91,343,55.0,58,88.1271,86.9071,53.846,20,88.0233,50.752,344.1423,86.817,50.892,1.9552,293.9902,342.2976,412.4046,88.117,86.3836,48.526,872.7

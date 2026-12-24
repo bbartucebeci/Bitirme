@@ -24,7 +24,7 @@ After evaluating all 4 fine-tuned 10-epoch TSFM teachers (`chronos2`, `t0_gamma`
   - **Frequency**: **`80.07 MHz`** MAE / **`51.05%`** Gate Hit Rate (`p95 = 313.8 MHz`)
   - **Multivariate (5-PDW)**: **`2.904%`** PRI Rel MAE / **`56.90%`** PRI Hit Rate (`p95 = 9.66%`)
 - **Boundary-RevIN (`revin_zero_LN`, only `1` scalar `sqrt`/`div` per channel per 512-pulse block)**:
-  - **`W8A16` QAT**: **`2.544%`** PRI (`58.74%` Hit), **`79.91 MHz`** / **`50.29%`** Freq Hit, **`2.721%`** MV (`58.05%` Hit) — **outperforming full 22M-parameter `toto2` SFT (`2.576%` PRI) at `330×` fewer parameters**.
+  - **`W8A16` QAT**: **`2.544%`** PRI (`58.74%` Hit), **`79.91 MHz`** / **`50.29%`** Freq Hit, **`2.721%`** MV (`58.05%` Hit) — `+0.31 pp` behind full 22M-parameter `toto2` SFT (`2.235%` on `val_holdout L512_H32`) at `330×` fewer parameters. *(See [KV260_REFINEMENT_REPORT.md](KV260_REFINEMENT_REPORT.md) for the Phase 7B Kria KV260 static power-of-2 QAT refinement and one-shot `test/` benchmark: `2.543%` PRI / `60.53%` Hit and `81.66 MHz` / `52.40%` Freq Hit.)*
   - **`W8A8` QAT**: **`2.600%`** PRI (`55.36%` Hit), **`81.20 MHz`** / **`39.33%`** Freq Hit, **`2.887%`** MV (`53.18%` Hit).
 
 ---
@@ -63,7 +63,7 @@ Profiled on `NVIDIA GeForce RTX 5060 (8 GiB)` across `4 teachers × 3 tasks × 5
 | **`t0_gamma`** | 255.61M | 975.09 | 487.55 | **243.77** | 110,944 | 33.96 ms | 345.9 seq/s | 3.52 min |
 | **`timesfm`** | 330.71M | 1,261.56 | 630.78 | **315.39** | 143,538 | 210.46 ms | 99.9 seq/s | 12.17 min |
 
-**Takeaway:** Against a mid-range Xilinx Kintex UltraScale+ KU15P (`~8.8 MB` total on-chip BRAM + URAM), even the smallest teacher (`toto2`) exceeds on-chip SRAM by **`2.4×`**, while `chronos2` (`13×`), `t0_gamma` (`28×`), and `timesfm` (`36×`) are completely infeasible for single-chip direct FPGA deployment. Distillation to a `<70 KB` INT8 student is mandatory.
+**Takeaway:** Against our target **AMD/Xilinx Kria KV260** (`~2.88 MiB` total on-chip BRAM + URAM, `1,248` DSP48E2; *corrected from KU15P in Phase 7B*), even the smallest teacher (`toto2`) exceeds on-chip SRAM by **`7.2×`**, while `chronos2` (`39.3×`), `t0_gamma` (`84.1×`), and `timesfm` (`108.8×`) are completely infeasible for single-chip direct FPGA deployment. Distillation to `<70 KB` INT8 univariate students is mandatory.
 
 ![Stage 1 Teacher Direct-FPGA Feasibility](plots/stage1_teacher_fpga_feasibility.png)
 
